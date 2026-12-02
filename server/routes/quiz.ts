@@ -114,18 +114,27 @@ quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
     const ai = new GoogleGenAI({ apiKey });
     const result = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: 'Create exactly 100 useful, unique English vocabulary words suitable for level ' + level + '. Return ONLY valid JSON: {"words":[{"word":"...","translation":"Russian translation","example":"A short simple English example."}]}. Use natural Russian translations. Avoid duplicates, proper names, offensive words and obscure technical terms. For Beginner use everyday A0-A1 vocabulary; for higher levels gradually use more advanced words. Keep examples short. Do not repeat any of these already saved words: ' + existingWords,
+      config: { responseMimeType: 'application/json' },
+      contents: 'Generate 100 English vocabulary entries for level ' + level + '. Return a JSON object with a "words" array. Every array item must have string fields "word", "translation" (Russian), and "example" (short English sentence). No markdown or commentary. Use natural Russian translations, avoid duplicates, names, offensive or obscure technical terms. Beginner means everyday A0-A1 words; increase difficulty for higher levels. Do not repeat these saved words: ' + existingWords,
     });
-    const raw = String(result.text || '');
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return res.status(503).json({ error: 'Could not generate a valid word pack. Try again.' });
-    const parsed = JSON.parse(match[0]);
-    const words = Array.isArray(parsed.words) ? parsed.words.filter((w: any) =>
-      typeof w.word === 'string' && w.word.trim() && typeof w.translation === 'string' && w.translation.trim()
+    const raw = String(result.text || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
+    let parsed: any;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      const match = raw.match(/\{[\s\S]*\}/);
+      if (!match) return res.status(502).json({ error: 'Gemini вернул пустой или некорректный ответ. Попробуй ещё раз.' });
+      try { parsed = JSON.parse(match[0]); }
+      catch { return res.status(502).json({ error: 'Gemini вернул некорректный JSON. Попробуй ещё раз.' }); }
+    }
+    const sourceWords = Array.isArray(parsed) ? parsed : (parsed.words || parsed.vocabulary || parsed.items);
+    const words = Array.isArray(sourceWords) ? sourceWords.filter((w: any) =>
+      w && typeof w.word === 'string' && w.word.trim() && typeof w.translation === 'string' && w.translation.trim()
     ).slice(0, 100).map((w: any) => ({
       word: w.word.trim().slice(0, 80), translation: w.translation.trim().slice(0, 120),
       example: String(w.example || '').trim().slice(0, 240),
     })) : [];
+    if (!words.length) return res.status(502).json({ error: 'Gemini ответил, но не прислал слов в нужном формате. Попробуй ещё раз.' });
     res.json({ words, count: words.length });
   } catch (error: any) {
     console.error('[quiz/vocabulary] Gemini request failed:', error?.status || '', error?.message || error);
