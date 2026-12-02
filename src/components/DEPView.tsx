@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Gamepad2, Sparkles, Star, Zap, ArrowUpRight, ShieldCheck, X } from 'lucide-react';
+import { Gamepad2, Sparkles, Star, ArrowUpRight, ShieldCheck, X, Wallet } from 'lucide-react';
 import type { SelfUser } from '../types';
 
 type StoreSection = 'gifts' | 'stars' | 'premium' | 'items' | 'inventory';
@@ -10,21 +10,32 @@ interface DEPViewProps {
 
 export function DEPView({ currentUser, onOpenStore }: DEPViewProps) {
   const [activeModule, setActiveModule] = useState<'upgrader' | 'games' | null>(null);
+  const [currency, setCurrency] = useState<'UZS' | 'USD' | 'RUB'>('UZS');
   const stars = Number(currentUser.stars_balance || 0);
   return (
     <section className="nex-dep min-h-0 flex-1 overflow-y-auto text-white">
       <div className="nex-dep-stars" aria-hidden="true" />
       <div className="relative z-10 mx-auto max-w-5xl space-y-6 p-4 pb-8 md:p-7">
-        <header className="flex items-end justify-between gap-3">
+        <header className="space-y-4">
           <div>
             <p className="text-[10px] uppercase tracking-[.3em] text-violet-300/70">NEX universe</p>
             <h1 className="mt-1 text-3xl font-black tracking-tight">DEP<span className="text-violet-400">.</span></h1>
             <p className="mt-1 text-sm text-slate-400">Игры и цифровые возможности</p>
           </div>
-          <button onClick={() => onOpenStore('stars')} className="rounded-2xl border border-violet-300/20 bg-violet-400/10 px-3 py-2 text-right transition hover:bg-violet-400/15 active:scale-95">
-            <span className="block text-[10px] text-violet-200/75">NEX Stars</span>
-            <span className="flex items-center gap-1 text-sm font-black tabular-nums"><Star className="h-3.5 w-3.5 fill-violet-300 text-violet-200" />{stars.toLocaleString()}</span>
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button onClick={() => onOpenStore('stars')} className="rounded-[24px] border border-violet-300/20 bg-gradient-to-br from-violet-500/20 to-indigo-950/70 p-4 text-left shadow-lg shadow-violet-950/20 transition duration-300 hover:-translate-y-0.5 hover:border-violet-200/40 active:scale-[.99]">
+              <span className="flex items-center justify-between text-xs text-violet-100/80"><span>NEX Stars</span><Star className="h-4 w-4 fill-violet-300 text-violet-200" /></span>
+              <span className="mt-2 block text-2xl font-black tabular-nums">{stars.toLocaleString()} <span className="text-sm text-violet-200">★</span></span>
+              <span className="mt-1 block text-[11px] text-violet-100/60">Пополнить Stars</span>
+            </button>
+            <div className="rounded-[24px] border border-cyan-300/15 bg-gradient-to-br from-cyan-500/10 to-slate-950/80 p-4">
+              <div className="flex items-center justify-between gap-2 text-xs text-cyan-100/80"><span className="flex items-center gap-2"><Wallet className="h-4 w-4" />Денежный баланс</span><span className="text-[9px] text-amber-200">Не подключён</span></div>
+              <div className="mt-2 text-xl font-black">— <span className="text-sm text-cyan-100/70">{currency}</span></div>
+              <div className="mt-2 flex gap-1 rounded-full border border-white/10 bg-black/20 p-1">
+                {(['UZS','USD','RUB'] as const).map((item) => <button key={item} onClick={() => setCurrency(item)} className={`flex-1 rounded-full py-1 text-[10px] font-bold transition-all duration-200 ${currency === item ? 'bg-cyan-300/20 text-cyan-100 shadow' : 'text-slate-400 hover:text-white'}`}>{item}</button>)}
+              </div>
+            </div>
+          </div>
         </header>
 
         <div className="grid gap-4 sm:grid-cols-2">
