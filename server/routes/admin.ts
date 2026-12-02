@@ -1466,9 +1466,10 @@ adminRouter.post('/email-verifications/:id/prepare', (req: AuthenticatedRequest,
   db.prepare(`UPDATE email_verifications SET status = 'code_sent', code_hash = ?, code_expires_at = datetime('now', '+10 minutes'), attempts = 0, updated_at = datetime('now') WHERE id = ?`).run(codeHash, id);
   const subject = 'Your NEX email verification code';
   const body = `Hello ${request.full_name},%0D%0A%0D%0AYour NEX verification code is: ${code}%0D%0A%0D%0AThis code expires in 10 minutes and can only be used once.`;
-  const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(request.email) + '&su=' + encodeURIComponent(subject) + '&body=' + body;
+  const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(request.email) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(`Hello ${request.full_name},\n\nYour NEX verification code is: ${code}\n\nThis code expires in 10 minutes and can only be used once.`);
+  const gmailAppUrl = 'googlegmail://co?to=' + encodeURIComponent(request.email) + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(`Hello ${request.full_name},\n\nYour NEX verification code is: ${code}\n\nThis code expires in 10 minutes and can only be used once.`);
   logAdminAudit(req.authUser!.id, 'email_verification_code_prepared', 'email_verification', id, { userId: request.user_id }, req.ip || '');
-  res.json({ success: true, gmailUrl, expiresInMinutes: 10 });
+  res.json({ success: true, gmailAppUrl, gmailUrl, expiresInMinutes: 10 });
 });
 
 
