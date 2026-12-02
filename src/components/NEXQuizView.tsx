@@ -142,10 +142,10 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       method: 'PUT',
       body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : tab === 'assistant' ? 'Using English Coach' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0 } }),
     }).catch(() => {});
-  }, [data, syncReady, tab, levelIndex, category]);
+  }, [data, syncReady, tab, levelIndex, category, qIndex]);
   useEffect(() => {
     const timer = window.setInterval(() => {
-      apiFetch('/api/quiz/progress').then((result) => setTeacherMessages(result.messages || [])).catch(() => {});
+      apiFetch('/api/quiz/progress').then((result) => { setTeacherMessages(result.messages || []); if ((result.messages || []).some((m: any) => !m.is_read)) setShowTeacherInbox(true); }).catch(() => {});
     }, 12000);
     return () => window.clearInterval(timer);
   }, []);
