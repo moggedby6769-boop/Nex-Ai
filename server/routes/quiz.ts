@@ -31,7 +31,7 @@ quizRouter.post('/session', (req: AuthenticatedRequest, res) => {
 quizRouter.post('/events', (req: AuthenticatedRequest, res) => {
   const b = req.body || {};
   const type = String(b.type || '').slice(0, 40);
-  if (!['lesson_start','answer','lesson_complete','hint','translation','coach_question','word_pack'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
+  if (!['lesson_start','question_view','answer','lesson_complete','hint','translation','coach_question','word_pack'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
   db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       req.authUser!.id, String(b.sessionId || '').slice(0,80) || null, type,
