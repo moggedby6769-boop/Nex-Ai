@@ -299,7 +299,61 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   };
 
   const collectionsList: { name: string; count: number }[] = store?.collections || [];
+  const starsPackages: any[] = [...(store?.starsPackages || [])].sort((a, b) => a.stars_amount - b.stars_amount);
+  const bestStarsPackageId = starsPackages.reduce((best, item) => {
+    const value = item.stars_amount > 0 ? Number(item.bonus_stars || 0) / item.stars_amount : 0;
+    return !best || value > best.value ? { id: item.id, value } : best;
+  }, null as { id: number; value: number } | null)?.id;
 
+  // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
+  return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md" onClick={onClose}>
+      <section onClick={(e) => e.stopPropagation()} className="nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
+            <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><X className="h-4 w-4" /></button>
+        </header>
+
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
+          <span className="text-xs text-slate-300">Текущий баланс</span>
+          <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums text-amber-200"><Star className="h-4 w-4 fill-amber-300" />{(store?.wallet?.balance ?? currentUser.stars_balance ?? 0).toLocaleString()}</span>
+        </div>
+
+        <div className="mt-4 space-y-2.5">
+          {!store ? (
+            <div className="py-10 text-center text-xs text-slate-400">Загружаем пакеты…</div>
+          ) : starsPackages.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-white/[.04] p-5 text-center text-xs text-slate-400">Пакеты звёзд пока недоступны.</div>
+          ) : starsPackages.map((pkg) => {
+            const recommended = pkg.id === bestStarsPackageId && Number(pkg.bonus_stars || 0) > 0;
+            return (
+              <article key={pkg.id} className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-3.5 transition-all duration-300 ${recommended ? 'border-amber-300/45 bg-gradient-to-r from-amber-300/12 via-violet-500/10 to-cyan-400/10 shadow-lg shadow-amber-950/15' : 'border-white/10 bg-white/[.045] hover:border-white/20'}`}>
+                <div className="min-w-0">
+                  {recommended && <span className="mb-1.5 inline-flex rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#241508]">Выгодное предложение</span>}
+                  <div className="flex items-baseline gap-1.5"><span className="text-xl font-black tabular-nums">{Number(pkg.stars_amount).toLocaleString()}</span><span className="text-xs font-bold text-amber-200">★</span></div>
+                  {Number(pkg.bonus_stars || 0) > 0 && <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">+ {Number(pkg.bonus_stars).toLocaleString()} бонусных звёзд</p>}
+                  <p className="mt-1 text-xs text-slate-400 tabular-nums">{Number(pkg.price_uzs).toLocaleString()} UZS</p>
+                </div>
+                <button type="button" onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)} disabled={busy} className="nex-pay-button min-h-10 shrink-0 rounded-xl px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                  {busy ? '…' : 'Купить'}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+
+        {feedback && <div className={`mt-3 rounded-xl border px-3 py-2.5 text-[11px] ${feedback.type === 'err' ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-cyan-400/20 bg-cyan-500/10 text-cyan-100'}`}>
+          <div>{feedback.text}</div>
+          {feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}
+        </div>}
+        <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
+      </section>
+    </div>
+  );
+/*
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
