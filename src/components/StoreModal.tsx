@@ -283,6 +283,10 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   };
 
   const handleInitiateUzsPayment = async (itemType: 'stars_package' | 'premium_plan', itemId: number) => {
+    if (!store?.paymentProviders?.[paymentProvider]?.configured) {
+      setFeedback({ type: 'info', text: 'Оплата через этот сервис пока не подключена. Покупки станут доступны после настройки официального мерчанта.' });
+      return;
+    }
     setBusy(true);
     setFeedback(null);
     try {
@@ -760,29 +764,33 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             </div>
           ) : section === 'stars' ? (
             <div className="space-y-6">
-              <div className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">Uzbekistan Payment Method</span>
-                  <div className="flex gap-1.5">
-                    {(['click', 'payme', 'paynet'] as const).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPaymentProvider(p)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase ${
-                          paymentProvider === p ? 'bg-violet-600 text-white' : 'bg-white/5 text-slate-400'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
+              <div className="nex-payment-panel rounded-3xl p-4 sm:p-5 space-y-4">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-sm font-semibold tracking-tight">Оплата в Узбекистане</span>
+                    <p className="text-[11px] text-slate-400 mt-1">Выберите платёжный сервис</p>
                   </div>
+                  <span className="nex-secure-pill"><span className="nex-secure-dot" /> Защищённо</span>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['click', 'payme', 'paynet'] as const).map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPaymentProvider(p)}
+                      className={`nex-provider-option rounded-2xl px-2 py-3 text-xs font-bold uppercase tracking-wide transition-all ${
+                        paymentProvider === p ? 'is-selected' : ''
+                      }`}
+                    >
+                      {p}
+                    </button>
+                  ))}
                 </div>
                 {!store.paymentProviders[paymentProvider]?.configured && (
-                  <div className="flex items-start gap-2 text-[11px] text-amber-400">
+                  <div className="nex-payment-notice flex items-start gap-2.5 rounded-2xl px-3.5 py-3">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      {paymentProvider.toUpperCase()} awaiting merchant credentials ({store.paymentProviders[paymentProvider]?.missingCredentials.join(', ')}). Payments remain unverified until configured.
+                    <span className="text-[11px] leading-relaxed">
+                      {paymentProvider.toUpperCase()} пока не подключён. Оплата станет доступна после регистрации мерчанта и безопасной настройки платёжных ключей.
                     </span>
                   </div>
                 )}
@@ -801,8 +809,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)}
-                      disabled={busy}
-                      className="px-3.5 h-10 rounded-xl bg-violet-600 text-white text-xs font-semibold flex items-center gap-1.5"
+                      disabled={busy || !store.paymentProviders[paymentProvider]?.configured}
+                      className="nex-pay-button px-4 h-11 rounded-2xl text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <CreditCard className="w-3.5 h-3.5" /> Pay
                     </button>
