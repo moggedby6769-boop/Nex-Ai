@@ -70,8 +70,9 @@ export function uploadFileWithProgress(
     xhr.open('POST', endpoint, true);
     xhr.withCredentials = true;
     xhr.setRequestHeader('X-Requested-With', 'NEX');
-    if (inMemoryBearerToken) {
-      xhr.setRequestHeader('Authorization', `Bearer ${inMemoryBearerToken}`);
+    const sessionToken = getInMemoryToken();
+    if (sessionToken) {
+      xhr.setRequestHeader('Authorization', `Bearer ${sessionToken}`);
     }
 
     xhr.upload.onprogress = (evt) => {
