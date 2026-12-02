@@ -733,7 +733,7 @@ authRouter.post('/request-password-reset', rateLimit('pw_reset', 5, 60_000), (re
 
 authRouter.post('/email-verification/request', requireAuth, rateLimit('email_verify_request', 5, 60_000), (req: AuthenticatedRequest, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
   }
   db.prepare(`INSERT INTO email_verifications (user_id, email, status, code_hash, code_expires_at, attempts, updated_at)
@@ -745,7 +745,7 @@ authRouter.post('/email-verification/request', requireAuth, rateLimit('email_ver
 
 authRouter.post('/email-verification/confirm', requireAuth, rateLimit('email_verify_confirm', 8, 60_000), (req: AuthenticatedRequest, res) => {
   const code = String(req.body?.code || '').trim();
-  if (!/^\\d{6}$/.test(code)) return res.status(400).json({ error: 'Enter the 6-digit code.' });
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'Enter the 6-digit code.' });
   const row = db.prepare(`SELECT * FROM email_verifications WHERE user_id = ?`).get(req.authUser!.id) as any;
   if (!row || row.status !== 'code_sent' || !row.code_hash || !row.code_expires_at) {
     return res.status(400).json({ error: 'There is no active email verification code.' });
