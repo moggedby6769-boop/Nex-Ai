@@ -178,7 +178,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
         method: 'POST',
         body: JSON.stringify({ level: LEVELS[idx].name, category: cat }),
       });
-      if (Array.isArray(generated.questions) && generated.questions.length >= 3) setCustomQuestions(generated.questions);
+      if (Array.isArray(generated.questions) && generated.questions.length >= 3) { setCustomQuestions(generated.questions); trackEvent('question_view', { question: generated.questions[0].prompt }); } else if (QUESTIONS[cat]?.[0]) trackEvent('question_view', { question: QUESTIONS[cat][0].prompt });
     } catch {}
     finally { setLoadingLesson(false); }
   };
@@ -207,14 +207,14 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     setPicked(idx);
     const correct = idx === question.answer;
     if (correct) nexAudio.playChime('gift'); else nexAudio.playReceiveSound();
-    trackEvent('answer', { question: question.prompt, selectedAnswer: question.options[idx], correctAnswer: question.options[question.answer], correct });
+    trackEvent('answer', { question: question.prompt, selectedAnswer: question.options[idx], correctAnswer: question.options[question.answer], correct, detail: question.word ? question.word + ' — ' + (question.translation || '') : '' });
     const next = [...lessonAnswers, correct];
     setLessonAnswers(next);
     if (question.word && !correct) setData(p => ({ ...p, missed: p.missed.includes(question.word!) ? p.missed : [...p.missed, question.word!] }));
     if (question.word && !data.words.some(w => w.word === question.word)) setData(p => ({ ...p, words: [...p.words, { word: question.word!, translation: question.translation || '', date: new Date().toISOString() }] }));
     window.setTimeout(() => {
       if (qIndex + 1 >= currentQuestions.length) finishRound(next, currentQuestions.length, category);
-      else { setQIndex(i => i + 1); setPicked(null); setQuestionHelp(''); }
+      else { setQIndex(i => i + 1); setPicked(null); setQuestionHelp(''); trackEvent('question_view', { question: currentQuestions[qIndex + 1]?.prompt || '' }); }
     }, 1000);
   };
   const sendCoach = async (override?: string) => {
