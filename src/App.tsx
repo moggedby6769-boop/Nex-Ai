@@ -22,6 +22,7 @@ import {
   SquarePen,
   Shapes,
   Gamepad2,
+  Globe2,
   UserCircle2,
 } from 'lucide-react';
 import { apiFetch, getInMemoryToken, setInMemoryToken } from './lib/api';
@@ -35,6 +36,7 @@ import { StoryCreatorModal, StoryViewerModal } from './components/StoryModals';
 import { ChatView } from './components/ChatView';
 import { ContactsView } from './components/ContactsView';
 import { DEPView } from './components/DEPView';
+import { FriendsPlanetView } from './components/FriendsPlanetView';
 import { SettingsView } from './components/SettingsView';
 import { AdminPanel } from './components/AdminPanel';
 import { CallOverlay, type ActiveCallSession } from './components/CallOverlay';
@@ -652,7 +654,7 @@ export default function App() {
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
     { id: 'chats', label: t(currentUser.language, 'chats'), icon: MessageSquare, badge: totalUnreadChats },
-    { id: 'dep', label: 'DEP', icon: Gamepad2 },
+    { id: 'dep', label: 'Friends', icon: Globe2 },
     { id: 'profile', label: 'Profile', icon: UserCircle2 },
   ];
   if (isAuthorizedAdmin) {
@@ -1128,7 +1130,7 @@ export default function App() {
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
           ) : activeTab === 'dep' ? (
-            <DEPView currentUser={currentUser} onOpenStore={(section) => setStoreModalConfig({ open: true, section, recipientId: null })} onOpenProfile={() => setProfileModalUserId(currentUser.id)} />
+            <FriendsPlanetView currentUser={currentUser} onOpenProfile={(uid) => setProfileModalUserId(uid)} />
           ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
