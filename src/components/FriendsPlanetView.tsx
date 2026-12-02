@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { apiFetch } from '../lib/api';
 import { Avatar } from './Avatar';
 import type { SelfUser } from '../types';
-import { Crosshair, LocateFixed, MapPin, Navigation, RefreshCw, ShieldCheck, Users, X } from 'lucide-react';
+import { Crosshair, LocateFixed, RefreshCw, ShieldCheck, Users, X } from 'lucide-react';
 
 type FriendLocation = {
   id: number; full_name: string; username: string; avatar_url: string;
@@ -44,23 +44,18 @@ function xyz(lat: number, lon: number, radius: number) {
 export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const globeRef = useRef<THREE.Group | null>(null);
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const watchRef = useRef<number | null>(null);
   const [friends, setFriends] = useState<FriendLocation[]>([]);
   const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('Включи геолокацию, чтобы появиться на планете');
   const [selected, setSelected] = useState<FriendLocation | null>(null);
-  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   const loadFriends = useCallback(async () => {
     try {
       const data = await apiFetch<{sharingEnabled:boolean;friends:FriendLocation[]}>('/api/friends/locations');
       setFriends(data.friends || []);
       setSharing(Boolean(data.sharingEnabled));
-      const own = await apiFetch<any>('/api/contacts');
-      // The endpoint's own sharing state is authoritative; last own timestamp is intentionally not exposed.
-      void own;
     } catch { setMessage('Не удалось загрузить друзей. Проверь подключение.'); }
   }, []);
 
@@ -69,7 +64,6 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
       await apiFetch('/api/friends/location', { method:'POST', body: JSON.stringify({
         enabled:true, latitude:pos.coords.latitude, longitude:pos.coords.longitude, accuracy:pos.coords.accuracy
       }) });
-      setLastUpdated(new Date().toISOString());
       setMessage('Твоя геопозиция обновляется');
       await loadFriends();
     } catch { setMessage('Не удалось сохранить геопозицию'); }
@@ -81,8 +75,6 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
     navigator.geolocation.getCurrentPosition(async pos => {
       await sendPosition(pos);
       setSharing(true); setBusy(false);
-      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
-      watchRef.current = navigator.geolocation.watchPosition(sendPosition, () => setMessage('Нет доступа к геолокации'), { enableHighAccuracy:true, maximumAge:10000, timeout:20000 });
     }, err => {
       setBusy(false);
       setMessage(err.code === 1 ? 'Разреши доступ к геолокации в настройках браузера' : 'Не удалось определить местоположение');
@@ -97,7 +89,11 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
   };
 
   useEffect(() => { loadFriends(); const timer=window.setInterval(loadFriends,15000); return ()=>window.clearInterval(timer); }, [loadFriends]);
-  useEffect(() => () => { if (watchRef.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchRef.current); }, []);
+  useEffect(() => {
+    if (!sharing || !navigator.geolocation) return;
+    watchRef.current = navigator.geolocation.watchPosition(sendPosition, () => setMessage('Нет доступа к геолокации'), { enableHighAccuracy:true, maximumAge:10000, timeout:20000 });
+    return () => { if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current); watchRef.current = null; };
+  }, [sharing, sendPosition]);
 
   useEffect(() => {
     const host=mountRef.current; if(!host) return;
@@ -139,12 +135,11 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
     const upFn=()=>{down=false;};
     const wheelFn=(e:WheelEvent)=>{camera.position.z=Math.max(3.2,Math.min(8,camera.position.z+e.deltaY*.003));};
     renderer.domElement.addEventListener('pointerdown',downFn);renderer.domElement.addEventListener('pointermove',moveFn);renderer.domElement.addEventListener('pointerup',upFn);renderer.domElement.addEventListener('pointercancel',upFn);renderer.domElement.addEventListener('wheel',wheelFn,{passive:true});
-    let frame=0,raf=0;
+    let raf=0;
     const animate=()=>{raf=requestAnimationFrame(animate);if(!down)group.rotation.y+=.00055;renderer.render(scene,camera);};
     animate();
     const resize=()=>{if(!host.clientWidth||!host.clientHeight)return;camera.aspect=host.clientWidth/host.clientHeight;camera.updateProjectionMatrix();renderer.setSize(host.clientWidth,host.clientHeight);};
     const observer=new ResizeObserver(resize);observer.observe(host);
-    rendererRef.current=renderer;
     return ()=>{cancelAnimationFrame(raf);observer.disconnect();renderer.domElement.removeEventListener('pointerdown',downFn);renderer.domElement.removeEventListener('pointermove',moveFn);renderer.domElement.removeEventListener('pointerup',upFn);renderer.domElement.removeEventListener('pointercancel',upFn);renderer.domElement.removeEventListener('wheel',wheelFn);renderer.dispose();sphere.geometry.dispose();(sphere.material as THREE.Material).dispose();host.removeChild(renderer.domElement);globeRef.current=null;};
   }, [friends]);
 
