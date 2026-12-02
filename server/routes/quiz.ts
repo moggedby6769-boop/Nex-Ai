@@ -62,6 +62,15 @@ quizRouter.post('/messages/read', (req: AuthenticatedRequest, res) => {
   res.json({ ok: true });
 });
 
+quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
+  const rows = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, qp.xp, qp.completed
+    FROM quiz_progress qp JOIN users u ON u.id = qp.user_id
+    WHERE u.status = 'approved' AND u.role = 'user'
+    ORDER BY qp.xp DESC, qp.completed DESC, u.id ASC LIMIT 50`).all() as any[];
+  const me = rows.findIndex((row) => row.id === req.authUser!.id);
+  res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
+});
+
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
