@@ -765,3 +765,8 @@ authRouter.post('/email-verification/confirm', requireAuth, rateLimit('email_ver
   db.prepare(`UPDATE email_verifications SET status = 'verified', code_hash = '', code_expires_at = NULL, updated_at = datetime('now') WHERE user_id = ?`).run(req.authUser!.id);
   res.json({ success: true, status: 'verified', email: row.email });
 });
+
+authRouter.get('/email-verification/status', requireAuth, (req: AuthenticatedRequest, res) => {
+  const row = db.prepare(`SELECT email, status FROM email_verifications WHERE user_id = ?`).get(req.authUser!.id) as any;
+  res.json({ email: row?.email || '', status: row?.status || 'none' });
+});
