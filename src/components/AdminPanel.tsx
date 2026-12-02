@@ -336,6 +336,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     loadTab();
   }, [tab, userSearch, userStatusFilter, giftSearch, giftCollection, giftRarity, giftAdminOnly, giftPage]);
 
+  // Keep pending purchase requests fresh while the admin console is open.
+  useEffect(() => {
+    let active = true;
+    const refreshOrders = async () => {
+      try {
+        const data = await apiFetch('/api/admin/economy');
+        if (active) setEconomy(data);
+      } catch {}
+    };
+    refreshOrders();
+    const timer = window.setInterval(refreshOrders, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+
   const openUserModal = async (u: any) => {
     setSelectedUser(u);
     setUserDetails(null);
@@ -480,6 +494,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               >
                 <Icon className="w-3.5 h-3.5" />
                 {item.label}
+                {item.id === 'economy' && (economy?.telegramOrders || []).some((order: any) => order.status === 'pending') && (
+                  <span className="ml-0.5 min-w-4 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white">
+                    {(economy.telegramOrders || []).filter((order: any) => order.status === 'pending').length}
+                  </span>
+                )}
               </button>
             );
           })}
