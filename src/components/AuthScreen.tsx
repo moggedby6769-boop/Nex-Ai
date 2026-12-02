@@ -52,6 +52,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [regName, setRegName] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [regStep, setRegStep] = useState(1);
   const [showRegPass, setShowRegPass] = useState(false);
   const [regAvatar, setRegAvatar] = useState('');
   const [avatarProgress, setAvatarProgress] = useState<number | null>(null);
@@ -75,6 +77,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const switchMode = (next: 'login' | 'register' | 'admin' | 'forgot') => {
     setMode(next);
+    if (next === 'register') setRegStep(1);
     setError('');
     setPendingMessage('');
     setResetDone('');
@@ -167,6 +170,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (regPassword !== regConfirmPassword) {
+      setError('Пароли не совпадают.');
+      return;
+    }
     setLoading(true);
     try {
       const data = await apiFetch('/api/auth/register', {
@@ -592,7 +599,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </form>
           ) : mode === 'register' ? (
             <form onSubmit={handleRegister} className="space-y-3.5">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-200">Шаг {regStep} из 2</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300 ${regStep === 1 ? 'w-1/2' : 'w-full'}`} /></div></div>
+              {regStep === 2 && <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-[#0B0D12] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
                   {regAvatar ? (
                     <img src={regAvatar} alt="Avatar" className="w-full h-full object-cover" />
@@ -606,7 +614,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   </span>
                   <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                 </label>
-              </div>
+              </div>}
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'phoneLabel')}</label>
@@ -634,6 +642,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
+              {regStep === 1 ? (
+                <button type="button" onClick={() => { if (/^\\+998\\d{9}$/.test(regPhone.trim())) { setError(''); setRegStep(2); } else setError('Введите номер в формате +998XXXXXXXXX.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
+              ) : <>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'fullName')}</label>
                 <div className="relative">
@@ -723,13 +734,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-12 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 transition-colors disabled:opacity-50"
-              >
-                {loading ? 'Submitting...' : t(lang, 'register')}
-              </button>
+              <div className="space-y-1"><label className="block text-xs font-medium text-slate-300">Подтвердите пароль</label><input type="password" autoComplete="new-password" value={regConfirmPassword} onChange={(e) => setRegConfirmPassword(e.target.value)} placeholder="Повторите пароль" className="w-full h-12 px-4 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white focus:outline-none focus:border-violet-500" required /></div>
+              <div className="flex gap-2"><button type="button" onClick={() => setRegStep(1)} className="h-12 flex-1 rounded-xl bg-white/5 text-sm font-medium text-slate-300">Назад</button><button type="submit" disabled={loading || regPassword !== regConfirmPassword} className="h-12 flex-[1.5] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 transition-colors disabled:opacity-50">{loading ? 'Submitting...' : t(lang, 'register')}</button></div>
+              </>}
             </form>
           ) : (
             <form onSubmit={handleForgot} className="space-y-4">
