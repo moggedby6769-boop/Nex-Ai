@@ -1654,9 +1654,35 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               ) : (
                 <div className="space-y-2 text-xs">
                   {economy.telegramOrders.map((order: any) => (
-                    <div key={order.id} className="p-3 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E]">
-                      <div className="font-semibold">#{order.id} · @{order.username} · {order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
-                      <div className="text-slate-400 mt-1">{order.status} · {order.created_at}</div>
+                    <div key={order.id} className="rounded-xl bg-[#F2F2F7] p-3 dark:bg-[#2C2C2E]">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold">Заказ #{order.id} · @{order.username}</div>
+                          <div className="mt-1 text-slate-600 dark:text-zinc-300">{order.full_name} · {order.phone}</div>
+                          <div className="mt-1">{order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
+                          <div className="mt-1 text-slate-400">{order.status} · {order.created_at}</div>
+                        </div>
+                        {order.status === 'pending' && (
+                          <div className="flex shrink-0 gap-2">
+                            <button type="button" onClick={async () => {
+                              if (!window.confirm('Ты проверил оплату заказа #' + order.id + ' во внешнем Telegram-чате? Только после фактической проверки подтверждай.')) return;
+                              try {
+                                const result = await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'confirm' }) });
+                                setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'confirmed' } : item) }));
+                                notifyAction(result.credited ? 'Заказ подтверждён · Stars зачислены' : 'Заказ подтверждён');
+                              } catch (err: any) { setErrorBanner(err.message || 'Не удалось подтвердить заказ'); }
+                            }} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-500 active:scale-95">Подтвердить</button>
+                            <button type="button" onClick={async () => {
+                              if (!window.confirm('Отклонить заказ #' + order.id + '?')) return;
+                              try {
+                                await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'decline' }) });
+                                setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'cancelled' } : item) }));
+                                notifyAction('Заказ отклонён');
+                              } catch (err: any) { setErrorBanner(err.message || 'Не удалось отклонить заказ'); }
+                            }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-rose-500 active:scale-95">Отклонить</button>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
