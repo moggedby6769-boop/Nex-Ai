@@ -617,7 +617,6 @@ export default function App() {
   }, [chats, chatFilter]);
 
   const selectedChat = useMemo(() => chats.find((c) => c.id === selectedChatId) || null, [chats, selectedChatId]);
-  const unreadNotifCount = notifications.filter((n) => !n.is_read).length;
   const totalUnreadChats = chats.filter((c) => !c.is_archived && c.unread_count > 0).length;
 
   if (bootLoading) {
