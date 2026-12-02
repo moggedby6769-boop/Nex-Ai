@@ -1470,3 +1470,59 @@ adminRouter.post('/email-verifications/:id/prepare', (req: AuthenticatedRequest,
   logAdminAudit(req.authUser!.id, 'email_verification_code_prepared', 'email_verification', id, { userId: request.user_id }, req.ip || '');
   res.json({ success: true, gmailUrl, expiresInMinutes: 10 });
 });
+
+
+// Telegram purchase orders: only mark confirmed after independently verifying the external payment.
+adminRouter.post('/economy/telegram-orders/:id/resolve', requireSeniorAdmin, (req: AuthenticatedRequest, res) => {
+  const orderId = Number(req.params.id);
+  const action = String(req.body?.action || '');
+  if (!Number.isInteger(orderId) || !['confirm', 'decline'].includes(action)) {
+    return res.status(400).json({ error: 'Invalid order action.' });
+  }
+  const adminId = req.authUser!.id;
+  try {
+    const result = db.transaction(() => {
+      const order = db.prepare('SELECT * FROM telegram_purchase_orders WHERE id = ?').get(orderId) as any;
+      if (!order) throw new Error('ORDER_NOT_FOUND');
+      if (order.status !== 'pending') throw new Error('ORDER_ALREADY_RESOLVED');
+      if (action === 'decline') {
+        db.prepare("UPDATE telegram_purchase_orders SET status = 'cancelled', updated_at = datetime('now') WHERE id = ? AND status = 'pending'").run(orderId);
+        logAdminAudit(adminId, 'telegram_order_declined', 'telegram_order', orderId, { userId: order.user_id }, req.ip || '');
+        return { status: 'cancelled', credited: 0 };
+      }
+      if (order.item_type === 'stars_package') {
+        const pack = db.prepare('SELECT stars_amount, bonus_stars FROM stars_packages WHERE id = ?').get(order.item_id) as any;
+        if (!pack) throw new Error('PACKAGE_NOT_FOUND');
+        const amount = Number(pack.stars_amount) + Number(pack.bonus_stars || 0);
+        db.prepare('INSERT OR IGNORE INTO stars_wallets (user_id, balance, total_earned, total_spent) VALUES (?, 0, 0, 0)').run(order.user_id);
+        const wallet = db.prepare('SELECT balance FROM stars_wallets WHERE user_id = ?').get(order.user_id) as { balance: number };
+        const after = wallet.balance + amount;
+        db.prepare("UPDATE stars_wallets SET balance = balance + ?, total_earned = total_earned + ?, updated_at = datetime('now') WHERE user_id = ?").run(amount, amount, order.user_id);
+        db.prepare(`INSERT INTO stars_ledger (user_id, amount, balance_after, tx_type, reference_id, idempotency_key, description, actor_id)
+          VALUES (?, ?, ?, 'purchase', ?, ?, ?, ?)`).run(order.user_id, amount, after, String(orderId), 'telegram_order_' + orderId, 'Verified Telegram order #' + orderId, adminId);
+        db.prepare("UPDATE telegram_purchase_orders SET status = 'confirmed', updated_at = datetime('now') WHERE id = ? AND status = 'pending'").run(orderId);
+        logAdminAudit(adminId, 'telegram_order_confirmed', 'telegram_order', orderId, { userId: order.user_id, stars: amount }, req.ip || '');
+        return { status: 'confirmed', credited: amount };
+      }
+      const plan = db.prepare('SELECT duration_days FROM premium_plans WHERE id = ?').get(order.item_id) as any;
+      if (!plan) throw new Error('PLAN_NOT_FOUND');
+      db.prepare(`UPDATE users SET is_premium = 1,
+        premium_expires_at = CASE WHEN premium_expires_at IS NOT NULL AND datetime(premium_expires_at) > datetime('now')
+          THEN datetime(premium_expires_at, '+' || ? || ' days') ELSE datetime('now', '+' || ? || ' days') END
+        WHERE id = ?`).run(plan.duration_days, plan.duration_days, order.user_id);
+      db.prepare("UPDATE telegram_purchase_orders SET status = 'confirmed', updated_at = datetime('now') WHERE id = ? AND status = 'pending'").run(orderId);
+      logAdminAudit(adminId, 'telegram_order_confirmed', 'telegram_order', orderId, { userId: order.user_id, premiumDays: plan.duration_days }, req.ip || '');
+      return { status: 'confirmed', credited: 0 };
+    })();
+    const notification = createNotification(orderId ? Number((db.prepare('SELECT user_id FROM telegram_purchase_orders WHERE id = ?').get(orderId) as any).user_id) : 0,
+      'payment', result.status === 'confirmed' ? 'Заказ подтверждён' : 'Заказ отклонён',
+      result.credited ? 'На баланс зачислено ' + result.credited + ' NEX Stars.' : 'Статус заказа обновлён.', { orderId, ...result });
+    sendToUser(Number((db.prepare('SELECT user_id FROM telegram_purchase_orders WHERE id = ?').get(orderId) as any).user_id), 'notification:new', notification);
+    res.json({ success: true, ...result });
+  } catch (err: any) {
+    if (err.message === 'ORDER_NOT_FOUND') return res.status(404).json({ error: 'Order not found.' });
+    if (err.message === 'ORDER_ALREADY_RESOLVED') return res.status(409).json({ error: 'This order was already resolved.' });
+    if (err.message === 'PACKAGE_NOT_FOUND' || err.message === 'PLAN_NOT_FOUND') return res.status(409).json({ error: 'The selected store item no longer exists.' });
+    return res.status(500).json({ error: 'Could not resolve Telegram order.' });
+  }
+});
