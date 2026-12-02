@@ -68,9 +68,9 @@ quizRouter.put('/progress', (req: AuthenticatedRequest, res) => {
   const userId = req.authUser!.id;
   const body = req.body || {};
   const boundedInt = (value: unknown, max = 100000000) => Math.max(0, Math.min(max, Math.floor(Number(value) || 0)));
-  const words = Array.isArray(body.words) ? body.words.slice(0, 3000) : [];
-  const missed = Array.isArray(body.missed) ? body.missed.slice(0, 3000) : [];
-  const done = Array.isArray(body.done) ? body.done.slice(0, 3000) : [];
+  const words = Array.isArray(body.words) ? body.words.slice(0, 15000) : [];
+  const missed = Array.isArray(body.missed) ? body.missed.slice(0, 15000) : [];
+  const done = Array.isArray(body.done) ? body.done.slice(0, 5000) : [];
   const activity = body.activity && typeof body.activity === 'object' ? body.activity : {};
   db.prepare(`INSERT INTO quiz_progress
     (user_id, xp, completed, streak, unlocked_level, correct, total, words_json, missed_json, done_json, activity_json, last_activity_at, updated_at)
@@ -107,7 +107,7 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
 
 quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
-  const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(0, 500).map((w: any) => String(w).toLowerCase()).join(', ') : '';
+  const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-900).map((w: any) => String(w).toLowerCase()).join(', ') : '';
   const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
   try {
@@ -142,7 +142,7 @@ quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
     const result = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: [
-        'Create exactly 10 original English-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"...","promptRu":"Russian translation of the task","options":["...","...","...","..."],"answer":0,"note":"Russian explanation","word":"English word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Avoid duplicate questions. Level: ' + level + '. Topic: ' + category + '. For Beginner and Elementary, every question MUST include promptRu in natural Russian, use very simple English, Russian answer choices where useful, and Russian explanations. Include at least 5 vocabulary questions with a word and translation field. For higher levels, increase complexity gradually. Include a mix of vocabulary, grammar, short reading comprehension and practical situations. Do not include offensive or adult content.',
+        'Create exactly 10 original English-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"...","promptRu":"Russian translation of the task","options":["...","...","...","..."],"answer":0,"note":"Russian explanation","word":"English word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Avoid duplicate questions. Level: ' + level + '. Topic: ' + category + '. For Beginner and Elementary, every question MUST include promptRu in natural Russian, use very simple English, Russian answer choices where useful, and Russian explanations. Include at least 5 vocabulary questions with a word and translation field. For higher levels, increase complexity gradually. For Grammar topics, make at least 8 of 10 questions test the grammar point at the requested level, with varied sentence contexts and concise Russian explanations. For Vocabulary topics, include meanings, collocations and usage. For Reading, provide a short self-contained passage inside prompt and comprehension questions. Keep all questions factually and grammatically correct, with exactly one defensible answer. Include a mix of vocabulary, grammar, short reading comprehension and practical situations when the category is general. Do not include offensive or adult content.',
       ].join('\n'),
     });
     const raw = String(result.text || '');
