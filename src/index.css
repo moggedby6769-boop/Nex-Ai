@@ -1,0 +1,245 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --nex-accent: #007AFF;
+    --nex-accent-hover: #0066D6;
+    --nex-accent-soft: rgba(0, 122, 255, 0.14);
+    --nex-accent-2: #34C759;
+    --nex-bg: #F2F2F7;
+    --nex-surface: #FFFFFF;
+    --nex-surface-2: #E5E5EA;
+    --nex-border: rgba(60, 60, 67, 0.14);
+    --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
+  }
+
+  .dark {
+    --nex-bg: #000000;
+    --nex-surface: #1C1C1E;
+    --nex-surface-2: #2C2C2E;
+    --nex-border: rgba(255, 255, 255, 0.11);
+  }
+
+  [data-accent="blue"] {
+    --nex-accent: #007AFF;
+    --nex-accent-hover: #0066D6;
+    --nex-accent-soft: rgba(0, 122, 255, 0.15);
+  }
+
+  [data-accent="violet"] {
+    --nex-accent: #8B5CF6;
+    --nex-accent-hover: #7C3AED;
+    --nex-accent-soft: rgba(139, 92, 246, 0.16);
+  }
+
+  [data-accent="cyan"] {
+    --nex-accent: #06B6D4;
+    --nex-accent-hover: #0891B2;
+    --nex-accent-soft: rgba(6, 182, 212, 0.15);
+  }
+
+  [data-accent="emerald"] {
+    --nex-accent: #34C759;
+    --nex-accent-hover: #28A745;
+    --nex-accent-soft: rgba(52, 199, 89, 0.15);
+  }
+
+  [data-accent="amber"] {
+    --nex-accent: #FF9500;
+    --nex-accent-hover: #E08600;
+    --nex-accent-soft: rgba(255, 149, 0, 0.15);
+  }
+
+  [data-accent="rose"] {
+    --nex-accent: #FF2D55;
+    --nex-accent-hover: #E02448;
+    --nex-accent-soft: rgba(255, 45, 85, 0.15);
+  }
+
+  body {
+    font-family: var(--font-body);
+    overscroll-behavior-y: contain;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-nums {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Telegram iOS Clean Surfaces */
+.tg-surface {
+  background: #FFFFFF;
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+
+.dark .tg-surface {
+  background: #1C1C1E;
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.tg-pill-dock {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 0.5px solid rgba(60, 60, 67, 0.16);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.dark .tg-pill-dock {
+  background: rgba(28, 28, 30, 0.86);
+  border: 0.5px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+}
+
+.nex-glass {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 0.5px solid rgba(60, 60, 67, 0.14);
+}
+
+.dark .nex-glass {
+  background: rgba(28, 28, 30, 0.88);
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+}
+
+.nex-glass-card {
+  background: #FFFFFF;
+  border: 0.5px solid rgba(60, 60, 67, 0.12);
+}
+
+.dark .nex-glass-card {
+  background: #1C1C1E;
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+}
+
+.nex-glass-floating {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 0.5px solid rgba(60, 60, 67, 0.16);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+}
+
+.dark .nex-glass-floating {
+  background: rgba(28, 28, 30, 0.94);
+  border: 0.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+}
+
+/* Message & Context Menu Smooth Animations */
+@keyframes nexMsgIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nexPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.nex-msg-animate {
+  animation: nexMsgIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.nex-pop-animate {
+  animation: nexPopIn 180ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+/* Story Text Animation Effects */
+@keyframes nexTextFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes nexTextGlow {
+  0%, 100% { text-shadow: 0 0 12px rgba(167, 139, 250, 0.7), 0 0 24px rgba(34, 211, 238, 0.35); }
+  50% { text-shadow: 0 0 22px rgba(167, 139, 250, 0.95), 0 0 40px rgba(34, 211, 238, 0.65); }
+}
+
+.story-effect-float {
+  animation: nexTextFloat 3.4s ease-in-out infinite;
+}
+
+.story-effect-glow {
+  animation: nexTextGlow 2.8s ease-in-out infinite;
+}
+
+.story-effect-neon {
+  text-shadow: 0 0 8px currentColor, 0 0 22px rgba(34, 211, 238, 0.8);
+}
+
+.story-effect-outline {
+  -webkit-text-stroke: 1.5px rgba(10, 12, 18, 0.85);
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
+
+/* 3D Showcase Glass Pedestal Tilt */
+.nex-pedestal-card {
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nex-pedestal-card:hover {
+  transform: translateY(-3px) rotateX(2deg) rotateY(-2deg);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.3);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 142, 147, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

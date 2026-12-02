@@ -1,0 +1,88 @@
+let inMemoryBearerToken: string | null = null;
+
+export function setInMemoryToken(token: string | null) {
+  inMemoryBearerToken = token;
+}
+
+export function getInMemoryToken(): string | null {
+  return inMemoryBearerToken;
+}
+
+export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers || {});
+  headers.set('X-Requested-With', 'NEX');
+  if (inMemoryBearerToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${inMemoryBearerToken}`);
+  }
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(path, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+
+  const text = await res.text();
+  let data: any = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { error: text || 'Unexpected server response' };
+  }
+
+  if (!res.ok) {
+    const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
+      status?: number;
+      data?: any;
+    };
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
+
+  return data as T;
+}
+
+export function uploadFileWithProgress(
+  endpoint: '/api/upload' | '/api/upload-avatar',
+  file: File | Blob,
+  filename: string,
+  onProgress?: (percent: number) => void
+): Promise<{ url: string; name: string; mime: string; size: number }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', endpoint, true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('X-Requested-With', 'NEX');
+    if (inMemoryBearerToken) {
+      xhr.setRequestHeader('Authorization', `Bearer ${inMemoryBearerToken}`);
+    }
+
+    xhr.upload.onprogress = (evt) => {
+      if (evt.lengthComputable && onProgress) {
+        onProgress(Math.round((evt.loaded / evt.total) * 100));
+      }
+    };
+
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || '{}');
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(parsed);
+        } else {
+          reject(new Error(parsed.error || `Upload failed (${xhr.status})`));
+        }
+      } catch {
+        reject(new Error('Upload failed'));
+      }
+    };
+
+    xhr.onerror = () => reject(new Error('Network error during upload'));
+
+    const form = new FormData();
+    form.append('file', file, filename);
+    xhr.send(form);
+  });
+}

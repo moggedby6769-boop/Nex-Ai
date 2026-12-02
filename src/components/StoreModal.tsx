@@ -1,0 +1,1030 @@
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  Gift,
+  Star,
+  Sparkles,
+  Palette,
+  CreditCard,
+  AlertCircle,
+  Check,
+  Send,
+  Search,
+  Heart,
+  Layers,
+  Tag,
+  ArrowUpDown,
+} from 'lucide-react';
+import { apiFetch } from '../lib/api';
+import { Gift3DCanvas } from './Gift3DCanvas';
+import { GiftCardVisual } from './GiftCardVisual';
+import type { GiftInventoryItem, GiftItem, GiftMarketplaceListing, PublicUser, SelfUser } from '../types';
+
+interface StoreModalProps {
+  currentUser: SelfUser;
+  initialSection?: 'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory';
+  preselectedRecipientId?: number | null;
+  onClose: () => void;
+  onRefreshUser: () => void;
+  onInspectGift?: (inventoryId: number) => void;
+}
+
+const COLLECTION_META: Record<string, { color: string; model: string; tagline: string }> = {
+  Flowers: { color: '#EC4899', model: 'lotus', tagline: 'Crystal blooms & botanical glass' },
+  Jewelry: { color: '#06B6D4', model: 'ring', tagline: 'Solitaire cuts & cathedral bands' },
+  Luxury: { color: '#F59E0B', model: 'trophy', tagline: 'Champagne gold & obsidian awards' },
+  Animals: { color: '#F97316', model: 'phoenix', tagline: 'Mythic crests & spirit guardians' },
+  Space: { color: '#38BDF8', model: 'rocket', tagline: 'Orbital craft & starlight helmets' },
+  Technology: { color: '#22D3EE', model: 'orb', tagline: 'Quantum cores & holographic relays' },
+  Fantasy: { color: '#8B5CF6', model: 'crystal_heart', tagline: 'Arcane relics & enchanted prisms' },
+  Seasonal: { color: '#10B981', model: 'lantern', tagline: 'Solstice lanterns & frost crowns' },
+  Celebration: { color: '#FB7185', model: 'trophy', tagline: 'Jubilee chalices & radiant roses' },
+  Exclusive: { color: '#A855F7', model: 'prism', tagline: 'Curated NEX founder studio cuts' },
+  Legendary: { color: '#FBBF24', model: 'crown', tagline: 'Sovereign regalia & celestial gold' },
+  'Limited Edition': { color: '#F43F5E', model: 'crown', tagline: 'Numbered serialized drops' },
+};
+
+export const StoreModal: React.FC<StoreModalProps> = ({
+  currentUser,
+  initialSection = 'gifts',
+  preselectedRecipientId = null,
+  onClose,
+  onRefreshUser,
+  onInspectGift,
+}) => {
+  const [section, setSection] = useState<
+    'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory'
+  >(initialSection);
+
+  const [store, setStore] = useState<any>(null);
+  const [ledger, setLedger] = useState<any[]>([]);
+  const [contacts, setContacts] = useState<PublicUser[]>([]);
+
+  // Paginated 1,000+ Catalog State
+  const [catalogGifts, setCatalogGifts] = useState<GiftItem[]>([]);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogTotalPages, setCatalogTotalPages] = useState(1);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [collectionFilter, setCollectionFilter] = useState<string>('all');
+  const [rarityFilter, setRarityFilter] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<string>('featured');
+  const [limitedOnly, setLimitedOnly] = useState(false);
+
+  // Marketplace State
+  const [marketplaceListings, setMarketplaceListings] = useState<GiftMarketplaceListing[]>([]);
+  const [marketLoading, setMarketLoading] = useState(false);
+
+  const [spotlightGift, setSpotlightGift] = useState<GiftItem | null>(null);
+
+  // Gift purchase/send modal state
+  const [activeGift, setActiveGift] = useState<GiftItem | null>(null);
+  const [recipientId, setRecipientId] = useState<number | ''>(preselectedRecipientId || '');
+  const [giftMessage, setGiftMessage] = useState('');
+  const [isAnonymous, setIsAnonymous] = useState(false);
+
+  // Payment checkout state
+  const [paymentProvider, setPaymentProvider] = useState<'click' | 'payme' | 'paynet'>('click');
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const loadStoreMeta = async () => {
+    const [sData, wData, cData] = await Promise.all([
+      apiFetch('/api/store'),
+      apiFetch('/api/wallet/transactions'),
+      apiFetch('/api/contacts'),
+    ]);
+    setStore(sData);
+    setLedger(wData.ledger || []);
+    setContacts(cData.contacts || []);
+    if (sData.gifts?.length > 0 && !spotlightGift) {
+      setSpotlightGift(sData.gifts.find((g: GiftItem) => g.is_featured) || sData.gifts[0]);
+    }
+  };
+
+  const loadCatalog = async (pageToLoad = 1, append = false) => {
+    setCatalogLoading(true);
+    try {
+      const params = new URLSearchParams({
+        page: String(pageToLoad),
+        limit: '24',
+        collection: collectionFilter,
+        rarity: rarityFilter,
+        sort: sortBy,
+      });
+      if (searchQuery.trim()) params.set('search', searchQuery.trim());
+      if (section === 'favorites') params.set('favoritesOnly', 'true');
+      if (limitedOnly) params.set('limitedOnly', 'true');
+
+      const data = await apiFetch(`/api/gifts/catalog?${params.toString()}`);
+      const nextGifts: GiftItem[] = data.gifts || [];
+      setCatalogGifts((prev) => (append ? [...prev, ...nextGifts] : nextGifts));
+      setCatalogTotal(data.total || 0);
+      setCatalogPage(data.page || 1);
+      setCatalogTotalPages(data.totalPages || 1);
+      if (!append && nextGifts.length > 0 && !spotlightGift) {
+        setSpotlightGift(nextGifts[0]);
+      }
+    } catch {}
+    finally {
+      setCatalogLoading(false);
+    }
+  };
+
+  const loadMarketplace = async () => {
+    setMarketLoading(true);
+    try {
+      const params = new URLSearchParams({
+        collection: collectionFilter,
+        rarity: rarityFilter,
+        sort: sortBy === 'price_asc' || sortBy === 'price_desc' ? sortBy : 'newest',
+      });
+      if (searchQuery.trim()) params.set('search', searchQuery.trim());
+      const data = await apiFetch(`/api/gifts/marketplace?${params.toString()}`);
+      setMarketplaceListings(data.listings || []);
+    } catch {}
+    finally {
+      setMarketLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStoreMeta().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (section === 'gifts' || section === 'favorites') {
+      const timer = setTimeout(() => {
+        loadCatalog(1, false);
+      }, 160);
+      return () => clearTimeout(timer);
+    }
+    if (section === 'marketplace') {
+      const timer = setTimeout(() => {
+        loadMarketplace();
+      }, 160);
+      return () => clearTimeout(timer);
+    }
+  }, [section, collectionFilter, rarityFilter, sortBy, searchQuery, limitedOnly]);
+
+  const handleToggleFavorite = async (giftId: number) => {
+    try {
+      const res = await apiFetch(`/api/gifts/${giftId}/favorite`, { method: 'POST' });
+      const nextFav = Boolean(res.is_favorite);
+      setCatalogGifts((prev) =>
+        section === 'favorites' && !nextFav
+          ? prev.filter((g) => g.id !== giftId)
+          : prev.map((g) => (g.id === giftId ? { ...g, is_favorite: nextFav } : g))
+      );
+      if (spotlightGift?.id === giftId) {
+        setSpotlightGift((prev) => (prev ? { ...prev, is_favorite: nextFav } : null));
+      }
+    } catch {}
+  };
+
+  const handleBuyOrSendGift = async () => {
+    if (!activeGift) return;
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await apiFetch('/api/gifts/purchase', {
+        method: 'POST',
+        body: JSON.stringify({
+          giftId: activeGift.id,
+          recipientId: recipientId ? Number(recipientId) : null,
+          message: giftMessage,
+          isAnonymous,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      setFeedback({
+        type: 'ok',
+        text: recipientId ? `3D Collectible "${activeGift.name}" sent!` : `"${activeGift.name}" minted to your Gift Inventory.`,
+      });
+      setActiveGift(null);
+      setGiftMessage('');
+      await Promise.all([loadStoreMeta(), loadCatalog(1, false)]);
+      onRefreshUser();
+    } catch (err: any) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBuyMarketplace = async (listing: GiftMarketplaceListing) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await apiFetch(`/api/gifts/marketplace/${listing.listing_id}/buy`, {
+        method: 'POST',
+        body: JSON.stringify({ idempotencyKey: crypto.randomUUID() }),
+      });
+      setFeedback({ type: 'ok', text: `Acquired ${listing.name} (${listing.serial_number}) from Marketplace!` });
+      await Promise.all([loadStoreMeta(), loadMarketplace()]);
+      onRefreshUser();
+    } catch (err: any) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleCancelListing = async (listingId: number) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await apiFetch(`/api/gifts/marketplace/${listingId}`, { method: 'DELETE' });
+      setFeedback({ type: 'ok', text: 'Marketplace listing removed.' });
+      await Promise.all([loadStoreMeta(), loadMarketplace()]);
+    } catch (err: any) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBuyStoreItem = async (itemId: number) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await apiFetch('/api/store/buy-item', {
+        method: 'POST',
+        body: JSON.stringify({ itemId, idempotencyKey: crypto.randomUUID() }),
+      });
+      setFeedback({ type: 'ok', text: 'Item unlocked!' });
+      await loadStoreMeta();
+      onRefreshUser();
+    } catch (err: any) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleActivatePremiumStars = async (planId: number) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      await apiFetch('/api/premium/activate-with-stars', {
+        method: 'POST',
+        body: JSON.stringify({ planId, idempotencyKey: crypto.randomUUID() }),
+      });
+      setFeedback({ type: 'ok', text: 'NEX Premium activated!' });
+      await loadStoreMeta();
+      onRefreshUser();
+    } catch (err: any) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleInitiateUzsPayment = async (itemType: 'stars_package' | 'premium_plan', itemId: number) => {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await apiFetch('/api/payments/initiate', {
+        method: 'POST',
+        body: JSON.stringify({
+          provider: paymentProvider,
+          itemType,
+          itemId,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      if (res.checkoutUrl) {
+        setFeedback({ type: 'info', text: `Checkout created (#${res.transactionId}). Redirect URL ready.` });
+      }
+    } catch (err: any) {
+      setFeedback({ type: 'err', text: err.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const collectionsList: { name: string; count: number }[] = store?.collections || [];
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl bg-[#0D0F16] border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
+      >
+        {/* Cosmic Starlight Header matching IMG_5916 aesthetic */}
+        <header
+          className="px-4 sm:px-6 pt-4 pb-3.5 border-b border-white/10 shrink-0 relative overflow-hidden"
+          style={{
+            background:
+              'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.18), rgba(124,58,237,0.12) 45%, rgba(13,15,22,0.98) 85%)',
+          }}
+        >
+          <div className="relative z-10 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Store"
+              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="text-center min-w-0">
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight truncate">
+                {preselectedRecipientId ? 'Send a 3D Collectible' : 'NEX Collectibles Studio'}
+              </h2>
+              <p className="text-[11px] text-slate-400 font-mono-nums truncate">
+                {(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections
+              </p>
+            </div>
+
+            <div className="text-right shrink-0">
+              <div className="text-[10px] text-slate-400">Balance</div>
+              <div className="text-xs sm:text-sm font-mono-nums font-bold text-amber-300 flex items-center justify-end gap-1">
+                <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                <span>{(store?.wallet?.balance ?? currentUser.stars_balance).toLocaleString()}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Primary Store Navigation */}
+          <nav className="relative z-10 mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
+            {[
+              { id: 'gifts', label: 'All Gifts', icon: Gift },
+              { id: 'collections', label: 'Collections', icon: Layers },
+              { id: 'marketplace', label: 'Marketplace', icon: Tag },
+              { id: 'favorites', label: 'Favorites', icon: Heart },
+              { id: 'inventory', label: 'My Inventory', icon: Send },
+              { id: 'stars', label: 'NEX Stars', icon: Star },
+              { id: 'premium', label: 'Premium', icon: Sparkles },
+              { id: 'items', label: 'Themes', icon: Palette },
+            ].map((tabItem) => {
+              const Icon = tabItem.icon;
+              return (
+                <button
+                  key={tabItem.id}
+                  type="button"
+                  onClick={() => setSection(tabItem.id as any)}
+                  className={`min-h-[38px] px-3.5 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                    section === tabItem.id
+                      ? 'bg-white/16 text-white border border-white/20 shadow'
+                      : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{tabItem.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </header>
+
+        {/* Feedback Banner */}
+        {feedback && (
+          <div
+            className={`mx-4 sm:mx-6 mt-3 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between shrink-0 ${
+              feedback.type === 'ok'
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+                : feedback.type === 'err'
+                ? 'bg-rose-500/15 text-rose-300 border border-rose-500/25'
+                : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/25'
+            }`}
+          >
+            <span>{feedback.text}</span>
+            <button type="button" onClick={() => setFeedback(null)} className="p-1">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          {!store ? (
+            <p className="text-xs text-slate-400 text-center py-12">Loading 3D collectible vault...</p>
+          ) : section === 'collections' ? (
+            /* 12 Collections Showcase */
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-base font-bold">12 Collectible Collections</h3>
+                  <p className="text-xs text-slate-400">Select any collection to browse its numbered 3D editions</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                {collectionsList.map((col) => {
+                  const meta = COLLECTION_META[col.name] || {
+                    color: '#8B5CF6',
+                    model: 'prism',
+                    tagline: 'Curated 3D collectibles',
+                  };
+                  return (
+                    <button
+                      key={col.name}
+                      type="button"
+                      onClick={() => {
+                        setCollectionFilter(col.name);
+                        setSection('gifts');
+                      }}
+                      className="text-left rounded-2xl bg-[#161923]/95 border border-white/10 hover:border-white/25 p-3.5 space-y-2.5 transition-all active:scale-[0.98]"
+                    >
+                      <GiftCardVisual
+                        name={col.name}
+                        collectionName={`${col.count} Collectibles`}
+                        modelType={meta.model}
+                        accentColor={meta.color}
+                        secondaryColor="#22D3EE"
+                        rarity="epic"
+                        isOpened
+                        compact
+                      />
+                      <p className="text-[11px] text-slate-400 line-clamp-2 px-0.5">{meta.tagline}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : section === 'marketplace' ? (
+            /* Secondary Resale Marketplace */
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search marketplace listings, serial # or seller..."
+                    className="w-full h-10 pl-9 pr-9 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-500"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={collectionFilter}
+                  onChange={(e) => setCollectionFilter(e.target.value)}
+                  className="h-10 px-3 rounded-xl bg-[#161923] border border-white/10 text-xs text-white"
+                >
+                  <option value="all">All Collections</option>
+                  {collectionsList.map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {marketLoading ? (
+                <p className="text-xs text-slate-400 text-center py-12">Loading marketplace resale listings...</p>
+              ) : marketplaceListings.length === 0 ? (
+                <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-8 text-center space-y-2">
+                  <Tag className="w-8 h-8 text-slate-500 mx-auto" />
+                  <div className="text-sm font-semibold">No active resale listings right now</div>
+                  <p className="text-xs text-slate-400">
+                    Open any collectible in your Inventory and tap “List for Sale” to trade on the NEX Marketplace.
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                  {marketplaceListings.map((item) => {
+                    const isMine = item.seller_id === currentUser.id;
+                    return (
+                      <div key={item.listing_id} className="rounded-2xl bg-[#161923]/95 border border-white/10 p-2.5 flex flex-col justify-between gap-2.5">
+                        <GiftCardVisual
+                          name={item.name}
+                          collectionName={`@${item.seller_username} · ${item.serial_number}`}
+                          modelType={item.model_type}
+                          accentColor={item.accent_color}
+                          secondaryColor={item.secondary_color}
+                          rarity={item.rarity}
+                          upgradeLevel={item.upgrade_level}
+                          priceStars={item.listing_price_stars}
+                          isOpened
+                          isResale
+                          compact
+                          onClick={() => onInspectGift?.(item.inventory_id)}
+                        />
+                        {isMine ? (
+                          <button
+                            type="button"
+                            onClick={() => handleCancelListing(item.listing_id)}
+                            disabled={busy}
+                            className="w-full min-h-[38px] rounded-xl bg-white/10 hover:bg-rose-500/20 text-xs font-semibold text-slate-200 transition-colors"
+                          >
+                            Cancel Listing
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleBuyMarketplace(item)}
+                            disabled={busy}
+                            className="w-full min-h-[38px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-colors"
+                          >
+                            Buy Now · {item.listing_price_stars} ★
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : section === 'gifts' || section === 'favorites' ? (
+            /* Main 1,020+ Collectibles Catalog */
+            <div className="space-y-5">
+              {!store.giftsEnabled && (
+                <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-3 text-xs text-amber-300">
+                  Gift purchasing is currently paused by platform administrators.
+                </div>
+              )}
+
+              {/* Live 3D Spotlight Display Stage */}
+              {spotlightGift && (
+                <div className="rounded-3xl bg-[#141722]/90 border border-white/12 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                  <Gift3DCanvas
+                    modelType={spotlightGift.model_type || 'prism'}
+                    rarity={spotlightGift.rarity}
+                    accentColor={spotlightGift.accent_color || '#8B5CF6'}
+                    secondaryColor={spotlightGift.secondary_color || '#22D3EE'}
+                    materialFinish={spotlightGift.material_finish}
+                    backdropStyle={spotlightGift.backdrop_style}
+                    animationType={spotlightGift.animation_type}
+                    isOpened
+                    size="md"
+                    interactive
+                    showGlassCase
+                  />
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider font-semibold">
+                      <span className="text-violet-400">
+                        {spotlightGift.rarity} · {spotlightGift.collection_name || 'Exclusive'}
+                      </span>
+                      {spotlightGift.item_code && (
+                        <span className="font-mono-nums text-slate-400">{spotlightGift.item_code}</span>
+                      )}
+                    </div>
+                    <h3 className="font-display text-xl font-bold text-white">{spotlightGift.name}</h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">{spotlightGift.description}</p>
+                    <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                      <span>Finish: <strong className="text-slate-200">{spotlightGift.material_finish || 'Sapphire Crystal'}</strong></span>
+                      <span>·</span>
+                      <span>Motion: <strong className="text-cyan-300 capitalize">{spotlightGift.animation_type || 'spin'}</strong></span>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs font-mono-nums">
+                      <span className="text-amber-300 font-bold text-base flex items-center gap-1">
+                        <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+                        {spotlightGift.price_stars}
+                      </span>
+                      {spotlightGift.total_supply && (
+                        <span className="text-slate-400">
+                          {spotlightGift.remaining_supply}/{spotlightGift.total_supply} remaining
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setActiveGift(spotlightGift)}
+                        disabled={!store.giftsEnabled || (spotlightGift.remaining_supply !== null && spotlightGift.remaining_supply <= 0)}
+                        className="flex-1 min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-semibold disabled:opacity-40 shadow-lg"
+                      >
+                        {spotlightGift.remaining_supply === 0
+                          ? 'Sold Out'
+                          : preselectedRecipientId
+                          ? 'Send This 3D Gift'
+                          : 'Mint or Send Gift'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFavorite(spotlightGift.id)}
+                        aria-label="Favorite gift"
+                        className="min-h-[44px] min-w-[44px] rounded-xl bg-white/8 hover:bg-white/15 border border-white/10 flex items-center justify-center"
+                      >
+                        <Heart
+                          className={`w-4 h-4 ${spotlightGift.is_favorite ? 'fill-rose-400 text-rose-400' : 'text-slate-300'}`}
+                        />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Search, Collection, Rarity & Sort Controls */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  <div className="relative flex-1 min-w-[200px]">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search 1,000+ collectibles by name, code, finish..."
+                      className="w-full h-10 pl-9 pr-9 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-500"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    value={collectionFilter}
+                    onChange={(e) => setCollectionFilter(e.target.value)}
+                    className="h-10 px-3 rounded-xl bg-[#161923] border border-white/10 text-xs text-white"
+                  >
+                    <option value="all">All 12 Collections</option>
+                    {collectionsList.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name} ({c.count})
+                      </option>
+                    ))}
+                  </select>
+
+                  <div className="flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#161923] border border-white/10 text-xs">
+                    <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value)}
+                      className="bg-transparent text-xs text-white focus:outline-none"
+                    >
+                      <option value="featured" className="bg-[#161923]">Featured</option>
+                      <option value="price_asc" className="bg-[#161923]">Lowest Price</option>
+                      <option value="price_desc" className="bg-[#161923]">Highest Price</option>
+                      <option value="rarity" className="bg-[#161923]">Highest Rarity</option>
+                      <option value="limited" className="bg-[#161923]">Limited Editions</option>
+                      <option value="newest" className="bg-[#161923]">Newest</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Rarity Filter Bar */}
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-semibold">
+                  {['all', 'common', 'rare', 'epic', 'legendary', 'limited'].map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      onClick={() => setRarityFilter(r)}
+                      className={`px-3 py-1.5 rounded-full capitalize whitespace-nowrap transition-colors ${
+                        rarityFilter === r ? 'bg-violet-600 text-white' : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setLimitedOnly((v) => !v)}
+                    className={`px-3 py-1.5 rounded-full whitespace-nowrap transition-colors ${
+                      limitedOnly ? 'bg-rose-500/25 text-rose-300 border border-rose-400/40' : 'bg-white/5 text-slate-300'
+                    }`}
+                  >
+                    Numbered Drops Only
+                  </button>
+                  <span className="ml-auto text-[11px] font-mono-nums text-slate-400 whitespace-nowrap pl-2">
+                    {catalogTotal.toLocaleString()} results
+                  </span>
+                </div>
+              </div>
+
+              {catalogLoading && catalogGifts.length === 0 ? (
+                <p className="text-xs text-slate-400 text-center py-12">Loading collectibles...</p>
+              ) : catalogGifts.length === 0 ? (
+                <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-8 text-center text-xs text-slate-400">
+                  {section === 'favorites'
+                    ? 'You have no favorite gifts yet. Tap the heart icon on any collectible to save it here.'
+                    : 'No collectibles matched your active search or filters.'}
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
+                    {catalogGifts.map((g: GiftItem) => (
+                      <div key={g.id} className="flex flex-col gap-2">
+                        <GiftCardVisual
+                          name={g.name}
+                          modelType={g.model_type || 'prism'}
+                          rarity={g.rarity}
+                          accentColor={g.accent_color || '#8B5CF6'}
+                          secondaryColor={g.secondary_color || '#22D3EE'}
+                          imageUrl={g.image_url}
+                          collectionName={g.collection_name}
+                          priceStars={g.price_stars}
+                          isFavorite={Boolean(g.is_favorite)}
+                          onToggleFavorite={() => handleToggleFavorite(g.id)}
+                          isOpened
+                          compact
+                          onClick={() => setSpotlightGift(g)}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setActiveGift(g)}
+                          disabled={!store.giftsEnabled || (g.remaining_supply !== null && g.remaining_supply <= 0)}
+                          className="min-h-[36px] rounded-xl bg-white/8 hover:bg-violet-600 text-white text-xs font-semibold transition-colors disabled:opacity-40"
+                        >
+                          {g.remaining_supply === 0 ? 'Sold Out' : preselectedRecipientId ? 'Send' : 'Buy / Send'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {catalogPage < catalogTotalPages && (
+                    <div className="flex justify-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => loadCatalog(catalogPage + 1, true)}
+                        disabled={catalogLoading}
+                        className="min-h-[44px] px-6 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold transition-colors"
+                      >
+                        {catalogLoading ? 'Loading...' : `Load More (${catalogGifts.length} of ${catalogTotal})`}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          ) : section === 'stars' ? (
+            <div className="space-y-6">
+              <div className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold">Uzbekistan Payment Method</span>
+                  <div className="flex gap-1.5">
+                    {(['click', 'payme', 'paynet'] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setPaymentProvider(p)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase ${
+                          paymentProvider === p ? 'bg-violet-600 text-white' : 'bg-white/5 text-slate-400'
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {!store.paymentProviders[paymentProvider]?.configured && (
+                  <div className="flex items-start gap-2 text-[11px] text-amber-400">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      {paymentProvider.toUpperCase()} awaiting merchant credentials ({store.paymentProviders[paymentProvider]?.missingCredentials.join(', ')}). Payments remain unverified until configured.
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {store.starsPackages.map((pkg: any) => (
+                  <div key={pkg.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 flex items-center justify-between">
+                    <div>
+                      <div className="font-display font-semibold text-sm">{pkg.name}</div>
+                      <div className="text-xs text-amber-400 font-mono-nums mt-0.5">
+                        {pkg.stars_amount} ★ {pkg.bonus_stars > 0 ? `+ ${pkg.bonus_stars} bonus` : ''}
+                      </div>
+                      <div className="text-xs text-slate-400 font-mono-nums mt-1">{pkg.price_uzs.toLocaleString()} UZS</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)}
+                      disabled={busy}
+                      className="px-3.5 h-10 rounded-xl bg-violet-600 text-white text-xs font-semibold flex items-center gap-1.5"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" /> Pay
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="text-xs font-semibold text-slate-400">Stars Ledger History</h4>
+                {ledger.length === 0 ? (
+                  <p className="text-xs text-slate-500 py-4">No Stars transactions yet.</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {ledger.slice(0, 20).map((tx) => (
+                      <div key={tx.id} className="flex items-center justify-between p-3 rounded-xl bg-[#161923]/90 border border-white/10 text-xs">
+                        <div>
+                          <div className="font-medium">{tx.description}</div>
+                          <div className="text-[11px] text-slate-400">{new Date(tx.created_at + 'Z').toLocaleString()}</div>
+                        </div>
+                        <div className={`font-mono-nums font-semibold ${tx.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {tx.amount >= 0 ? `+${tx.amount}` : tx.amount} ★
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : section === 'premium' ? (
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-gradient-to-br from-violet-600/20 to-cyan-500/15 border border-violet-500/30 p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-display text-lg font-bold">NEX Premium</h3>
+                    <p className="text-xs text-slate-300 mt-1">
+                      {currentUser.is_premium
+                        ? `Active until ${currentUser.premium_expires_at ? new Date(currentUser.premium_expires_at + 'Z').toLocaleDateString() : 'Active'}`
+                        : 'Unlock exclusive profile badges, themes, 50 MB uploads, and 72h stories.'}
+                    </p>
+                  </div>
+                  <Sparkles className="w-7 h-7 text-violet-400" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {store.premiumPlans.map((plan: any) => (
+                  <div key={plan.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-5 space-y-4 flex flex-col justify-between">
+                    <div className="space-y-2.5">
+                      <h4 className="font-display font-bold text-base">{plan.name}</h4>
+                      <div className="text-xs font-mono-nums text-slate-400">
+                        {plan.price_uzs.toLocaleString()} UZS · or {plan.price_stars} ★ Stars
+                      </div>
+                      <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
+                        {plan.benefits.map((b: string, i: number) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleActivatePremiumStars(plan.id)}
+                        disabled={busy}
+                        className="flex-1 h-10 rounded-xl bg-violet-600 text-white text-xs font-semibold"
+                      >
+                        Use {plan.price_stars} ★
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleInitiateUzsPayment('premium_plan', plan.id)}
+                        disabled={busy}
+                        className="flex-1 h-10 rounded-xl bg-white/10 text-xs font-semibold"
+                      >
+                        Pay UZS
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : section === 'items' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {store.storeItems.map((item: any) => (
+                <div key={item.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-semibold">{item.name}</div>
+                    <div className="text-[11px] text-slate-400 capitalize">{item.category.replace('_', ' ')}</div>
+                    <div className="text-xs text-slate-400 mt-1">{item.description}</div>
+                  </div>
+                  {item.owned ? (
+                    <span className="text-xs font-semibold text-emerald-400 shrink-0">Owned</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleBuyStoreItem(item.id)}
+                      disabled={busy}
+                      className="px-3.5 h-10 rounded-xl bg-violet-600 text-white text-xs font-semibold shrink-0"
+                    >
+                      {item.price_stars} ★
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            /* My Collectible Inventory */
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              {store.inventory.length === 0 ? (
+                <p className="col-span-full text-xs text-slate-500 text-center py-10">
+                  Your 3D collectible inventory is empty. Explore the 1,020+ collectibles catalog to mint your first piece!
+                </p>
+              ) : (
+                store.inventory.map((inv: GiftInventoryItem) => (
+                  <div key={inv.id} className="rounded-2xl bg-[#161923]/95 border border-white/10 p-3 space-y-2.5">
+                    <GiftCardVisual
+                      name={inv.name}
+                      modelType={inv.model_type || 'prism'}
+                      rarity={inv.rarity}
+                      accentColor={inv.accent_color || '#8B5CF6'}
+                      secondaryColor={inv.secondary_color || '#22D3EE'}
+                      imageUrl={inv.image_url}
+                      collectionName={inv.collection_name}
+                      serialNumber={inv.serial_number}
+                      upgradeLevel={inv.upgrade_level}
+                      isResale={Boolean(inv.listing_id)}
+                      priceStars={inv.listing_price_stars || undefined}
+                      isOpened={Boolean(inv.is_opened)}
+                      compact
+                      onClick={() => onInspectGift?.(inv.id)}
+                    />
+                    <div className="flex items-center justify-between gap-2 text-xs px-1">
+                      <span className="text-slate-400 truncate">
+                        {inv.sender_name ? `From ${inv.sender_name}` : inv.listing_id ? 'Listed on Market' : 'Owned collectible'}
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onInspectGift && (
+                          <button
+                            type="button"
+                            onClick={() => onInspectGift(inv.id)}
+                            className="px-2.5 py-1.5 rounded-xl bg-violet-600 text-white text-xs font-semibold"
+                          >
+                            {inv.is_opened ? 'Inspect / Upgrade' : 'Open'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Gift Purchase / Send Confirmation Sub-Modal */}
+        {activeGift && (
+          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onClick={() => setActiveGift(null)}>
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm rounded-3xl nex-glass-floating text-white p-5 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h4 className="font-display font-bold truncate pr-2">
+                  {activeGift.name} · <span className="text-amber-400 font-mono-nums">{activeGift.price_stars} ★</span>
+                </h4>
+                <button type="button" onClick={() => setActiveGift(null)}>
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs text-slate-300 block">Recipient (leave blank to store in your inventory)</label>
+                <select
+                  value={recipientId}
+                  onChange={(e) => setRecipientId(e.target.value ? Number(e.target.value) : '')}
+                  className="w-full h-11 px-3 rounded-xl bg-[#0B0D12] border border-white/10 text-xs text-white"
+                >
+                  <option value="">Keep in my Gift Inventory</option>
+                  {contacts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.full_name} (@{c.username})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {recipientId && (
+                <>
+                  <input
+                    type="text"
+                    value={giftMessage}
+                    onChange={(e) => setGiftMessage(e.target.value)}
+                    placeholder="Personal gift note..."
+                    className="w-full h-11 px-3 rounded-xl bg-[#0B0D12] border border-white/10 text-xs text-white"
+                  />
+                  <label className="flex items-center gap-2 text-xs text-slate-300">
+                    <input type="checkbox" checked={isAnonymous} onChange={(e) => setIsAnonymous(e.target.checked)} />
+                    Send anonymously
+                  </label>
+                </>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveGift(null)}
+                  className="flex-1 h-11 rounded-xl bg-white/10 text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBuyOrSendGift}
+                  disabled={busy}
+                  className="flex-1 h-11 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-semibold"
+                >
+                  {busy ? 'Minting...' : `Confirm (${activeGift.price_stars} ★)`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
