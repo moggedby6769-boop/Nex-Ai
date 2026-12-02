@@ -58,12 +58,12 @@ interface SettingsViewProps {
 }
 
 const PROFILE_COLORS: { id: ProfileColorId; label: string; swatch: string; gradient: string }[] = [
-  { id: 'bronze', label: 'Bronze', swatch: '#8A5A3C', gradient: 'from-[#8A5A3C] via-[#6E442A] to-[#1A110C]' },
-  { id: 'blue', label: 'Blue', swatch: '#007AFF', gradient: 'from-[#007AFF] via-[#0055B3] to-[#081A33]' },
-  { id: 'violet', label: 'Violet', swatch: '#7C3AED', gradient: 'from-[#7C3AED] via-[#5B21B6] to-[#160C2B]' },
-  { id: 'green', label: 'Green', swatch: '#16A34A', gradient: 'from-[#16A34A] via-[#15803D] to-[#091E12]' },
-  { id: 'rose', label: 'Crimson', swatch: '#E11D48', gradient: 'from-[#E11D48] via-[#9F1239] to-[#230912]' },
-  { id: 'graphite', label: 'Graphite', swatch: '#3A3A3C', gradient: 'from-[#3A3A3C] via-[#2C2C2E] to-[#101012]' },
+  { id: 'bronze', label: 'Champagne', swatch: 'linear-gradient(135deg,#F6C98B,#B77942,#3B2418)', gradient: 'from-[#F6C98B] via-[#9A603A] to-[#21130F]' },
+  { id: 'blue', label: 'Ocean', swatch: 'linear-gradient(135deg,#72E5FF,#2875E8,#152A70)', gradient: 'from-[#72E5FF] via-[#2875E8] to-[#101B4B]' },
+  { id: 'violet', label: 'Aurora', swatch: 'linear-gradient(135deg,#E0A8FF,#8B5CF6,#30206E)', gradient: 'from-[#E0A8FF] via-[#8B5CF6] to-[#211044]' },
+  { id: 'green', label: 'Emerald', swatch: 'linear-gradient(135deg,#8BF3C6,#0FAD86,#064B49)', gradient: 'from-[#8BF3C6] via-[#0FAD86] to-[#052E35]' },
+  { id: 'rose', label: 'Sunset', swatch: 'linear-gradient(135deg,#FFD0A8,#FB7185,#8B3B9C)', gradient: 'from-[#FFD0A8] via-[#FB7185] to-[#52205D]' },
+  { id: 'graphite', label: 'Midnight', swatch: 'linear-gradient(135deg,#A7B4CC,#475569,#111827)', gradient: 'from-[#A7B4CC] via-[#475569] to-[#090D18]' },
 ];
 
 const EMOJI_STATUS_PRESETS = ['', '🐱', '🔥', '⚡', '💎', '🎧', '🚀', '🌙', '💻', '☕️', '🏆', '✨', '🛡️', '🎯'];
