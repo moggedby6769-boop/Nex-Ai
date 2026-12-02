@@ -24,8 +24,9 @@ export function getInMemoryToken(): string | null {
 export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set('X-Requested-With', 'NEX');
-  if (inMemoryBearerToken && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${inMemoryBearerToken}`);
+  const sessionToken = getInMemoryToken();
+  if (sessionToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${sessionToken}`);
   }
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
