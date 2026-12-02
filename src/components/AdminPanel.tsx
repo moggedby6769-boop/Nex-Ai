@@ -560,19 +560,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               </div>
             </div>
             <div className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
-              <div className="space-y-2">
-                <h3 className="text-sm font-bold">Students</h3>
-                {quizStudents.length === 0 ? <div className="rounded-2xl bg-white p-6 text-center text-xs text-slate-500 dark:bg-[#1C1C1E]">No approved student accounts yet.</div> : quizStudents.map((u) => (
-                  <button key={u.id} onClick={async () => { setQuizSelectedStudent(u); setQuizActivityLoading(true); try { const d = await apiFetch('/api/admin/quiz/students/' + u.id + '/activity'); setQuizActivity(d); } catch { setQuizActivity(null); } finally { setQuizActivityLoading(false); } }} className={`w-full rounded-2xl border p-3 text-left transition ${quizSelectedStudent?.id === u.id ? 'border-[#007AFF] bg-[#007AFF]/10' : 'border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]'}`}>
-                    <div className="flex items-center gap-3">
-                      <Avatar name={u.full_name} src={u.avatar_url} size="md" />
-                      <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><strong className="truncate text-sm">{u.full_name}</strong><span className={`h-2 w-2 rounded-full ${u.online ? 'bg-[#34C759]' : 'bg-slate-400'}`}/><span className="text-[10px] text-slate-500">{u.online ? 'Online in NEX' : 'Offline'}</span></div><div className="text-[10px] text-slate-500">@{u.username} · {u.xp || 0} XP · {u.completed || 0} уроков · {Math.round((u.study_seconds || 0)/60)} мин</div><div className="mt-1 text-[10px] text-slate-400">{u.quiz_active ? (u.activity?.status || 'Active in Quiz') : 'Not currently in Quiz'}{u.activity?.topic ? ' · ' + u.activity.topic : ''}{u.activity?.question ? ' · ' + u.activity.question : ''}</div></div>
-                      <span className="text-[10px] text-slate-400">{u.unread_messages || 0} unread</span>
-                    </div>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" style={{width: Math.min(100, Math.round((u.correct || 0) / Math.max(1, u.total || 0) * 100)) + '%'}}/></div>
-                    <div className="mt-1 text-[9px] text-slate-400">Accuracy {Math.round((u.correct || 0) / Math.max(1, u.total || 0) * 100)}% · Level index {(u.unlocked_level || 0) + 1}</div>
-                  </button>
-                ))}
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center justify-between"><h3 className="text-sm font-bold">Таблица учеников</h3><span className="text-[10px] text-slate-500">Нажми на строку для подробностей</span></div>
+                <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]">
+                  <table className="w-full min-w-[760px] text-left text-xs">
+                    <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th className="px-3 py-3">Ученик</th><th className="px-3 py-3">Статус</th><th className="px-3 py-3">Уровень</th><th className="px-3 py-3">XP</th><th className="px-3 py-3">Уроки</th><th className="px-3 py-3">Время</th><th className="px-3 py-3">Точность</th></tr></thead>
+                    <tbody className="divide-y divide-black/5 dark:divide-white/10">
+                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{setQuizSelectedStudent(u);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
+                        <td className="px-3 py-3"><div className="flex items-center gap-2"><Avatar name={u.full_name} src={u.avatar_url} size="sm"/><div><div className="font-semibold">{u.full_name}</div><div className="text-[10px] text-slate-500">@{u.username}</div></div></div></td>
+                        <td className="px-3 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${u.online?'bg-emerald-500/10 text-emerald-600':'bg-slate-500/10 text-slate-500'}`}><span className={`h-1.5 w-1.5 rounded-full ${u.online?'bg-emerald-500':'bg-slate-400'}`}/>{u.online?'Онлайн':'Офлайн'}</span></td>
+                        <td className="px-3 py-3">{['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Pre-IELTS','IELTS'][(u.unlocked_level||0)]||'Beginner'}</td>
+                        <td className="px-3 py-3 font-semibold tabular-nums">{u.xp||0}</td><td className="px-3 py-3 tabular-nums">{u.completed||0}</td><td className="px-3 py-3 tabular-nums">{Math.round((u.study_seconds||0)/60)} мин</td><td className="px-3 py-3"><span className="font-semibold">{accuracy}%</span><div className="mt-1 h-1 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full bg-emerald-500" style={{width:accuracy+'%'}}/></div></td>
+                      </tr>;})}
+                      {quizStudents.length===0&&<tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Пока нет учеников с подтверждёнными аккаунтами.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[10px] text-slate-400">Время считается по активным сессиям Quiz. Статус онлайн обновляется каждые 8 секунд.</p>
               </div>
               <div className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-[#1C1C1E]">
                 {quizSelectedStudent && <section className="mb-4 space-y-3">
