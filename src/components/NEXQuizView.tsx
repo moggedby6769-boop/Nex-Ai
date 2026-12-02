@@ -304,6 +304,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
           setGeneratingWords(true);setWordError('');
           try {
             const collected: Word[] = [];
+            let generationDiagnostic = '';
             let attempts = 0;
             while (levelWords.length + collected.length < 1000 && attempts < 14) {
               attempts += 1;
@@ -317,14 +318,15 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
               if (!fresh.length) {
                 const duplicateCount = returnedWords.length;
                 const serverInfo = result.diagnostic ? ' Диагностика: ' + String(result.diagnostic).slice(0,180) : '';
-                setWordError(duplicateCount
+                generationDiagnostic = duplicateCount
                   ? 'Gemini вернул ' + duplicateCount + ' слов, но все они уже есть в словаре. Попробуй ещё раз.' + serverInfo
-                  : 'Сервер ответил, но не вернул список слов. Возможно, Preview использует старую версию сервера или не передал Gemini API-ключ.' + serverInfo);
+                  : 'Сервер ответил, но не вернул список слов. Возможно, Preview использует старую версию сервера или не передал Gemini API-ключ.' + serverInfo;
                 break;
               }
             }
             if (collected.length) setData(p=>({...p,words:[...p.words,...collected]}));
-            if (levelWords.length + collected.length < 1000 && !wordError) setWordError('Добавлено '+collected.length+' слов. Для продолжения нажми кнопку ещё раз.');
+            if (generationDiagnostic) setWordError(generationDiagnostic);
+            else if (levelWords.length + collected.length < 1000) setWordError('Добавлено '+collected.length+' слов. Для продолжения нажми кнопку ещё раз.');
           } catch(err:any) { setWordError(err.message || 'Не удалось загрузить слова. Проверь подключение ИИ на сервере.'); }
           finally { setGeneratingWords(false); }
         }} className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 py-3 text-xs font-bold disabled:opacity-50">{generatingWords?'Загружаем словарь… это может занять несколько минут':levelWords.length>=1000?'Цель достигнута · 1 000 слов':'Заполнить словарь до 1 000 слов'}</button>
