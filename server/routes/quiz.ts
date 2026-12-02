@@ -108,7 +108,7 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
 quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-900).map((w: any) => String(w).toLowerCase()).join(', ') : '';
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
   if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
   try {
     const ai = new GoogleGenAI({ apiKey });
@@ -127,8 +127,10 @@ quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
       example: String(w.example || '').trim().slice(0, 240),
     })) : [];
     res.json({ words, count: words.length });
-  } catch {
-    res.status(503).json({ error: 'Word generation is temporarily unavailable. Try again.' });
+  } catch (error: any) {
+    console.error('[quiz/vocabulary] Gemini request failed:', error?.status || '', error?.message || error);
+    const detail = typeof error?.message === 'string' ? error.message.slice(0, 220) : '';
+    res.status(503).json({ error: detail ? 'Gemini error: ' + detail : 'Word generation is temporarily unavailable. Try again.' });
   }
 });
 
