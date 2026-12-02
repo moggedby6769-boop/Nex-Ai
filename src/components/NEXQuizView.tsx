@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { nexAudio } from '../lib/audioSynth';
-import { ArrowLeft, BookOpen, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Heart, HelpCircle, Home, Languages, Lock, Medal, PawPrint, Sparkles, Star, Swords, Trophy, UserRound, X, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Heart, HelpCircle, Home, Languages, Lock, Medal, Sparkles, Star, Swords, Trophy, UserRound, X, Zap } from 'lucide-react';
 
 type Level = { name: string; short: string; band: string; description: string; focus: string; categories: string[] };
 type Question = { prompt: string; promptRu?: string; options: string[]; answer: number; note: string; word?: string; translation?: string };
@@ -76,12 +76,6 @@ const QUESTIONS: Record<string, Question[]> = {
     { prompt: 'Which answer best develops an IELTS Speaking response?', options: ['Yes.', 'No.', 'Give an answer, a reason and an example.', 'Repeat the question only.'], answer: 2, note: 'Развивай ответ: мнение, причина и пример.' },
   ],
 };
-const PETS = [
-  { id: 'fox', name: 'Fox', emoji: '🦊', color: 'from-orange-400 to-rose-500' },
-  { id: 'dragon', name: 'Dragon', emoji: '🐉', color: 'from-violet-500 to-fuchsia-500' },
-  { id: 'cat', name: 'Cat', emoji: '🐱', color: 'from-sky-400 to-indigo-500' },
-  { id: 'axolotl', name: 'Axolotl', emoji: '🦎', color: 'from-pink-400 to-purple-500' },
-];
 type Word = { word: string; translation: string; date: string; example?: string };
 type Saved = { pet?: { id: string; name: string }; xp: number; completed: number; streak: number; lastDay?: string; unlocked: number; done: string[]; words: Word[]; missed: string[]; achievements: string[]; correct: number; total: number };
 const KEY = 'nex-quiz-progress-v2';
@@ -90,20 +84,15 @@ type Tab = 'home' | 'levels' | 'leaderboard' | 'profile' | 'words' | 'assistant'
 export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const [data, setData] = useState<Saved>(() => { try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return empty; } });
   const [tab, setTab] = useState<Tab>('home');
-  const [petChoice, setPetChoice] = useState('fox');
-  const [petName, setPetName] = useState('');
   const [levelIndex, setLevelIndex] = useState(0);
   const [category, setCategory] = useState('First words');
   const [qIndex, setQIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const [roundScore, setRoundScore] = useState(0);
-  const [lessonDone, setLessonDone] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [chat, setChat] = useState<{ role: 'ai' | 'user'; text: string }[]>([{ role: 'ai', text: 'Hi! I’m your NEX English coach. Ask me about a word, grammar rule or test question. I can explain it in simple steps.' }]);
   const [touchX, setTouchX] = useState<number | null>(null);
   const [showExit, setShowExit] = useState(false);
   const [taskDismissed, setTaskDismissed] = useState(false);
-  const [task, setTask] = useState('Learn 5 new words and complete one short grammar lesson.');
   const [syncReady, setSyncReady] = useState(false);
   const [teacherMessages, setTeacherMessages] = useState<any[]>([]);
   const [showTeacherInbox, setShowTeacherInbox] = useState(false);
@@ -165,8 +154,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   }, [tab, data.xp]);
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old; }; }, []);
   const beginLesson = async (cat: string, idx = levelIndex) => {
-    setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setRoundScore(0);
-    setLessonDone(false); setLessonAnswers([]); setQuestionHelp(''); setCustomQuestions(null);
+    setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setLessonAnswers([]); setQuestionHelp(''); setCustomQuestions(null);
     setLoadingLesson(true); setTab('lesson');
     try {
       const generated = await apiFetch('/api/quiz/practice', {
