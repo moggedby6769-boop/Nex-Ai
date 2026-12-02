@@ -41,6 +41,7 @@ adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) 
   const message = { id: Number(info.lastInsertRowid), title: title || 'Message from your teacher', body, created_at: new Date().toISOString() };
   const notification = createNotification(studentId, 'quiz_message', message.title, body, { quizMessageId: message.id });
   sendToUser(studentId, 'quiz:message', { message, notification });
+  sendToUser(studentId, 'notification:new', notification);
   logAdminAudit(req.authUser!.id, 'quiz_teacher_message', 'user', studentId, { messageId: message.id }, req.ip || '');
   res.json({ ok: true, message });
 });
