@@ -59,6 +59,7 @@ export default function App() {
   const isOnline = useOnlineStatus();
   const [bootLoading, setBootLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<SelfUser | null>(null);
+  const [displayCurrency, setDisplayCurrency] = useState<'UZS' | 'USD' | 'RUB'>('UZS');
   const [accounts, setAccounts] = useState<VaultAccount[]>([]);
   const [addAccountMode, setAddAccountMode] = useState(false);
 
@@ -685,13 +686,16 @@ export default function App() {
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-full border border-white/10 bg-white/[.06] p-0.5">
             {(['UZS', 'USD', 'RUB'] as const).map((currency) => (
-              <span key={currency} className="rounded-full px-2 py-1 text-[10px] font-bold text-slate-300">{currency}</span>
+              <button key={currency} type="button" onClick={() => setDisplayCurrency(currency)} className={`rounded-full px-2 py-1 text-[10px] font-bold transition ${displayCurrency === currency ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}`}>{currency}</button>
             ))}
           </div>
-          <button type="button" onClick={() => setActiveTab('dep')} className="flex items-center gap-1 rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1.5 text-xs font-bold text-violet-100 transition active:scale-95">
-            <Star className="h-3.5 w-3.5 fill-violet-300 text-violet-200" />
-            {Number(currentUser.stars_balance || 0).toLocaleString()}
-          </button>
+          <div className="flex flex-col items-end leading-tight">
+            <span className="text-[9px] text-slate-500">{displayCurrency} · баланс не подключён</span>
+            <button type="button" onClick={() => setActiveTab('dep')} className="flex items-center gap-1 rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1.5 text-xs font-bold text-violet-100 transition active:scale-95">
+              <Star className="h-3.5 w-3.5 fill-violet-300 text-violet-200" />
+              {Number(currentUser.stars_balance || 0).toLocaleString()}
+            </button>
+          </div>
         </div>
       </header>
 
