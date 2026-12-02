@@ -104,6 +104,9 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const [generatingWords, setGeneratingWords] = useState(false);
   const [wordError, setWordError] = useState('');
   const [myRank, setMyRank] = useState<number | null>(null);
+  const [sessionId] = useState(() => 'quiz-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9));
+  const [isExiting, setIsExiting] = useState(false);
+  const [celebrationMessage, setCelebrationMessage] = useState('');
   const [lessonAnswers, setLessonAnswers] = useState<boolean[]>([]);
   const [lastResult, setLastResult] = useState<{ score: number; total: number; label: string } | null>(null);
   const activeLevel = LEVELS[levelIndex];
@@ -111,6 +114,19 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const question = currentQuestions[qIndex];
   const xpPercent = data.xp % 100;
   const band = data.completed < 3 ? 'Not assessed' : data.correct / Math.max(1, data.total) >= .85 ? '6.5–7.5 (rough)' : data.correct / Math.max(1, data.total) >= .65 ? '5.5–6.5 (rough)' : 'Below 5.5 (rough)';
+  const trackEvent = (type: string, details: Record<string, unknown> = {}) => {
+    apiFetch('/api/quiz/events', { method: 'POST', body: JSON.stringify({ type, sessionId, level: activeLevel.name, topic: category, ...details }) }).catch(() => {});
+  };
+  useEffect(() => {
+    apiFetch('/api/quiz/session', { method: 'POST', body: JSON.stringify({ sessionId, action: 'start' }) }).catch(() => {});
+    const heartbeat = window.setInterval(() => {
+      apiFetch('/api/quiz/session', { method: 'POST', body: JSON.stringify({ sessionId, action: 'heartbeat' }) }).catch(() => {});
+    }, 20000);
+    return () => {
+      window.clearInterval(heartbeat);
+      apiFetch('/api/quiz/session', { method: 'POST', body: JSON.stringify({ sessionId, action: 'end' }) }).catch(() => {});
+    };
+  }, [sessionId]);
   useEffect(() => {
     let active = true;
     apiFetch('/api/quiz/progress').then((result) => {
@@ -155,6 +171,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old; }; }, []);
   const beginLesson = async (cat: string, idx = levelIndex) => {
     setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setLessonAnswers([]); setQuestionHelp(''); setCustomQuestions(null);
+    trackEvent('lesson_start', { detail: cat });
     setLoadingLesson(true); setTab('lesson');
     try {
       const generated = await apiFetch('/api/quiz/practice', {
@@ -167,6 +184,9 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   };
   const finishRound = (answers: boolean[], total: number, label: string) => {
     const score = answers.filter(Boolean).length;
+    trackEvent('lesson_complete', { detail: score + '/' + total + ' correct' });
+    const bonus = score === total ? 30 : score / total >= 0.8 ? 15 : 0;
+    setCelebrationMessage(score === total ? 'Идеально! +30 бонусных XP. Так держать! 🌟' : score / total >= 0.8 ? 'Отличная работа! +15 бонусных XP. 🚀' : score / total >= 0.6 ? 'Хороший прогресс! Ошибки помогают учиться. 💪' : 'Не сдавайся! Попроси AI Coach объяснить ошибки. ❤️');
     const today = new Date().toISOString().slice(0, 10);
     setLastResult({ score, total, label });
     setData(prev => {
@@ -178,7 +198,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       if (score === total) achievements.add('perfect');
       if (done.length >= 5) achievements.add('five');
       const streak = prev.lastDay === today ? prev.streak : prev.lastDay === new Date(Date.now() - 86400000).toISOString().slice(0,10) ? prev.streak + 1 : 1;
-      return { ...prev, xp: prev.xp + score * 20 + 10, completed: prev.completed + 1, streak, lastDay: today, unlocked: nextUnlocked, done, achievements: [...achievements], correct: prev.correct + score, total: prev.total + total };
+      return { ...prev, xp: prev.xp + score * 20 + 10 + bonus, completed: prev.completed + 1, streak, lastDay: today, unlocked: nextUnlocked, done, achievements: [...achievements], correct: prev.correct + score, total: prev.total + total };
     });
     setTab('home');
   };
@@ -187,6 +207,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     setPicked(idx);
     const correct = idx === question.answer;
     if (correct) nexAudio.playChime('gift'); else nexAudio.playReceiveSound();
+    trackEvent('answer', { question: question.prompt, selectedAnswer: question.options[idx], correctAnswer: question.options[question.answer], correct });
     const next = [...lessonAnswers, correct];
     setLessonAnswers(next);
     if (question.word && !correct) setData(p => ({ ...p, missed: p.missed.includes(question.word!) ? p.missed : [...p.missed, question.word!] }));
@@ -197,6 +218,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     }, 1000);
   };
   const sendCoach = async (override?: string) => {
+    trackEvent('coach_question', { question: (override || chatInput).slice(0, 500) });
     const prompt = (override || chatInput).trim();
     if (!prompt || coachBusy) return;
     setChat(prev => [...prev, { role: 'user', text: prompt }]);
@@ -213,6 +235,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     } finally { setCoachBusy(false); }
   };
   const askQuestionHelp = async (mode: 'translate' | 'hint') => {
+    trackEvent(mode === 'translate' ? 'translation' : 'hint', { question: question?.prompt || '' });
     setQuestionHelp('Готовлю объяснение…');
     try {
       const message = mode === 'translate'
@@ -230,7 +253,8 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   };
   const shareBattle = async () => { const url = window.location.origin; try { if (navigator.share) await navigator.share({ title: 'NEX Quiz', text: 'Join me in NEX Quiz!', url }); else await navigator.clipboard.writeText(url); } catch {} };
   const onStartTouch = (e: React.TouchEvent) => setTouchX(e.changedTouches[0]?.clientX ?? null);
-  const onEndTouch = (e: React.TouchEvent) => { if (touchX !== null && Math.abs(e.changedTouches[0].clientX - touchX) > 115) { if (tab === 'lesson' || tab === 'assistant' || tab === 'words') setTab('home'); else onExit(); } setTouchX(null); };
+  const exitQuiz = () => { setShowExit(false); setIsExiting(true); nexAudio.playReceiveSound(); window.setTimeout(() => onExit(), 280); };
+  const onEndTouch = (e: React.TouchEvent) => { if (touchX !== null && Math.abs(e.changedTouches[0].clientX - touchX) > 115) { if (tab === 'lesson' || tab === 'assistant' || tab === 'words') setTab('home'); else setShowExit(true); } setTouchX(null); };
   const homeworkCategory = data.missed.length ? 'Vocabulary' : (LEVELS[data.unlocked].categories.find(c => c.toLowerCase().includes('grammar')) || LEVELS[data.unlocked].categories[0]);
   const nav = [{ id: 'home' as Tab, label: 'Home', icon: Home }, { id: 'levels' as Tab, label: 'Levels', icon: BookOpen }, { id: 'leaderboard' as Tab, label: 'Ranks', icon: Trophy }, { id: 'profile' as Tab, label: 'Profile', icon: UserRound }];
   const addWord = (word: string, translation: string) => setData(p => p.words.some(w => w.word === word) ? p : { ...p, words: [...p.words, { word, translation, date: new Date().toISOString() }] });
@@ -265,13 +289,13 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const renderWords = () => <div className="space-y-4"><button onClick={()=>setTab('home')} className="flex items-center gap-2 text-xs text-white/45"><ArrowLeft size={15}/> Home</button><div><h1 className="text-3xl font-black">My words</h1><p className="mt-1 text-sm text-white/45">Your personal English notebook, synced to your NEX account.</p></div><div className="rounded-2xl border border-violet-300/20 bg-gradient-to-r from-violet-500/15 to-cyan-400/10 p-4"><div className="flex items-center justify-between"><div><div className="text-sm font-bold">AI vocabulary library</div><div className="mt-1 text-xs text-white/50">Generate 100 useful words with Russian translations in one pack.</div></div><div className="text-xl font-black text-cyan-100">{data.words.length}</div></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-black/20"><div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-cyan-300" style={{width:Math.min(100,data.words.length/10)+'%'}}/></div><div className="mt-1 text-[10px] text-white/40">{Math.min(1000,data.words.length)} / 1000 words collected</div><button disabled={generatingWords} onClick={async()=>{setGeneratingWords(true);setWordError('');try{const result=await apiFetch('/api/quiz/vocabulary',{method:'POST',body:JSON.stringify({level:LEVELS[data.unlocked].name,existingWords:data.words.map(w=>w.word)})});const fresh=(result.words||[]).map((w:any)=>({...w,date:new Date().toISOString()}));setData(p=>({...p,words:[...p.words,...fresh.filter((w:any)=>!p.words.some(old=>old.word.toLowerCase()===w.word.toLowerCase()))]}));}catch(err:any){setWordError(err.message||'Не удалось загрузить слова. Попробуй ещё раз.');}finally{setGeneratingWords(false);}}} className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 py-3 text-xs font-bold disabled:opacity-50">{generatingWords?'Generating your word pack…':'Generate 100 new words'}</button>{wordError&&<p className="mt-2 text-xs text-rose-300">{wordError}</p>}</div>{data.words.length===0?<div className="rounded-2xl border border-white/10 p-6 text-center text-sm text-white/45">No saved words yet. Generate a word pack or complete a vocabulary lesson.</div>:data.words.map(w=><div key={w.word} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-300/10 text-cyan-200"><Languages size={19}/></div><div className="min-w-0 flex-1"><div className="font-bold">{w.word}</div><div className="text-xs text-cyan-100/70">{w.translation}</div>{w.example&&<div className="mt-1 text-xs italic text-white/45">{w.example}</div>}</div><button onClick={()=>setData(p=>({...p,words:p.words.filter(x=>x.word!==w.word),missed:p.missed.filter(x=>x!==w.word)}))} className="rounded-lg p-2 text-white/35"><X size={16}/></button></div>)}</div>;
   const renderAssistant = () => <div className="flex min-h-[70vh] flex-col"><div className="mb-4 flex items-center gap-3"><button onClick={()=>setTab('home')} className="rounded-xl bg-white/5 p-2"><ArrowLeft size={17}/></button><div><h1 className="text-xl font-black">NEX English Coach</h1><p className="text-xs text-white/40">Your study helper</p></div></div><div className="flex-1 space-y-3 overflow-y-auto pb-4">{chat.map((m,i)=><div key={i} className={`max-w-[88%] rounded-2xl p-4 text-sm leading-relaxed ${m.role==='user'?'ml-auto bg-violet-500/25':'border border-white/10 bg-white/[0.05]'}`}>{m.text}</div>)}</div><div className="flex gap-2 border-t border-white/10 pt-3"><input value={chatInput} onChange={e=>setChatInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&sendCoach()} placeholder="Ask about grammar or a word…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm outline-none"/><button onClick={() => sendCoach()} disabled={coachBusy} className="rounded-xl bg-violet-500 px-4 font-bold disabled:opacity-50">{coachBusy ? '…' : 'Send'}</button></div><p className="mt-2 text-[10px] text-white/30">NEX Coach отвечает через серверную AI-интеграцию, если ключ модели настроен.</p></div>;
   const renderLesson = () => loadingLesson ? <div className="mx-auto flex min-h-[55vh] max-w-xl flex-col items-center justify-center text-center"><div className="grid h-16 w-16 animate-pulse place-items-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-cyan-400/20 text-3xl">✦</div><h2 className="mt-4 text-xl font-black">Preparing your lesson…</h2><p className="mt-2 text-xs text-white/45">NEX is choosing exercises for {activeLevel.name}.</p><button onClick={()=>setTab('levels')} className="mt-5 rounded-xl bg-white/10 px-4 py-2 text-xs">Back to levels</button></div> : <div className="mx-auto max-w-xl"><button onClick={()=>setTab('levels')} className="mb-6 flex items-center gap-2 text-xs text-white/45"><X size={16}/> Exit lesson</button><div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold text-violet-200">{LEVELS[levelIndex].name} · {category}</span><span className="text-xs text-white/45">{qIndex+1}/{currentQuestions.length}</span></div><div className="mb-7 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-300" style={{width:((qIndex+1)/currentQuestions.length*100)+'%'}}/></div><div className="rounded-[26px] border border-white/10 bg-white/[0.045] p-5 sm:p-7"><div className="text-[10px] font-bold uppercase tracking-[.2em] text-cyan-200">Choose the right answer</div><h2 className="mt-3 text-2xl font-black leading-snug">{question.prompt}</h2>{levelIndex <= 1 && question.promptRu && <p className="mt-2 rounded-xl bg-cyan-300/[0.07] px-3 py-2 text-sm leading-relaxed text-cyan-100/80">{question.promptRu}</p>}<div className="mt-6 space-y-2">{question.options.map((option,i)=><button key={option} disabled={picked!==null} onClick={()=>selectOption(i)} className={`flex w-full items-center gap-3 rounded-xl border p-4 text-left text-sm font-semibold transition ${picked===null?'border-white/10 bg-white/[0.03] hover:bg-white/10':i===question.answer?'border-emerald-300/40 bg-emerald-300/10':picked===i?'border-rose-300/40 bg-rose-300/10':'border-white/5 opacity-50'}`}><span className="grid h-7 w-7 place-items-center rounded-lg bg-white/5 text-xs">{String.fromCharCode(65+i)}</span><span className="flex-1">{option}</span>{picked!==null&&i===question.answer&&<Check size={17} className="text-emerald-200"/>}</button>)}</div>{picked!==null&&<div className="mt-4 rounded-xl bg-white/5 p-3 text-xs leading-relaxed text-white/70">{question.note}</div>}<div className="mt-4 flex flex-wrap gap-2"><button onClick={()=>askQuestionHelp('translate')} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-cyan-100">Перевести задание</button><button onClick={()=>askQuestionHelp('hint')} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-violet-200"><HelpCircle size={14} className="mr-1 inline"/>Подсказка</button><button onClick={()=>{setChatInput('Объясни тему: '+category);setTab('assistant');}} className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold">Спросить Coach</button></div>{questionHelp && <div className="mt-3 rounded-xl border border-cyan-300/15 bg-cyan-300/[0.07] p-3 text-xs leading-relaxed text-cyan-50/90">{questionHelp}</div>}</div></div>;
-  return <div onTouchStart={onStartTouch} onTouchEnd={onEndTouch} className="nex-quiz-view fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#080914] text-white">
+  return <div onTouchStart={onStartTouch} onTouchEnd={onEndTouch} className={"nex-quiz-view fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#080914] text-white transition-all duration-300 ease-in-out " + (isExiting ? "translate-y-5 scale-[.98] opacity-0" : "translate-y-0 scale-100 opacity-100")}>
     <style>{`@keyframes nexQuizIn{from{opacity:0;transform:translateY(9px) scale(.995)}to{opacity:1;transform:translateY(0) scale(1)}}.nex-quiz-screen{animation:nexQuizIn .26s cubic-bezier(.2,.75,.25,1) both}`}</style>
     <div className="pointer-events-none fixed inset-0 overflow-hidden"><div className="absolute -left-32 -top-24 h-80 w-80 rounded-full bg-violet-600/15 blur-[100px]"/><div className="absolute -bottom-32 right-[-10%] h-96 w-96 rounded-full bg-cyan-500/10 blur-[110px]"/></div>
     <header className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/[0.06] px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]"><button onClick={()=>setShowExit(true)} className="rounded-xl border border-white/10 bg-white/5 p-2 text-white/60"><ArrowLeft size={18}/></button><div className="flex items-center gap-2 text-xs font-black tracking-[.25em] text-white/75"><span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-cyan-400"><Zap size={15}/></span>NEX QUIZ</div><div className="flex items-center gap-1 rounded-full bg-orange-300/10 px-3 py-2 text-xs font-bold text-orange-200"><Flame size={14}/>{data.streak}</div></header>
     <main className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7"><div className="mx-auto max-w-3xl nex-quiz-screen">{tab==='home'&&renderHome()}{tab==='levels'&&renderLevels()}{tab==='leaderboard'&&renderLeaderboard()}{tab==='profile'&&renderProfile()}{tab==='words'&&renderWords()}{tab==='assistant'&&renderAssistant()}{tab==='lesson'&&renderLesson()}</div></main>
     {tab!=='lesson'&&tab!=='assistant'&&tab!=='words'&&<nav className="relative z-10 grid shrink-0 grid-cols-4 border-t border-white/[0.08] bg-[#0b0c19]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl">{nav.map(n=>{const Icon=n.icon;const active=tab===n.id;return <button key={n.id} onClick={()=>setTab(n.id)} className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold transition ${active?'text-violet-200':'text-white/35 hover:text-white/65'}`}><span className={`grid h-8 w-12 place-items-center rounded-xl ${active?'bg-violet-400/15':''}`}><Icon size={19}/></span>{n.label}{n.id==='leaderboard'&&<span className="sr-only">Middle tab</span>}</button>;})}</nav>}
     {showTeacherInbox&&<div className="fixed inset-0 z-[125] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md max-h-[78vh] overflow-y-auto rounded-[26px] border border-white/10 bg-[#17182a] p-5 shadow-2xl"><div className="flex items-center justify-between"><div><div className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-200">Teacher inbox</div><h3 className="mt-1 text-xl font-black">Messages</h3></div><button onClick={()=>setShowTeacherInbox(false)} className="rounded-xl bg-white/10 p-2"><X size={17}/></button></div><div className="mt-4 space-y-3">{teacherMessages.length===0?<p className="text-sm text-white/45">Пока сообщений нет.</p>:teacherMessages.map((m:any)=><button key={m.id} onClick={()=>markTeacherMessageRead(m.id)} className="w-full rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-left"><div className="flex items-center justify-between gap-2"><strong className="text-sm">{m.title}</strong>{!m.is_read&&<span className="rounded-full bg-cyan-300/15 px-2 py-1 text-[9px] font-bold text-cyan-100">NEW</span>}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white/70">{m.body}</p><p className="mt-2 text-[10px] text-white/35">{new Date(m.created_at+'Z').toLocaleString()}</p></button>)}</div></div></div>}
-    {showExit&&<div className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-5"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#17182a] p-5"><h3 className="text-lg font-black">Leave NEX Quiz?</h3><p className="mt-2 text-sm text-white/50">Your progress is synchronized with your NEX account when the server is available.</p><div className="mt-5 flex gap-2"><button onClick={()=>setShowExit(false)} className="flex-1 rounded-xl bg-white/10 py-3 text-sm font-bold">Stay</button><button onClick={onExit} className="flex-1 rounded-xl bg-violet-500 py-3 text-sm font-bold">Exit</button></div></div></div>}
+    {showExit&&<div className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-5"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#17182a] p-5"><h3 className="text-lg font-black">Leave NEX Quiz?</h3><p className="mt-2 text-sm text-white/50">Your progress is synchronized with your NEX account when the server is available.</p><div className="mt-5 flex gap-2"><button onClick={()=>setShowExit(false)} className="flex-1 rounded-xl bg-white/10 py-3 text-sm font-bold">Stay</button><button onClick={exitQuiz} className="flex-1 rounded-xl bg-violet-500 py-3 text-sm font-bold">Выйти</button></div></div></div>}
   </div>;
 }
