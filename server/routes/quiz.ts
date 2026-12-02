@@ -107,7 +107,7 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
 
 quizRouter.get('/vocabulary/status', (_req, res) => {
   const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
-  res.json({ route: 'nex-vocabulary-v2', geminiKeyConfigured: Boolean(apiKey), model: 'gemini-2.5-flash' });
+  res.json({ route: 'nex-vocabulary-v3-20261203', geminiKeyConfigured: Boolean(apiKey), model: 'gemini-2.5-flash' });
 });
 
 quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
