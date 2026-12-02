@@ -963,13 +963,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
           {chat.type === 'private' && chat.peer && (
             <>
               <button
-                onClick={openGiftSelector}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-pink-500/15 text-pink-500 dark:text-pink-400"
-                title={t(currentUser.language, 'sendGift')}
-              >
-                <Gift className="w-4 h-4" />
-              </button>
-              <button
                 onClick={() => onStartCall(chat.peer!.id, 'audio', chat.id)}
                 className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-slate-200/50 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
                 title="Voice Call"
@@ -1005,96 +998,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
           >
             <Search className="w-4 h-4" />
           </button>
-          <div className="relative">
-            <button
-              onClick={() => setShowChatMenu(!showChatMenu)}
-              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-slate-200/50 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
-              aria-label="Chat options"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </button>
-            {showChatMenu && (
-              <div className="absolute right-0 mt-1 w-56 rounded-2xl nex-glass-floating py-1.5 z-40 text-xs">
-                <button
-                  onClick={() => {
-                    setShowChatMenu(false);
-                    setShowCustomizeDrawer(true);
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center gap-2.5"
-                >
-                  <Palette className="w-4 h-4 text-violet-400" /> {t(currentUser.language, 'customizeChat')}
-                </button>
-                {(chat.type === 'group' || chat.type === 'channel') && (
-                  <button
-                    onClick={openGroupDetails}
-                    className="w-full px-3.5 py-2.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center gap-2.5"
-                  >
-                    <Users className="w-4 h-4" /> Info & Members
-                  </button>
-                )}
-                {chat.type === 'private' && chat.peer && (
-                  <button
-                    onClick={openGiftSelector}
-                    className="w-full px-3.5 py-2.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center gap-2.5"
-                  >
-                    <Gift className="w-4 h-4 text-pink-400" /> Send 3D Gift
-                  </button>
-                )}
-                <button
-                  onClick={async () => {
-                    setShowChatMenu(false);
-                    await apiFetch(`/api/chats/${chat.id}/preferences`, {
-                      method: 'PATCH',
-                      body: JSON.stringify({ is_pinned: !chat.is_pinned }),
-                    });
-                    onRefreshChats();
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center gap-2.5"
-                >
-                  <Pin className="w-4 h-4" /> {chat.is_pinned ? 'Unpin Chat' : 'Pin Chat'}
-                </button>
-                <button
-                  onClick={async () => {
-                    setShowChatMenu(false);
-                    await apiFetch(`/api/chats/${chat.id}/preferences`, {
-                      method: 'PATCH',
-                      body: JSON.stringify({ is_muted: !chat.is_muted }),
-                    });
-                    onRefreshChats();
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center gap-2.5"
-                >
-                  <VolumeX className="w-4 h-4" /> {chat.is_muted ? 'Unmute Notifications' : 'Mute Notifications'}
-                </button>
-                <button
-                  onClick={async () => {
-                    setShowChatMenu(false);
-                    await apiFetch(`/api/chats/${chat.id}/preferences`, {
-                      method: 'PATCH',
-                      body: JSON.stringify({ is_archived: !chat.is_archived }),
-                    });
-                    onRefreshChats();
-                  }}
-                  className="w-full px-3.5 py-2.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/5 flex items-center gap-2.5"
-                >
-                  <Archive className="w-4 h-4" /> {chat.is_archived ? 'Unarchive Chat' : 'Archive Chat'}
-                </button>
-                {chat.type !== 'saved' && (
-                  <button
-                    onClick={async () => {
-                      setShowChatMenu(false);
-                      await apiFetch(`/api/chats/${chat.id}`, { method: 'DELETE' });
-                      onRefreshChats();
-                      onBack();
-                    }}
-                    className="w-full px-3.5 py-2.5 text-left text-rose-500 hover:bg-rose-500/10 flex items-center gap-2.5"
-                  >
-                    <Trash2 className="w-4 h-4" /> Delete / Leave
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
         </div>
       </header>
 
@@ -1596,6 +1499,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <span>Document</span>
             <input type="file" onChange={(e) => handleFileUpload(e, 'document')} className="hidden" />
           </label>
+          <label className="cursor-pointer flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-slate-200/50 dark:bg-white/5 hover:bg-fuchsia-500/15">
+            <ImageIcon className="w-4 h-4 text-fuchsia-400" />
+            <span>GIF</span>
+            <input type="file" accept="image/gif" onChange={(e) => handleFileUpload(e)} className="hidden" />
+          </label>
           <button
             onClick={handleSendLocation}
             className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-slate-200/50 dark:bg-white/5 hover:bg-emerald-500/15"
@@ -1613,15 +1521,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <BarChart2 className="w-4 h-4 text-amber-400" />
             <span>Poll</span>
           </button>
-          {chat.type === 'private' && chat.peer && (
-            <button
-              onClick={openGiftSelector}
-              className="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-slate-200/50 dark:bg-white/5 hover:bg-pink-500/15"
-            >
-              <Gift className="w-4 h-4 text-pink-400" />
-              <span>3D Gift</span>
-            </button>
-          )}
           <div className="flex flex-col items-center gap-1 p-2 rounded-xl bg-slate-200/50 dark:bg-white/5">
             <Clock className="w-4 h-4 text-slate-400" />
             <input
@@ -1674,18 +1573,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <Paperclip className="w-5 h-5" />
               </button>
-              {chat.type === 'private' && chat.peer && (
-                <button
-                  type="button"
-                  onClick={openGiftSelector}
-                  className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-pink-500 dark:text-pink-400 hover:bg-pink-500/10"
-                  aria-label="Send 3D Gift"
-                  title="Send 3D Gift"
-                >
-                  <Gift className="w-5 h-5" />
-                </button>
-              )}
-
               <input
                 type="text"
                 value={text}
