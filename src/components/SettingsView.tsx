@@ -46,7 +46,7 @@ import type { AppLanguage, PrivacyLevel, ProfileColorId, ProfileMusic, SelfUser,
 interface SettingsViewProps {
   currentUser: SelfUser;
   accounts: VaultAccount[];
-  onRefreshMe: () => void;
+  onRefreshMe: () => void | Promise<void>;
   onAddAccount: () => void;
   onSwitchAccount: (userId: number) => void;
   onRemoveAccount: (userId: number) => void;
@@ -217,7 +217,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         method: 'PATCH',
         body: JSON.stringify(patch),
       });
-      onRefreshMe();
+      await onRefreshMe();
       setStatusMsg('Saved');
       setTimeout(() => setStatusMsg(''), 1500);
     } catch (err: any) {
