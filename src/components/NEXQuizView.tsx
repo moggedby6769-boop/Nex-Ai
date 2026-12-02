@@ -171,7 +171,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old; }; }, []);
   const beginLesson = async (cat: string, idx = levelIndex) => {
     setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setLessonAnswers([]); setQuestionHelp(''); setCustomQuestions(null);
-    trackEvent('lesson_start', { detail: cat });
+    trackEvent('lesson_start', { level: LEVELS[idx].name, topic: cat, detail: cat });
     setLoadingLesson(true); setTab('lesson');
     try {
       const generated = await apiFetch('/api/quiz/practice', {
@@ -187,6 +187,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     trackEvent('lesson_complete', { detail: score + '/' + total + ' correct' });
     const bonus = score === total ? 30 : score / total >= 0.8 ? 15 : 0;
     setCelebrationMessage(score === total ? 'Идеально! +30 бонусных XP. Так держать! 🌟' : score / total >= 0.8 ? 'Отличная работа! +15 бонусных XP. 🚀' : score / total >= 0.6 ? 'Хороший прогресс! Ошибки помогают учиться. 💪' : 'Не сдавайся! Попроси Помощник ИИ объяснить ошибки. ❤️');
+    apiFetch('/api/quiz/coach', { method: 'POST', body: JSON.stringify({ level: LEVELS[levelIndex].name, context: label, message: 'Ученик завершил занятие: ' + score + ' правильных из ' + total + '. Напиши короткое персональное ободряющее сообщение на русском, отметь конкретный прогресс и дай один простой совет на следующий урок. Не обещай награды.' }) }).then((r) => { if (r.reply) setCelebrationMessage((prev) => prev + ' ' + r.reply); }).catch(() => {});
     const today = new Date().toISOString().slice(0, 10);
     setLastResult({ score, total, label });
     setData(prev => {
