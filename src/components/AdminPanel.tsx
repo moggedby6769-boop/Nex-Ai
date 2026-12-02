@@ -355,6 +355,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     return () => window.clearInterval(timer);
   }, [tab]);
 
+  useEffect(() => {
+    if (tab !== 'quiz' || !quizSelectedStudent?.id) return;
+    const refreshStudentActivity = () => {
+      apiFetch('/api/admin/quiz/students/' + quizSelectedStudent.id + '/activity')
+        .then((d) => setQuizActivity(d)).catch(() => {});
+    };
+    const timer = window.setInterval(refreshStudentActivity, 8000);
+    return () => window.clearInterval(timer);
+  }, [tab, quizSelectedStudent?.id]);
+
   // Keep pending purchase requests fresh while the admin console is open.
   useEffect(() => {
     let active = true;
