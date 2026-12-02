@@ -278,6 +278,12 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
   useEffect(() => {
     const markers = markerGroupRef.current;
     if (!markers) return;
+    markers.children.forEach(obj => {
+      const material = (obj as THREE.Sprite | THREE.Mesh).material;
+      const materials = Array.isArray(material) ? material : [material];
+      materials.forEach(mat => { if ('map' in mat && (mat as THREE.SpriteMaterial).map) (mat as THREE.SpriteMaterial).map!.dispose(); mat.dispose(); });
+      if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
+    });
     markers.clear();
     friends.forEach(friend => {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: avatarTexture(friend), transparent: true, depthWrite: false }));
@@ -298,10 +304,6 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
     <section className="fixed inset-0 z-40 overflow-hidden bg-[#020611] text-white" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,rgba(20,74,130,.24),transparent_58%)]" />
       <div ref={mountRef} className="absolute inset-0 touch-none" />
-      <div className="pointer-events-none absolute left-5 top-[max(22px,env(safe-area-inset-top))] z-10">
-        <div className="text-[10px] font-bold tracking-[.34em] text-cyan-200/55">NEX ORBIT</div>
-        <div className="mt-1 text-sm font-semibold tracking-wide text-white/85">FRIENDS</div>
-      </div>
       {sharing ? (
         <div className="absolute right-4 top-[max(18px,env(safe-area-inset-top))] z-20 flex items-center gap-2 rounded-full border border-emerald-300/20 bg-black/40 px-3 py-2 backdrop-blur-xl">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
@@ -338,25 +340,6 @@ export function FriendsPlanetView({ currentUser, onOpenProfile }: Props) {
             </div>
           </div>
           {reaction && <div className="mt-2 text-right text-[11px] text-cyan-200">Выбрана реакция {reaction}</div>}
-        </div>
-      )}
-      {!selected && friends.length > 0 && (
-        <div className="absolute bottom-[max(26px,env(safe-area-inset-bottom))] left-0 right-0 z-10 flex justify-center">
-          <div className="flex max-w-[92vw] items-center gap-2 overflow-x-auto rounded-full border border-white/10 bg-black/35 px-3 py-2 backdrop-blur-xl">
-            {friends.map(friend => (
-              <button key={friend.id} onClick={() => {
-                setSelected(friend);
-                const group = globeRef.current;
-                if (group) {
-                  const phi = (90 - friend.latitude) * Math.PI / 180;
-                  const theta = (friend.longitude + 180) * Math.PI / 180;
-                  group.rotation.y = -theta;
-                  group.rotation.x = THREE.MathUtils.clamp(phi - Math.PI / 2, -1, 1);
-                  if (cameraRef.current) cameraRef.current.position.z = Math.max(2.6, cameraRef.current.position.z - .5);
-                }
-              }} className="shrink-0 rounded-full ring-2 ring-cyan-300/30"><Avatar name={friend.full_name} src={friend.avatar_url} size="md" /></button>
-            ))}
-          </div>
         </div>
       )}
     </section>
