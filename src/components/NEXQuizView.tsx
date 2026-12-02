@@ -311,7 +311,12 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
             if (!status?.geminiKeyConfigured) {
               throw new Error('Сервер NEX запущен, но Gemini API-ключ не подключён к серверу. Нужен Secret с именем GEMINI_API_KEY в настройках проекта.');
             }
-            setWordProgress('Сервер подключён. Готовим первый пакет слов…');
+            setWordProgress('Проверяем POST-запрос Preview…');
+            const postProbe = await apiFetch('/api/quiz/vocabulary/probe', { method: 'POST', body: JSON.stringify({ check: true }) });
+            if (postProbe?.route !== 'nex-vocabulary-post-probe-v1') {
+              throw new Error('POST-проверка сервера не пройдена. Preview не вернул ожидаемый JSON-ответ.');
+            }
+            setWordProgress('POST работает. Готовим первый пакет слов…');
             const collected: Word[] = [];
             let generationDiagnostic = '';
             let attempts = 0;
