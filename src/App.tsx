@@ -38,6 +38,7 @@ import { ChatView } from './components/ChatView';
 import { ContactsView } from './components/ContactsView';
 import { DEPView } from './components/DEPView';
 import { NEXMusicView } from './components/NEXMusicView';
+import { NEXQuizView } from './components/NEXQuizView';
 import { SettingsView } from './components/SettingsView';
 import { AdminPanel } from './components/AdminPanel';
 import { CallOverlay, type ActiveCallSession } from './components/CallOverlay';
@@ -650,12 +651,12 @@ export default function App() {
   }
 
   // Mobile hides bottom nav when viewing an active conversation
-  const hideMobileBottomNav = activeTab === 'chats' && Boolean(selectedChat);
+  const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && Boolean(selectedChat));
 
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
     { id: 'chats', label: t(currentUser.language, 'chats'), icon: MessageSquare, badge: totalUnreadChats },
-    { id: 'dep', label: 'Music', icon: Music2 },
+    { id: 'dep', label: 'Quiz', icon: Gamepad2 },
     { id: 'profile', label: 'Profile', icon: UserCircle2 },
   ];
   if (isAuthorizedAdmin) {
@@ -1131,7 +1132,7 @@ export default function App() {
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
           ) : activeTab === 'dep' ? (
-            <NEXMusicView />
+            <NEXQuizView onExit={() => setActiveTab('chats')} />
           ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
