@@ -353,7 +353,6 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       </section>
     </div>
   );
-/*
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
