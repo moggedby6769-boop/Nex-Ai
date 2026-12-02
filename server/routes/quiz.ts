@@ -71,6 +71,32 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
   res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
 });
 
+quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
+  const level = String(req.body?.level || 'Beginner').slice(0, 40);
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const result = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: 'Create exactly 100 useful, unique English vocabulary words suitable for level ' + level + '. Return ONLY valid JSON: {"words":[{"word":"...","translation":"Russian translation","example":"A short simple English example."}]}. Use natural Russian translations. Avoid duplicates, proper names, offensive words and obscure technical terms. For Beginner use everyday A0-A1 vocabulary; for higher levels gradually use more advanced words. Keep examples short.',
+    });
+    const raw = String(result.text || '');
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return res.status(503).json({ error: 'Could not generate a valid word pack. Try again.' });
+    const parsed = JSON.parse(match[0]);
+    const words = Array.isArray(parsed.words) ? parsed.words.filter((w: any) =>
+      typeof w.word === 'string' && w.word.trim() && typeof w.translation === 'string' && w.translation.trim()
+    ).slice(0, 100).map((w: any) => ({
+      word: w.word.trim().slice(0, 80), translation: w.translation.trim().slice(0, 120),
+      example: String(w.example || '').trim().slice(0, 240),
+    })) : [];
+    res.json({ words, count: words.length });
+  } catch {
+    res.status(503).json({ error: 'Word generation is temporarily unavailable. Try again.' });
+  }
+});
+
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
