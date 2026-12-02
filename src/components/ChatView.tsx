@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Camera,
   Phone,
   Video,
   Search,
@@ -1562,6 +1563,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <Smile className="w-5 h-5" />
               </button>
+              <label className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--nex-accent)] dark:text-zinc-400" aria-label="Send photo or video" title="Photo / Video">
+                <Camera className="w-5 h-5" />
+                <input type="file" accept="image/*,video/*" onChange={(e) => handleFileUpload(e)} className="hidden" />
+              </label>
               <button
                 type="button"
                 onClick={() => {
