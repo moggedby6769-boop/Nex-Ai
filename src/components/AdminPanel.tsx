@@ -1682,24 +1682,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <div className="mt-1 text-slate-400">{order.status} · {order.created_at}</div>
                         </div>
                         {order.status === 'pending' && (
-                          <div className="flex shrink-0 gap-2">
-                            <button type="button" onClick={async () => {
-                              if (!window.confirm('Ты проверил оплату заказа #' + order.id + ' во внешнем Telegram-чате? Только после фактической проверки подтверждай.')) return;
-                              try {
-                                const result = await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'confirm' }) });
-                                setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'confirmed' } : item) }));
-                                notifyAction(result.credited ? 'Заказ подтверждён · Stars зачислены' : 'Заказ подтверждён');
-                              } catch (err: any) { setErrorBanner(err.message || 'Не удалось подтвердить заказ'); }
-                            }} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-500 active:scale-95">Подтвердить</button>
-                            <button type="button" onClick={async () => {
-                              if (!window.confirm('Отклонить заказ #' + order.id + '?')) return;
-                              try {
-                                await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'decline' }) });
-                                setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'cancelled' } : item) }));
-                                notifyAction('Заказ отклонён');
-                              } catch (err: any) { setErrorBanner(err.message || 'Не удалось отклонить заказ'); }
-                            }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-rose-500 active:scale-95">Отклонить</button>
-                          </div>
+                          isSenior ? (
+                            <div className="flex shrink-0 gap-2">
+                              <button type="button" onClick={async () => {
+                                if (!window.confirm('Ты проверил оплату заказа #' + order.id + ' во внешнем Telegram-чате? Только после фактической проверки подтверждай.')) return;
+                                try {
+                                  const result = await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'confirm' }) });
+                                  setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'confirmed' } : item) }));
+                                  notifyAction(result.credited ? 'Заказ подтверждён · Stars зачислены' : 'Заказ подтверждён');
+                                } catch (err: any) { setErrorBanner(err.message || 'Не удалось подтвердить заказ'); }
+                              }} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-500 active:scale-95">Подтвердить</button>
+                              <button type="button" onClick={async () => {
+                                if (!window.confirm('Отклонить заказ #' + order.id + '?')) return;
+                                try {
+                                  await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'decline' }) });
+                                  setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'cancelled' } : item) }));
+                                  notifyAction('Заказ отклонён');
+                                } catch (err: any) { setErrorBanner(err.message || 'Не удалось отклонить заказ'); }
+                              }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-rose-500 active:scale-95">Отклонить</button>
+                            </div>
+                          ) : (
+                            <span className="shrink-0 text-[10px] text-amber-500">Только Admin / Super Admin</span>
+                          )
                         )}
                       </div>
                     </div>
