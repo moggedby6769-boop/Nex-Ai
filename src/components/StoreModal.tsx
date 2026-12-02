@@ -53,7 +53,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 }) => {
   const [section, setSection] = useState<
     'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory'
-  >(initialSection);
+  >('stars');
 
   const [store, setStore] = useState<any>(null);
   const [ledger, setLedger] = useState<any[]>([]);
@@ -306,7 +306,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   }, null as { id: number; value: number } | null)?.id;
 
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
-  return (
+  if (section === 'stars') return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md" onClick={onClose}>
       <section onClick={(e) => e.stopPropagation()} className="nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
         <header className="flex items-center justify-between gap-3">
@@ -345,10 +345,10 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           })}
         </div>
 
-        {feedback && <div className={`mt-3 rounded-xl border px-3 py-2.5 text-[11px] ${feedback.type === 'err' ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-cyan-400/20 bg-cyan-500/10 text-cyan-100'}`}>
+        {feedback ? <div className={`mt-3 rounded-xl border px-3 py-2.5 text-[11px] ${feedback.type === 'err' ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-cyan-400/20 bg-cyan-500/10 text-cyan-100'}`}>
           <div>{feedback.text}</div>
           {feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}
-        </div>}
+        </div> : null}
         <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
       </section>
     </div>
