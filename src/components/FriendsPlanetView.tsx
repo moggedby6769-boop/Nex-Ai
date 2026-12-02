@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { apiFetch } from '../lib/api';
 import { Avatar } from './Avatar';
 import type { SelfUser } from '../types';
-import { LocateFixed, ShieldCheck, X, Heart, MessageCircle, UserRound } from 'lucide-react';
+import { LocateFixed, ShieldCheck, X, UserRound } from 'lucide-react';
 
 type FriendLocation = {
   id: number; full_name: string; username: string; avatar_url: string;
