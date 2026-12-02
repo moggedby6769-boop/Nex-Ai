@@ -6,7 +6,6 @@ import {
   Sparkles,
   Palette,
   MessageCircle,
-  AlertCircle,
   Check,
   Send,
   Search,
@@ -779,7 +778,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)}
-                      disabled={busy || !store.paymentProviders[paymentProvider]?.configured}
+                      disabled={busy}
                       className="nex-pay-button px-4 h-11 rounded-2xl text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <MessageCircle className="w-3.5 h-3.5" /> Оформить
