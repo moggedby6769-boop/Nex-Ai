@@ -134,7 +134,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
           correct: Math.max(local.correct, p.correct || 0), total: Math.max(local.total, p.total || 0),
           words: [...new Map([...(local.words || []), ...(p.words || [])].map(w => [w.word, w])).values()],
           missed: [...new Set([...(local.missed || []), ...(p.missed || [])])],
-          done: [...new Set([...(local.done || []), ...(p.done || [])])],
+          done: [...new Set([...(local.done || []), ...(p.done || [])])], lastDay: p.lastDay || local.lastDay,
         }));
       }
       setTeacherMessages(result.messages || []);
@@ -147,7 +147,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     if (!syncReady) return;
     apiFetch('/api/quiz/progress', {
       method: 'PUT',
-      body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : tab === 'assistant' ? 'Using English Coach' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0 } }),
+      body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : tab === 'assistant' ? 'Using English Coach' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0, lastDay: data.lastDay || null } }),
     }).catch(() => {});
   }, [data, syncReady, tab, levelIndex, category, qIndex]);
   useEffect(() => {
