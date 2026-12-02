@@ -10,6 +10,40 @@ function parseJson(value: string, fallback: any) {
   try { return JSON.parse(value || ''); } catch { return fallback; }
 }
 
+quizRouter.post('/session', (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const sessionId = String(req.body?.sessionId || '').slice(0, 80);
+  const action = String(req.body?.action || 'heartbeat');
+  if (!sessionId) return res.status(400).json({ error: 'Session id required.' });
+  if (action === 'start') {
+    db.prepare(`INSERT OR IGNORE INTO quiz_sessions (id, user_id, started_at, last_seen_at) VALUES (?, ?, datetime('now'), datetime('now'))`).run(sessionId, userId);
+  } else {
+    const row = db.prepare('SELECT last_seen_at, ended_at FROM quiz_sessions WHERE id = ? AND user_id = ?').get(sessionId, userId) as any;
+    if (!row) return res.status(404).json({ error: 'Session not found.' });
+    if (!row.ended_at) {
+      const seconds = Math.max(0, Math.min(45, Math.floor((Date.now() - new Date(String(row.last_seen_at).replace(' ', 'T') + 'Z').getTime()) / 1000)));
+      db.prepare(`UPDATE quiz_sessions SET last_seen_at = datetime('now'), seconds_active = seconds_active + ?, ended_at = CASE WHEN ? = 'end' THEN datetime('now') ELSE ended_at END WHERE id = ? AND user_id = ?`).run(seconds, action, sessionId, userId);
+    }
+  }
+  res.json({ ok: true });
+});
+
+quizRouter.post('/events', (req: AuthenticatedRequest, res) => {
+  const b = req.body || {};
+  const type = String(b.type || '').slice(0, 40);
+  if (!['lesson_start','answer','lesson_complete','hint','translation','coach_question','word_pack'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
+  db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      req.authUser!.id, String(b.sessionId || '').slice(0,80) || null, type,
+      String(b.level || '').slice(0,40), String(b.topic || '').slice(0,80),
+      String(b.question || '').slice(0,500), String(b.selectedAnswer || '').slice(0,300),
+      String(b.correctAnswer || '').slice(0,300),
+      typeof b.correct === 'boolean' ? (b.correct ? 1 : 0) : null,
+      String(b.detail || '').slice(0,500)
+    );
+  res.json({ ok: true });
+});
+
 quizRouter.get('/progress', (req: AuthenticatedRequest, res) => {
   const userId = req.authUser!.id;
   const row = db.prepare('SELECT * FROM quiz_progress WHERE user_id = ?').get(userId) as any;
