@@ -23,7 +23,7 @@ quizRouter.get('/progress', (req: AuthenticatedRequest, res) => {
       xp: row.xp, completed: row.completed, streak: row.streak, unlocked: row.unlocked_level,
       correct: row.correct, total: row.total, words: parseJson(row.words_json, []),
       missed: parseJson(row.missed_json, []), done: parseJson(row.done_json, []),
-      activity, lastActivityAt: row.last_activity_at,
+      activity, lastActivityAt: row.last_activity_at, lastDay: activity.lastDay || null,
     } : null,
     messages: db.prepare(`SELECT id, title, body, is_read, created_at FROM quiz_messages
       WHERE user_id = ? ORDER BY id DESC LIMIT 30`).all(userId),
