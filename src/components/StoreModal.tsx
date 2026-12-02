@@ -289,7 +289,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         body: JSON.stringify({ itemType, itemId, idempotencyKey: crypto.randomUUID() }),
       });
       setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Открываем Telegram для связи с @SkinsPort.' });
-      window.open(res.telegramUrl, '_blank', 'noopener,noreferrer');
+      window.location.assign(res.telegramUrl);
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Не удалось создать заявку.' });
     } finally {
