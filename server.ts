@@ -12,6 +12,7 @@ import { storiesRouter } from './server/routes/stories.ts';
 import { economyRouter } from './server/routes/economy.ts';
 import { adminRouter } from './server/routes/admin.ts';
 import { mediaRouter } from './server/routes/media.ts';
+import { quizRouter } from './server/routes/quiz.ts';
 
 async function startServer() {
   initDatabase();
@@ -40,6 +41,7 @@ async function startServer() {
   app.use('/api', storiesRouter);
   app.use('/api', economyRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/quiz', quizRouter);
 
   const server = http.createServer(app);
   attachWebSocketServer(server);
