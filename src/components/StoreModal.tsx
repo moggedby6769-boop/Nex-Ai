@@ -804,7 +804,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 </>
               )}
             </div>
-          ) : section === 'stars' ? (
+          ) : false ? (
             <div className="space-y-6">
               <div className="nex-payment-panel rounded-3xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-3">
