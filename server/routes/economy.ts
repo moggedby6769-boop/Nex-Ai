@@ -125,6 +125,42 @@ economyRouter.post('/payments/webhook/:provider', (req, res) => {
 
 economyRouter.use(requireAuth);
 
+economyRouter.post('/telegram-orders', (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const itemType = String(req.body?.itemType || '');
+  const itemId = Number(req.body?.itemId);
+  const key = String(req.body?.idempotencyKey || crypto.randomUUID()).slice(0, 128);
+  if (!['stars_package', 'premium_plan'].includes(itemType) || !Number.isInteger(itemId) || !key) {
+    return res.status(400).json({ error: 'Invalid purchase request.' });
+  }
+  const item = itemType === 'stars_package'
+    ? db.prepare('SELECT id, name, price_uzs, stars_amount, bonus_stars FROM stars_packages WHERE id = ? AND is_enabled = 1').get(itemId) as any
+    : db.prepare('SELECT id, name, price_uzs, duration_days FROM premium_plans WHERE id = ? AND is_enabled = 1').get(itemId) as any;
+  if (!item) return res.status(404).json({ error: 'Selected package or plan not found.' });
+
+  let order = db.prepare('SELECT * FROM telegram_purchase_orders WHERE user_id = ? AND idempotency_key = ?').get(userId, key) as any;
+  if (!order) {
+    const info = db.prepare(`INSERT INTO telegram_purchase_orders
+      (user_id, item_type, item_id, item_name, amount_uzs, idempotency_key)
+      VALUES (?, ?, ?, ?, ?, ?)`).run(userId, itemType, itemId, item.name, item.price_uzs, key);
+    order = db.prepare('SELECT * FROM telegram_purchase_orders WHERE id = ?').get(Number(info.lastInsertRowid));
+    const buyer = req.authUser!;
+    const admins = db.prepare(`SELECT id FROM users WHERE role IN ('admin', 'super_admin', 'moderator') AND status = 'approved'`).all() as { id: number }[];
+    const description = itemType === 'stars_package'
+      ? `${item.stars_amount} NEX Stars${item.bonus_stars ? ` + ${item.bonus_stars} bonus` : ''}`
+      : `NEX Premium: ${item.duration_days} days`;
+    for (const admin of admins) {
+      const notification = createNotification(admin.id, 'telegram_purchase_order', 'Новая заявка на покупку', `#${order.id} · @${buyer.username} · ${description} · ${Number(item.price_uzs).toLocaleString('en-US')} UZS`, { orderId: order.id, userId, itemType, itemId });
+      sendToUser(admin.id, 'notification:new', notification);
+    }
+  }
+  const description = itemType === 'stars_package'
+    ? `${item.stars_amount} NEX Stars${item.bonus_stars ? ` + ${item.bonus_stars} bonus` : ''}`
+    : `NEX Premium ${item.duration_days} days`;
+  const message = `Здравствуйте! Хочу оформить заказ в NEX: ${description}. Сумма: ${Number(item.price_uzs).toLocaleString('en-US')} UZS. Заказ #${order.id}.`;
+  res.status(201).json({ success: true, orderId: order.id, status: order.status, telegramUrl: `https://t.me/SkinsPort?text=${encodeURIComponent(message)}` });
+});
+
 economyRouter.get('/store', (req: AuthenticatedRequest, res) => {
   const userId = req.authUser!.id;
   const platform = getPlatformSettings();
