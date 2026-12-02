@@ -1122,7 +1122,14 @@ economyRouter.post('/payments/initiate', (req: AuthenticatedRequest, res) => {
   const provider = String(req.body?.provider || '').toLowerCase();
   const itemType = String(req.body?.itemType || '');
   const itemId = Number(req.body?.itemId);
-  const idempotencyKey = String(req.body?.idempotencyKey || crypto.randomUUID());
+  const rawIdempotencyKey = req.body?.idempotencyKey;
+  const idempotencyKey = typeof rawIdempotencyKey === 'string' && rawIdempotencyKey.trim()
+    ? rawIdempotencyKey.trim()
+    : crypto.randomUUID();
+
+  if (idempotencyKey.length > 128) {
+    return res.status(400).json({ error: 'Idempotency key is too long.' });
+  }
 
   if (!['click', 'payme', 'paynet'].includes(provider)) {
     return res.status(400).json({ error: 'Unsupported payment provider.' });
@@ -1138,6 +1145,27 @@ economyRouter.post('/payments/initiate', (req: AuthenticatedRequest, res) => {
 
   if (!item) return res.status(404).json({ error: 'Selected package or plan not found.' });
 
+  // Return the original transaction for safe retries; never create duplicate orders.
+  const existing = db.prepare(
+    `SELECT id, provider, item_type, item_id, amount_uzs, status
+     FROM payment_transactions WHERE user_id = ? AND idempotency_key = ?`
+  ).get(userId, idempotencyKey) as
+    | { id: number; provider: string; item_type: string; item_id: number; amount_uzs: number; status: string }
+    | undefined;
+
+  if (existing) {
+    if (existing.provider !== provider || existing.item_type !== itemType || existing.item_id !== itemId) {
+      return res.status(409).json({ error: 'Idempotency key was already used for a different order.' });
+    }
+    return res.status(200).json({
+      transactionId: existing.id,
+      status: existing.status,
+      provider: existing.provider,
+      amountUzs: existing.amount_uzs,
+      reused: true,
+    });
+  }
+
   const statusMap = getPaymentProviderStatus() as Record<string, { configured: boolean; missingCredentials: string[]; requirementNote: string }>;
   const providerInfo = statusMap[provider];
 
@@ -1146,12 +1174,34 @@ economyRouter.post('/payments/initiate', (req: AuthenticatedRequest, res) => {
     ? ''
     : `Merchant credentials missing (${providerInfo.missingCredentials.join(', ')}). ${providerInfo.requirementNote}`;
 
-  const info = db
-    .prepare(
-      `INSERT INTO payment_transactions (user_id, provider, item_type, item_id, amount_uzs, status, idempotency_key, error_message)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(userId, provider, itemType, itemId, item.price_uzs, txStatus, idempotencyKey, errorMsg);
+  let info: { lastInsertRowid: number | bigint };
+  try {
+    info = db
+      .prepare(
+        `INSERT INTO payment_transactions (user_id, provider, item_type, item_id, amount_uzs, status, idempotency_key, error_message)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(userId, provider, itemType, itemId, item.price_uzs, txStatus, idempotencyKey, errorMsg);
+  } catch (error: any) {
+    // A concurrent retry may win the unique-key insert between the lookup and insert.
+    if (error?.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      const raced = db.prepare(
+        `SELECT id, provider, item_type, item_id, amount_uzs, status
+         FROM payment_transactions WHERE user_id = ? AND idempotency_key = ?`
+      ).get(userId, idempotencyKey) as any;
+      if (raced && raced.provider === provider && raced.item_type === itemType && raced.item_id === itemId) {
+        return res.status(200).json({
+          transactionId: raced.id,
+          status: raced.status,
+          provider: raced.provider,
+          amountUzs: raced.amount_uzs,
+          reused: true,
+        });
+      }
+      return res.status(409).json({ error: 'Idempotency key conflict.' });
+    }
+    throw error;
+  }
 
   if (!providerInfo.configured) {
     return res.status(424).json({
