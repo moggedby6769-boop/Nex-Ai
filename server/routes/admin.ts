@@ -8,11 +8,42 @@ import {
   createNotification,
   type AuthenticatedRequest,
 } from '../security.ts';
-import { sendToChatMembers, sendToUser } from '../realtime.ts';
+import { sendToChatMembers, sendToUser, isUserOnline } from '../realtime.ts';
 
 export const adminRouter = Router();
 
 adminRouter.use(requireAdmin);
+
+adminRouter.get('/quiz/students', (_req: AuthenticatedRequest, res) => {
+  const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at,
+    qp.xp, qp.completed, qp.streak, qp.unlocked_level, qp.correct, qp.total, qp.activity_json,
+    qp.updated_at as quiz_updated_at,
+    (SELECT COUNT(*) FROM quiz_messages qm WHERE qm.user_id = u.id AND qm.is_read = 0) as unread_messages
+    FROM users u LEFT JOIN quiz_progress qp ON qp.user_id = u.id
+    WHERE u.status = 'approved' AND u.role = 'user'
+    ORDER BY COALESCE(qp.updated_at, u.last_seen_at) DESC LIMIT 300`).all() as any[];
+  res.json({ students: students.map((s) => {
+    let activity: any = {};
+    try { activity = JSON.parse(s.activity_json || '{}'); } catch {}
+    return { ...s, online: isUserOnline(s.id), activity };
+  }) });
+});
+
+adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  const title = String(req.body?.title || 'Message from your teacher').trim().slice(0, 90);
+  const body = String(req.body?.body || '').trim().slice(0, 1200);
+  if (!Number.isInteger(studentId) || studentId <= 0 || !body) return res.status(400).json({ error: 'Choose a student and enter a message.' });
+  const student = db.prepare(`SELECT id FROM users WHERE id = ? AND status = 'approved' AND role = 'user'`).get(studentId);
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const info = db.prepare(`INSERT INTO quiz_messages (user_id, admin_id, title, body) VALUES (?, ?, ?, ?)`)
+    .run(studentId, req.authUser!.id, title || 'Message from your teacher', body);
+  const message = { id: Number(info.lastInsertRowid), title: title || 'Message from your teacher', body, created_at: new Date().toISOString() };
+  const notification = createNotification(studentId, 'quiz_message', message.title, body, { quizMessageId: message.id });
+  sendToUser(studentId, 'quiz:message', { message, notification });
+  logAdminAudit(req.authUser!.id, 'quiz_teacher_message', 'user', studentId, { messageId: message.id }, req.ip || '');
+  res.json({ ok: true, message });
+});
 
 adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
   const totalUsers = (db.prepare(`SELECT COUNT(*) as c FROM users`).get() as { c: number }).c;
