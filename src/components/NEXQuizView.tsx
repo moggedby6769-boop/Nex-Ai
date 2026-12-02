@@ -304,8 +304,8 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
           setGeneratingWords(true);setWordError('');
           try {
             const status = await apiFetch('/api/quiz/vocabulary/status');
-            if (status?.route !== 'nex-vocabulary-v2') {
-              throw new Error('Запущена старая версия API NEX. Перезапусти Preview после синхронизации ветки nex-fixes.');
+            if (status?.route !== 'nex-vocabulary-v3-20261203') {
+              throw new Error('Версия клиента и сервера не совпадает. Обнови Preview из ветки nex-fixes. Код клиента: v3-20261203.');
             }
             if (!status?.geminiKeyConfigured) {
               throw new Error('Сервер NEX запущен, но Gemini API-ключ не подключён к серверу. Нужен Secret с именем GEMINI_API_KEY в настройках проекта.');
