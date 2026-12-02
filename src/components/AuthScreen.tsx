@@ -43,7 +43,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [showPass, setShowPass] = useState(false);
 
   // Dedicated Admin Login
-  const [adminIdentifier, setAdminIdentifier] = useState('');
   const [adminCode, setAdminCode] = useState('');
   const [showAdminCode, setShowAdminCode] = useState(false);
 
@@ -139,7 +138,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/admin-login', {
         method: 'POST',
         body: JSON.stringify({
-          identifier: adminIdentifier.trim() || undefined,
           accessCode: adminCode.trim(),
         }),
       });
@@ -429,34 +427,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <span>
                   Backend-verified administrator entry. Ordinary user accounts cannot elevate permissions here even with an access code.
                 </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">{t(lang, 'adminIdentifierOptional')}</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    inputMode="text"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    autoComplete="username"
-                    value={adminIdentifier}
-                    onChange={(e) => setAdminIdentifier(e.target.value)}
-                    placeholder="+998... or @username"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"
-                  />
-                  {adminIdentifier && (
-                    <button
-                      type="button"
-                      onClick={() => setAdminIdentifier('')}
-                      aria-label="Clear admin identifier"
-                      className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
               </div>
 
               <div className="space-y-1.5">
