@@ -86,7 +86,6 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [isAnonymous, setIsAnonymous] = useState(false);
 
   // Payment checkout state
-  const [paymentProvider, setPaymentProvider] = useState<'click' | 'payme' | 'paynet'>('click');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -283,27 +282,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   };
 
   const handleInitiateUzsPayment = async (itemType: 'stars_package' | 'premium_plan', itemId: number) => {
-    if (!store?.paymentProviders?.[paymentProvider]?.configured) {
-      setFeedback({ type: 'info', text: 'Оплата через этот сервис пока не подключена. Покупки станут доступны после настройки официального мерчанта.' });
-      return;
-    }
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await apiFetch('/api/payments/initiate', {
+      const res = await apiFetch('/api/telegram-orders', {
         method: 'POST',
-        body: JSON.stringify({
-          provider: paymentProvider,
-          itemType,
-          itemId,
-          idempotencyKey: crypto.randomUUID(),
-        }),
+        body: JSON.stringify({ itemType, itemId, idempotencyKey: crypto.randomUUID() }),
       });
-      if (res.checkoutUrl) {
-        setFeedback({ type: 'info', text: `Checkout created (#${res.transactionId}). Redirect URL ready.` });
-      }
+      setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Открываем Telegram для связи с @SkinsPort.' });
+      window.open(res.telegramUrl, '_blank', 'noopener,noreferrer');
     } catch (err: any) {
-      setFeedback({ type: 'err', text: err.message });
+      setFeedback({ type: 'err', text: err.message || 'Не удалось создать заявку.' });
     } finally {
       setBusy(false);
     }
@@ -764,36 +753,17 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             </div>
           ) : section === 'stars' ? (
             <div className="space-y-6">
-              <div className="nex-payment-panel rounded-3xl p-4 sm:p-5 space-y-4">
+              <div className="nex-payment-panel rounded-3xl p-4 sm:p-5 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <span className="text-sm font-semibold tracking-tight">Оплата в Узбекистане</span>
-                    <p className="text-[11px] text-slate-400 mt-1">Выберите платёжный сервис</p>
+                    <span className="text-sm font-semibold tracking-tight">Покупка через Telegram</span>
+                    <p className="text-[11px] text-slate-400 mt-1">Заявка создаётся в NEX, затем вы переходите к менеджеру</p>
                   </div>
-                  <span className="nex-secure-pill"><span className="nex-secure-dot" /> Защищённо</span>
+                  <span className="nex-secure-pill"><span className="nex-secure-dot" /> Заявка NEX</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['click', 'payme', 'paynet'] as const).map((p) => (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => setPaymentProvider(p)}
-                      className={`nex-provider-option rounded-2xl px-2 py-3 text-xs font-bold uppercase tracking-wide transition-all ${
-                        paymentProvider === p ? 'is-selected' : ''
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
+                <div className="nex-payment-notice rounded-2xl px-3.5 py-3 text-[11px] leading-relaxed">
+                  После нажатия «Оформить» появится номер заказа и откроется чат @SkinsPort. Не отправляйте пароли или данные банковской карты.
                 </div>
-                {!store.paymentProviders[paymentProvider]?.configured && (
-                  <div className="nex-payment-notice flex items-start gap-2.5 rounded-2xl px-3.5 py-3">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span className="text-[11px] leading-relaxed">
-                      {paymentProvider.toUpperCase()} пока не подключён. Оплата станет доступна после регистрации мерчанта и безопасной настройки платёжных ключей.
-                    </span>
-                  </div>
-                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -812,7 +782,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                       disabled={busy || !store.paymentProviders[paymentProvider]?.configured}
                       className="nex-pay-button px-4 h-11 rounded-2xl text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      <CreditCard className="w-3.5 h-3.5" /> Pay
+                      <MessageCircle className="w-3.5 h-3.5" /> Оформить
                     </button>
                   </div>
                 ))}
