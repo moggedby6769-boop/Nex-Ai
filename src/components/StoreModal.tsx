@@ -85,7 +85,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [isAnonymous, setIsAnonymous] = useState(false);
 
   // Payment checkout state
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string; url?: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const loadStoreMeta = async () => {
@@ -288,8 +288,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         method: 'POST',
         body: JSON.stringify({ itemType, itemId, idempotencyKey: crypto.randomUUID() }),
       });
-      setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Открываем Telegram для связи с @SkinsPort.' });
-      window.location.assign(res.telegramUrl);
+      setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Вы остаетесь в NEX — откройте Telegram отдельной вкладкой.', url: res.telegramUrl });
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Не удалось создать заявку.' });
     } finally {
@@ -387,7 +386,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/25'
             }`}
           >
-            <span>{feedback.text}</span>
+            <div className="min-w-0 flex-1"><span>{feedback.text}</span>{feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center rounded-lg bg-cyan-400/15 px-3 py-1.5 font-semibold text-cyan-200 underline underline-offset-2">Открыть Telegram</a>}</div>
             <button type="button" onClick={() => setFeedback(null)} className="p-1">
               <X className="w-3.5 h-3.5" />
             </button>
