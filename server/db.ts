@@ -89,6 +89,32 @@ export function generateGiftSerial(giftId: number, totalSupply: number | null): 
 
 export function initDatabase() {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS quiz_progress (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      xp INTEGER NOT NULL DEFAULT 0,
+      completed INTEGER NOT NULL DEFAULT 0,
+      streak INTEGER NOT NULL DEFAULT 0,
+      unlocked_level INTEGER NOT NULL DEFAULT 0,
+      correct INTEGER NOT NULL DEFAULT 0,
+      total INTEGER NOT NULL DEFAULT 0,
+      words_json TEXT NOT NULL DEFAULT '[]',
+      missed_json TEXT NOT NULL DEFAULT '[]',
+      done_json TEXT NOT NULL DEFAULT '[]',
+      activity_json TEXT NOT NULL DEFAULT '{}',
+      last_activity_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS quiz_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      admin_id INTEGER NOT NULL REFERENCES users(id),
+      title TEXT NOT NULL DEFAULT 'Message from your teacher',
+      body TEXT NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS system_config (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,
