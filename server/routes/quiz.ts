@@ -62,6 +62,33 @@ quizRouter.post('/messages/read', (req: AuthenticatedRequest, res) => {
   res.json({ ok: true });
 });
 
+quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
+  const level = String(req.body?.level || 'Beginner').slice(0, 40);
+  const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  if (!apiKey) return res.json({ questions: [], live: false });
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+    const result = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: [
+        'Create exactly 10 original English-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"...","options":["...","...","...","..."],"answer":0,"note":"Russian explanation","word":"optional English word","translation":"optional Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Avoid duplicate questions. Level: ' + level + '. Topic: ' + category + '. For Beginner and Elementary, use very simple English, Russian translations, and Russian explanations. For higher levels, increase complexity gradually. Include a mix of vocabulary, grammar, short reading comprehension and practical situations. Do not include offensive or adult content.',
+      ].join('\n'),
+    });
+    const raw = String(result.text || '');
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) return res.json({ questions: [], live: false });
+    const parsed = JSON.parse(match[0]);
+    const questions = Array.isArray(parsed.questions) ? parsed.questions.filter((q: any) =>
+      typeof q.prompt === 'string' && Array.isArray(q.options) && q.options.length === 4 &&
+      Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3 && typeof q.note === 'string'
+    ).slice(0, 10) : [];
+    res.json({ questions, live: true });
+  } catch {
+    res.json({ questions: [], live: false });
+  }
+});
+
 quizRouter.post('/coach', async (req: AuthenticatedRequest, res) => {
   const question = String(req.body?.message || '').trim().slice(0, 1500);
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
