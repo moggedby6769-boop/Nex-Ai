@@ -24,7 +24,6 @@ import {
   Gamepad2,
   Globe2,
   UserCircle2,
-  Music2,
 } from 'lucide-react';
 import { apiFetch, getInMemoryToken, setInMemoryToken } from './lib/api';
 import { nexAudio } from './lib/audioSynth';
@@ -37,7 +36,6 @@ import { StoryCreatorModal, StoryViewerModal } from './components/StoryModals';
 import { ChatView } from './components/ChatView';
 import { ContactsView } from './components/ContactsView';
 import { DEPView } from './components/DEPView';
-import { NEXMusicView } from './components/NEXMusicView';
 import { NEXQuizView } from './components/NEXQuizView';
 import { SettingsView } from './components/SettingsView';
 import { AdminPanel } from './components/AdminPanel';
