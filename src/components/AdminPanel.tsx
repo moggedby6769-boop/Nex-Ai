@@ -25,6 +25,7 @@ import {
   Trash2,
   KeyRound,
   AlertTriangle,
+  Mail,
 } from 'lucide-react';
 import { apiFetch, uploadFileWithProgress } from '../lib/api';
 import { Avatar } from './Avatar';
@@ -101,7 +102,8 @@ type AdminTab =
   | 'moderation'
   | 'announcements'
   | 'settings'
-  | 'audit';
+  | 'audit'
+  | 'emails';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [tab, setTab] = useState<AdminTab>('analytics');
@@ -210,6 +212,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [platformSettings, setPlatformSettings] = useState<any>(null);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [emailRequests, setEmailRequests] = useState<any[]>([]);
   const [feedback, setFeedback] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
 
@@ -320,6 +323,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         ]);
         setAuditLogs(lData.logs || []);
         setActiveSessions(sData.sessions || []);
+      } else if (tab === 'emails') {
+        const eData = await apiFetch('/api/admin/email-verifications');
+        setEmailRequests(eData.requests || []);
       }
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to load admin section');
@@ -419,6 +425,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     { id: 'announcements', label: 'Broadcast', icon: Megaphone },
     { id: 'settings', label: 'Platform', icon: Sliders },
     { id: 'audit', label: 'Audit Logs', icon: FileClock },
+    { id: 'emails', label: 'Email Verification', icon: Mail },
   ];
 
   return (
@@ -1995,6 +2002,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       )}
 
       {/* User Full Profile, Auth Status, Moderation History & Password Reset Modal */}
+      {tab === 'emails' && (
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-violet-400/15 bg-white dark:bg-[#1C1C1E] p-4">
+            <h2 className="text-sm font-bold">Email verification requests</h2>
+            <p className="mt-1 text-xs text-slate-500">Нажми «Подготовить письмо»: создаётся одноразовый код на 10 минут и открывается Gmail. Письмо нужно отправить вручную.</p>
+          </div>
+          {emailRequests.length === 0 ? <p className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 text-sm text-slate-500">Новых запросов пока нет.</p> : emailRequests.map((request) => (
+            <div key={request.id} className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0"><div className="truncate text-sm font-semibold">{request.full_name} · @{request.username}</div><div className="truncate text-xs text-slate-500">{request.email}</div><div className="mt-1 text-[10px] uppercase tracking-wide text-violet-400">{request.status}</div></div>
+              {request.status !== 'verified' && <button type="button" onClick={async () => { try { const result = await apiFetch(`/api/admin/email-verifications/${request.id}/prepare`, { method: 'POST' }); window.open(result.gmailUrl, '_blank', 'noopener,noreferrer'); notifyAction('Gmail draft prepared · send it manually'); } catch (err: any) { setErrorBanner(err.message || 'Could not prepare email'); } }} className="min-h-10 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white transition hover:bg-violet-500 active:scale-[.99]">Подготовить письмо в Gmail</button>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {selectedUser && (
         <div
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
