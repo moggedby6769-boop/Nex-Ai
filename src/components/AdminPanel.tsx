@@ -332,6 +332,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       } else if (tab === 'emails') {
         const eData = await apiFetch('/api/admin/email-verifications');
         setEmailRequests(eData.requests || []);
+      } else if (tab === 'quiz') {
+        const qData = await apiFetch('/api/admin/quiz/students');
+        setQuizStudents(qData.students || []);
       }
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to load admin section');
