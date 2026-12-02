@@ -156,7 +156,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   };
   const shareBattle = async () => { const url = window.location.origin; try { if (navigator.share) await navigator.share({ title: 'NEX Quiz', text: 'Join me in NEX Quiz!', url }); else await navigator.clipboard.writeText(url); } catch {} };
   const onStartTouch = (e: React.TouchEvent) => setTouchX(e.changedTouches[0]?.clientX ?? null);
-  const onEndTouch = (e: React.TouchEvent) => { if (touchX !== null && e.changedTouches[0].clientX - touchX > 115) { if (tab === 'lesson') setTab('levels'); else onExit(); } setTouchX(null); };
+  const onEndTouch = (e: React.TouchEvent) => { if (touchX !== null && Math.abs(e.changedTouches[0].clientX - touchX) > 115) { if (tab === 'lesson' || tab === 'assistant' || tab === 'words') setTab('home'); else onExit(); } setTouchX(null); };
   const nav = [{ id: 'home' as Tab, label: 'Home', icon: Home }, { id: 'levels' as Tab, label: 'Levels', icon: BookOpen }, { id: 'leaderboard' as Tab, label: 'Ranks', icon: Trophy }, { id: 'profile' as Tab, label: 'Profile', icon: UserRound }];
   const addWord = (word: string, translation: string) => setData(p => p.words.some(w => w.word === word) ? p : { ...p, words: [...p.words, { word, translation, date: new Date().toISOString() }] });
   const renderHome = () => <div className="space-y-5">
@@ -168,11 +168,11 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       </div>
       <div className="relative mt-5 flex flex-wrap gap-2"><span className="rounded-full bg-amber-300/10 px-3 py-1.5 text-xs font-bold text-amber-200"><Zap size={13} className="mr-1 inline"/>{data.xp} XP</span><span className="rounded-full bg-orange-300/10 px-3 py-1.5 text-xs font-bold text-orange-200"><Flame size={13} className="mr-1 inline"/>{data.streak} day streak</span><span className="rounded-full bg-white/10 px-3 py-1.5 text-xs text-white/70">{data.completed} lessons completed</span></div>
     </section>
-    <section className="rounded-[24px] border border-violet-300/15 bg-violet-300/[0.06] p-5">
+    {!taskDismissed && <section className="rounded-[24px] border border-violet-300/15 bg-violet-300/[0.06] p-5">
       <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-bold"><Sparkles size={17} className="text-violet-200"/> Homework from NEX Coach</div><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] font-bold text-violet-200">TODAY</span></div>
       <p className="mt-3 text-sm leading-relaxed text-white/70">{task}</p>
       <div className="mt-4 flex gap-2"><button onClick={() => beginLesson(LEVELS[data.unlocked].categories[0], data.unlocked)} className="flex-1 rounded-xl bg-violet-500 py-3 text-sm font-bold">Start homework</button><button onClick={() => setTaskDismissed(v => !v)} className="rounded-xl border border-white/10 px-4 text-xs text-white/55">{taskDismissed ? 'Show' : 'Later'}</button></div>
-    </section>
+    </section>}
     <div className="grid grid-cols-2 gap-3">
       <button onClick={() => setTab('words')} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left"><div className="flex items-center gap-2 text-sm font-bold"><BookOpen size={17} className="text-cyan-200"/> My words</div><div className="mt-2 text-2xl font-black">{data.words.length}</div><div className="text-xs text-white/40">Saved vocabulary</div></button>
       <button onClick={() => setTab('assistant')} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-left"><div className="flex items-center gap-2 text-sm font-bold"><Brain size={17} className="text-violet-200"/> AI Coach</div><div className="mt-2 text-sm font-semibold">Need a hint?</div><div className="text-xs text-white/40">Ask about English</div></button>
