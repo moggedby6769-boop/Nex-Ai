@@ -432,3 +432,36 @@
   to { opacity: 1; transform: translateY(0); }
 }
 .nex-dep > .relative { animation: nexPageEnter .32s cubic-bezier(.2,.8,.2,1) both; }
+
+
+/* NEX cosmic shell: shared atmosphere and page transitions */
+:root {
+  --nex-bg: #070811;
+  --nex-panel: rgba(15, 18, 34, .78);
+  --nex-violet: #9b8cff;
+  --nex-cyan: #67e8f9;
+}
+html, body, #root { min-height: 100%; }
+body {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(91,33,182,.13), transparent 34%),
+    radial-gradient(ellipse at 88% 72%, rgba(8,145,178,.09), transparent 32%),
+    #070811;
+}
+.tg-pill-dock {
+  border: 1px solid rgba(167,139,250,.17) !important;
+  background: rgba(9, 11, 24, .78) !important;
+  box-shadow: 0 12px 44px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08), 0 0 28px rgba(124,58,237,.08) !important;
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+}
+.nex-screen-transition > * {
+  animation: nexScreenIn .28s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes nexScreenIn {
+  from { opacity: 0; transform: translate3d(0, 9px, 0) scale(.995); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-screen-transition > * { animation: none !important; }
+}
