@@ -431,10 +431,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     { id: 'giveaways', label: 'Giveaways', icon: Trophy },
     { id: 'stars', label: 'Give Stars', icon: Star },
     { id: 'gifts', label: 'Gifts', icon: Gift },
+    { id: 'economy', label: 'Orders', icon: Coins },
   ];
 
   const secondaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'economy', label: 'Economy', icon: Coins },
     { id: 'communities', label: 'Communities', icon: Hash },
     { id: 'moderation', label: 'Reports', icon: ShieldAlert },
     { id: 'announcements', label: 'Broadcast', icon: Megaphone },
