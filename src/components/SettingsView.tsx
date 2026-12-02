@@ -438,8 +438,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
           ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
         </section>
-      </div>
-
           </div>
         </details>
       </div>
