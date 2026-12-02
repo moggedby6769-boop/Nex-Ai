@@ -122,11 +122,12 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       if (result.progress) {
         const p = result.progress;
         setData((local) => ({
-          ...local, xp: p.xp ?? local.xp, completed: p.completed ?? local.completed,
-          streak: p.streak ?? local.streak, unlocked: p.unlocked ?? local.unlocked,
-          correct: p.correct ?? local.correct, total: p.total ?? local.total,
-          words: p.words?.length ? p.words : local.words, missed: p.missed ?? local.missed,
-          done: p.done ?? local.done,
+          ...local, xp: Math.max(local.xp, p.xp || 0), completed: Math.max(local.completed, p.completed || 0),
+          streak: Math.max(local.streak, p.streak || 0), unlocked: Math.max(local.unlocked, p.unlocked || 0),
+          correct: Math.max(local.correct, p.correct || 0), total: Math.max(local.total, p.total || 0),
+          words: [...new Map([...(local.words || []), ...(p.words || [])].map(w => [w.word, w])).values()],
+          missed: [...new Set([...(local.missed || []), ...(p.missed || [])])],
+          done: [...new Set([...(local.done || []), ...(p.done || [])])],
         }));
       }
       setTeacherMessages(result.messages || []);
@@ -139,11 +140,11 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     if (!syncReady) return;
     apiFetch('/api/quiz/progress', {
       method: 'PUT',
-      body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : tab === 'assistant' ? 'Using English Coach' : 'Studying' } }),
+      body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : tab === 'assistant' ? 'Using English Coach' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0 } }),
     }).catch(() => {});
   }, [data, syncReady, tab, levelIndex, category]);
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old; }; }, []);
-  const beginLesson = (cat: string, idx = levelIndex) => { setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setRoundScore(0); setLessonDone(false); setLessonAnswers([]); setTab('lesson'); };
+  const beginLesson = (cat: string, idx = levelIndex) => { setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setRoundScore(0); setLessonDone(false); setLessonAnswers([]); setQuestionHelp(''); setTab('lesson'); };
   const finishRound = (answers: boolean[], total: number, label: string) => {
     const score = answers.filter(Boolean).length;
     const today = new Date().toISOString().slice(0, 10);
@@ -171,7 +172,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     if (question.word && !data.words.some(w => w.word === question.word)) setData(p => ({ ...p, words: [...p.words, { word: question.word!, translation: question.translation || '', date: new Date().toISOString() }] }));
     window.setTimeout(() => {
       if (qIndex + 1 >= currentQuestions.length) finishRound(next, currentQuestions.length, category);
-      else { setQIndex(i => i + 1); setPicked(null); }
+      else { setQIndex(i => i + 1); setPicked(null); setQuestionHelp(''); }
     }, 1000);
   };
   const sendCoach = async (override?: string) => {
@@ -222,7 +223,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
         <div className="mt-5 grid grid-cols-2 gap-2"><div className="rounded-2xl border border-white/10 bg-white/[0.08] p-3"><div className="text-xl font-black">{data.completed}</div><div className="text-[10px] text-white/50">Lessons completed</div></div><div className="rounded-2xl border border-white/10 bg-white/[0.08] p-3"><div className="text-xl font-black">{data.words.length}</div><div className="text-[10px] text-white/50">Words in your notebook</div></div></div>
       </div>
     </section>
-    {teacherMessages.some(m => !m.is_read) && <button onClick={() => setShowTeacherInbox(true)} className="flex w-full items-center gap-3 rounded-2xl border border-amber-300/25 bg-amber-300/10 p-4 text-left transition hover:bg-amber-300/15"><span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-300/15 text-xl">✉️</span><span className="min-w-0 flex-1"><strong className="block text-sm">Message from your teacher</strong><span className="text-xs text-white/55">{teacherMessages.filter(m => !m.is_read).length} unread message(s)</span></span><ChevronRight size={18}/></button>}
+    <button onClick={() => setShowTeacherInbox(true)} className="flex w-full items-center gap-3 rounded-2xl border border-amber-300/20 bg-amber-300/[0.07] p-4 text-left transition hover:bg-amber-300/15"><span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-300/15 text-xl">✉️</span><span className="min-w-0 flex-1"><strong className="block text-sm">Teacher inbox</strong><span className="text-xs text-white/55">{teacherMessages.filter(m => !m.is_read).length ? teacherMessages.filter(m => !m.is_read).length + ' unread message(s)' : 'No new messages'}</span></span><ChevronRight size={18}/></button>
     {!taskDismissed && <section className="rounded-[24px] border border-violet-300/15 bg-violet-300/[0.06] p-5">
       <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-sm font-bold"><Sparkles size={17} className="text-violet-200"/> Homework from NEX Coach</div><span className="rounded-full bg-violet-300/10 px-2.5 py-1 text-[10px] font-bold text-violet-200">TODAY</span></div>
       <p className="mt-3 text-sm leading-relaxed text-white/70">{task}</p>
@@ -244,7 +245,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   return <div onTouchStart={onStartTouch} onTouchEnd={onEndTouch} className="fixed inset-0 z-[100] flex flex-col overflow-hidden bg-[#080914] text-white">
     <div className="pointer-events-none fixed inset-0 overflow-hidden"><div className="absolute -left-32 -top-24 h-80 w-80 rounded-full bg-violet-600/15 blur-[100px]"/><div className="absolute -bottom-32 right-[-10%] h-96 w-96 rounded-full bg-cyan-500/10 blur-[110px]"/></div>
     <header className="relative z-10 flex shrink-0 items-center justify-between border-b border-white/[0.06] px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]"><button onClick={()=>setShowExit(true)} className="rounded-xl border border-white/10 bg-white/5 p-2 text-white/60"><ArrowLeft size={18}/></button><div className="flex items-center gap-2 text-xs font-black tracking-[.25em] text-white/75"><span className="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet-500 to-cyan-400"><Zap size={15}/></span>NEX QUIZ</div><div className="flex items-center gap-1 rounded-full bg-orange-300/10 px-3 py-2 text-xs font-bold text-orange-200"><Flame size={14}/>{data.streak}</div></header>
-    <main className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7"><div className="mx-auto max-w-3xl">{tab==='home'&&renderHome()}{tab==='levels'&&renderLevels()}{tab==='leaderboard'&&renderLeaderboard()}{tab==='profile'&&renderProfile()}{tab==='words'&&renderWords()}{tab==='assistant'&&renderAssistant()}{tab==='lesson'&&renderLesson()}}</div></main>
+    <main className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-7"><div className="mx-auto max-w-3xl">{tab==='home'&&renderHome()}{tab==='levels'&&renderLevels()}{tab==='leaderboard'&&renderLeaderboard()}{tab==='profile'&&renderProfile()}{tab==='words'&&renderWords()}{tab==='assistant'&&renderAssistant()}{tab==='lesson'&&renderLesson()}</div></main>
     {tab!=='lesson'&&tab!=='assistant'&&tab!=='words'&&<nav className="relative z-10 grid shrink-0 grid-cols-4 border-t border-white/[0.08] bg-[#0b0c19]/95 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl">{nav.map(n=>{const Icon=n.icon;const active=tab===n.id;return <button key={n.id} onClick={()=>setTab(n.id)} className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[10px] font-semibold transition ${active?'text-violet-200':'text-white/35 hover:text-white/65'}`}><span className={`grid h-8 w-12 place-items-center rounded-xl ${active?'bg-violet-400/15':''}`}><Icon size={19}/></span>{n.label}{n.id==='leaderboard'&&<span className="sr-only">Middle tab</span>}</button>;})}</nav>}
     {showTeacherInbox&&<div className="fixed inset-0 z-[125] grid place-items-center bg-black/75 p-4 backdrop-blur-sm"><div className="w-full max-w-md max-h-[78vh] overflow-y-auto rounded-[26px] border border-white/10 bg-[#17182a] p-5 shadow-2xl"><div className="flex items-center justify-between"><div><div className="text-[10px] font-bold uppercase tracking-[.2em] text-amber-200">Teacher inbox</div><h3 className="mt-1 text-xl font-black">Messages</h3></div><button onClick={()=>setShowTeacherInbox(false)} className="rounded-xl bg-white/10 p-2"><X size={17}/></button></div><div className="mt-4 space-y-3">{teacherMessages.length===0?<p className="text-sm text-white/45">Пока сообщений нет.</p>:teacherMessages.map((m:any)=><button key={m.id} onClick={()=>markTeacherMessageRead(m.id)} className="w-full rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-left"><div className="flex items-center justify-between gap-2"><strong className="text-sm">{m.title}</strong>{!m.is_read&&<span className="rounded-full bg-cyan-300/15 px-2 py-1 text-[9px] font-bold text-cyan-100">NEW</span>}</div><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-white/70">{m.body}</p><p className="mt-2 text-[10px] text-white/35">{new Date(m.created_at+'Z').toLocaleString()}</p></button>)}</div></div></div>}
     {showExit&&<div className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-5"><div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#17182a] p-5"><h3 className="text-lg font-black">Leave NEX Quiz?</h3><p className="mt-2 text-sm text-white/50">Your progress is synchronized with your NEX account when the server is available.</p><div className="mt-5 flex gap-2"><button onClick={()=>setShowExit(false)} className="flex-1 rounded-xl bg-white/10 py-3 text-sm font-bold">Stay</button><button onClick={onExit} className="flex-1 rounded-xl bg-violet-500 py-3 text-sm font-bold">Exit</button></div></div></div>}
