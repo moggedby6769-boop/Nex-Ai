@@ -105,20 +105,44 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
   res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
 });
 
+const QUIZ_GEMINI_MODEL = 'gemini-4-hydrogen';
+
+function getGeminiApiKey(): string | undefined {
+  return (
+    process.env.GEMINI_API_KEY ||
+    process.env.API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.GOOGLE_GENAI_API_KEY ||
+    process.env.DEFAULT_GEMINI_API_KEY ||
+    process.env['Default Gemini API Key']
+  );
+}
+
+function createGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+}
+
 quizRouter.get('/vocabulary/status', (_req, res) => {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
-  res.json({ route: 'nex-vocabulary-v3-20261203', geminiKeyConfigured: Boolean(apiKey), model: 'gemini-2.5-flash' });
+  const apiKey = getGeminiApiKey();
+  res.json({ route: 'nex-vocabulary-v3-20261203', geminiKeyConfigured: Boolean(apiKey), model: QUIZ_GEMINI_MODEL });
 });
 
 quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-900).map((w: any) => String(w).toLowerCase()).join(', ') : '';
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
+  const apiKey = getGeminiApiKey();
   if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = createGeminiClient(apiKey);
     const result = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: QUIZ_GEMINI_MODEL,
       config: { responseMimeType: 'application/json' },
       contents: 'Generate 100 English vocabulary entries for level ' + level + '. Return a JSON object with a "words" array. Every item must have string fields "word", "translation" (Russian), and "example" (short English sentence). No markdown or commentary. Use natural Russian translations, avoid duplicates, names, offensive or obscure technical terms. Beginner means everyday A0-A1 words; increase difficulty for higher levels. Do not repeat these saved words: ' + existingWords,
     });
@@ -150,12 +174,13 @@ quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey = getGeminiApiKey();
   if (!apiKey) return res.json({ questions: [], live: false });
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = createGeminiClient(apiKey);
     const result = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: QUIZ_GEMINI_MODEL,
+      config: { responseMimeType: 'application/json' },
       contents: [
         'Create exactly 10 original English-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"...","promptRu":"Russian translation of the task","options":["...","...","...","..."],"answer":0,"note":"Russian explanation","word":"English word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Avoid duplicate questions. Level: ' + level + '. Topic: ' + category + '. For Beginner and Elementary, every question MUST include promptRu in natural Russian, use very simple English, Russian answer choices where useful, and Russian explanations. Include at least 5 vocabulary questions with a word and translation field. For higher levels, increase complexity gradually. For Grammar topics, make at least 8 of 10 questions test the grammar point at the requested level, with varied sentence contexts and concise Russian explanations. For Vocabulary topics, include meanings, collocations and usage. For Reading, provide a short self-contained passage inside prompt and comprehension questions. Keep all questions factually and grammatically correct, with exactly one defensible answer. Include a mix of vocabulary, grammar, short reading comprehension and practical situations when the category is general. Do not include offensive or adult content.',
       ].join('\n'),
@@ -169,7 +194,8 @@ quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
       Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3 && typeof q.note === 'string'
     ).slice(0, 10) : [];
     res.json({ questions, live: true });
-  } catch {
+  } catch (error: any) {
+    console.error('[quiz/practice] Gemini request failed:', error?.status || '', error?.message || error);
     res.json({ questions: [], live: false });
   }
 });
@@ -179,14 +205,14 @@ quizRouter.post('/coach', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const context = String(req.body?.context || '').slice(0, 500);
   if (!question) return res.status(400).json({ error: 'Write a question first.' });
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
+  const apiKey = getGeminiApiKey();
   if (!apiKey) {
     return res.json({ reply: 'Сейчас AI-подключение не настроено на сервере. Но я могу помочь по встроенным подсказкам: напиши слово, перевод или название темы грамматики.' , live: false });
   }
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = createGeminiClient(apiKey);
     const result = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: QUIZ_GEMINI_MODEL,
       contents: [
         'You are NEX English Coach, a patient English tutor. Explain in Russian for A0/A1 beginners unless the learner level says otherwise. Use very simple language, short steps, one clear example, and translations. Never shame the learner. If they ask about a quiz question, explain the method without merely giving unexplained answers. Keep answers under 180 words. Learner level: ' + level + '. Current lesson context: ' + context,
         'Student question: ' + question,
@@ -195,6 +221,7 @@ quizRouter.post('/coach', async (req: AuthenticatedRequest, res) => {
     const reply = String(result.text || '').trim();
     res.json({ reply: reply || 'Попробуй задать вопрос немного по-другому.', live: true });
   } catch (error: any) {
+    console.error('[quiz/coach] Gemini request failed:', error?.status || '', error?.message || error);
     res.status(503).json({ error: 'AI is temporarily unavailable. Please try again.' });
   }
 });
