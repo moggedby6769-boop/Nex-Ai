@@ -16,6 +16,44 @@ export const socialRouter = Router();
 
 socialRouter.use(requireAuth);
 
+socialRouter.get('/friends/locations', (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const own = db.prepare(`SELECT sharing_enabled FROM friend_locations WHERE user_id = ?`).get(userId) as { sharing_enabled: number } | undefined;
+  const friends = db.prepare(`
+    SELECT u.id, u.full_name, u.username, u.avatar_url, fl.latitude, fl.longitude, fl.accuracy, fl.updated_at
+    FROM contacts mine
+    JOIN contacts mutual ON mutual.user_id = mine.contact_id AND mutual.contact_id = mine.user_id
+    JOIN users u ON u.id = mine.contact_id AND u.status = 'approved'
+    JOIN friend_locations fl ON fl.user_id = u.id AND fl.sharing_enabled = 1
+    WHERE mine.user_id = ?
+    ORDER BY fl.updated_at DESC
+  `).all(userId);
+  res.json({ sharingEnabled: Boolean(own?.sharing_enabled), friends });
+});
+
+socialRouter.post('/friends/location', (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const enabled = req.body?.enabled === true;
+  if (!enabled) {
+    db.prepare(`UPDATE friend_locations SET sharing_enabled = 0, updated_at = datetime('now') WHERE user_id = ?`).run(userId);
+    return res.json({ ok: true, sharingEnabled: false });
+  }
+  const latitude = Number(req.body?.latitude);
+  const longitude = Number(req.body?.longitude);
+  const accuracy = Number(req.body?.accuracy || 0);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180 || !Number.isFinite(accuracy) || accuracy < 0 || accuracy > 100000) {
+    return res.status(400).json({ error: 'Valid device coordinates are required.' });
+  }
+  db.prepare(`
+    INSERT INTO friend_locations (user_id, latitude, longitude, accuracy, sharing_enabled, updated_at)
+    VALUES (?, ?, ?, ?, 1, datetime('now'))
+    ON CONFLICT(user_id) DO UPDATE SET latitude = excluded.latitude, longitude = excluded.longitude,
+      accuracy = excluded.accuracy, sharing_enabled = 1, updated_at = datetime('now')
+  `).run(userId, latitude, longitude, accuracy);
+  res.json({ ok: true, sharingEnabled: true });
+});
+
+
 function getMutualContactsCount(viewerId: number, targetId: number): number {
   if (viewerId === targetId) return 0;
   const row = db
