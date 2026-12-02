@@ -138,6 +138,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [emailAddress, setEmailAddress] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [emailStatus, setEmailStatus] = useState<'none' | 'pending' | 'code_sent' | 'verified'>('none');
+  const [emailBusy, setEmailBusy] = useState(false);
+
+  useEffect(() => {
+    apiFetch('/api/auth/email-verification/status').then((data) => {
+      setEmailAddress(data.email || '');
+      setEmailStatus(data.status || 'none');
+    }).catch(() => {});
+  }, [currentUser.id]);
 
   useEffect(() => {
     setFullName(currentUser.full_name);
@@ -168,6 +179,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       clearTimeout(timer);
     };
   }, [subModal, musicSearchQ]);
+
+  const requestEmailVerification = async () => {
+    setEmailBusy(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const data = await apiFetch('/api/auth/email-verification/request', { method: 'POST', body: JSON.stringify({ email: emailAddress }) });
+      setEmailStatus(data.status || 'pending');
+      setStatusMsg('Запрос отправлен администратору.');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Не удалось отправить запрос.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const confirmEmailVerification = async () => {
+    setEmailBusy(true);
+    setErrorMsg('');
+    try {
+      await apiFetch('/api/auth/email-verification/confirm', { method: 'POST', body: JSON.stringify({ code: emailCode }) });
+      setEmailStatus('verified');
+      setEmailCode('');
+      setStatusMsg('Почта подтверждена.');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Неверный код.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
 
   const patchSettings = async (patch: Record<string, any>) => {
     setErrorMsg('');
@@ -372,6 +413,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Email verification */}
+      <div className="max-w-2xl mx-auto px-4 pt-4">
+        <section className="rounded-[24px] border border-violet-400/15 bg-white dark:bg-[#15151b] p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div><h2 className="text-sm font-bold">Email</h2><p className="text-[11px] text-slate-500 dark:text-zinc-400">Подтверждение почты через администратора</p></div>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${emailStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>{emailStatus === 'verified' ? 'Подтверждена' : emailStatus === 'code_sent' ? 'Код отправлен' : emailStatus === 'pending' ? 'Ожидает' : 'Не добавлена'}</span>
+          </div>
+          <input type="email" value={emailAddress} onChange={(e) => setEmailAddress(e.target.value)} placeholder="name@example.com" disabled={emailStatus === 'verified'} className="h-11 w-full rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 text-sm outline-none focus:ring-2 focus:ring-violet-500/40" />
+          {emailStatus === 'none' || emailStatus === 'pending' ? (
+            <button type="button" disabled={emailBusy || !emailAddress.trim()} onClick={requestEmailVerification} className="h-11 w-full rounded-xl bg-violet-600 text-white text-sm font-semibold transition hover:bg-violet-500 active:scale-[.99] disabled:opacity-50">{emailBusy ? 'Отправка…' : emailStatus === 'pending' ? 'Обновить запрос' : 'Запросить подтверждение'}</button>
+          ) : emailStatus === 'code_sent' ? (
+            <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
+          ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
+        </section>
       </div>
 
       {/* Grouped iOS Settings Lists */}
