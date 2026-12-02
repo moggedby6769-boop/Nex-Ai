@@ -631,6 +631,23 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_gift_market_status ON gift_marketplace_listings(status, price_stars);
   `);
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS telegram_purchase_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      item_type TEXT NOT NULL CHECK (item_type IN ('stars_package', 'premium_plan')),
+      item_id INTEGER NOT NULL,
+      item_name TEXT NOT NULL,
+      amount_uzs INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'cancelled')),
+      idempotency_key TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, idempotency_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_telegram_orders_status ON telegram_purchase_orders(status, created_at);
+  `);
+
   seedPlatformDefaults();
 }
 
