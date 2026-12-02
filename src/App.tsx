@@ -22,7 +22,6 @@ import {
   SquarePen,
   Shapes,
   Gamepad2,
-  Star,
   UserCircle2,
 } from 'lucide-react';
 import { apiFetch, getInMemoryToken, setInMemoryToken } from './lib/api';
@@ -59,7 +58,6 @@ export default function App() {
   const isOnline = useOnlineStatus();
   const [bootLoading, setBootLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<SelfUser | null>(null);
-  const [displayCurrency, setDisplayCurrency] = useState<'UZS' | 'USD' | 'RUB'>('UZS');
   const [accounts, setAccounts] = useState<VaultAccount[]>([]);
   const [addAccountMode, setAddAccountMode] = useState(false);
 
@@ -675,28 +673,6 @@ export default function App() {
           {callErrorToast}
         </div>
       )}
-
-      {/* Compact Telegram-style account and balance bar */}
-      <header className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#090b16]/90 px-4 py-2.5 text-white backdrop-blur-2xl">
-        <button type="button" onClick={() => setActiveTab('profile')} className="flex min-w-0 items-center gap-2 rounded-full transition active:scale-95">
-          <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="sm" />
-          <span className="max-w-[112px] truncate text-xs font-semibold">{currentUser.full_name}</span>
-        </button>
-        <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-full border border-white/10 bg-white/[.06] p-0.5">
-            {(['UZS', 'USD', 'RUB'] as const).map((currency) => (
-              <button key={currency} type="button" onClick={() => setDisplayCurrency(currency)} className={`rounded-full px-2 py-1 text-[10px] font-bold transition ${displayCurrency === currency ? 'bg-white/15 text-white' : 'text-slate-400 hover:text-white'}`}>{currency}</button>
-            ))}
-          </div>
-          <div className="flex flex-col items-end leading-tight">
-            <span className="text-[9px] text-slate-500">{displayCurrency} · баланс не подключён</span>
-            <button type="button" onClick={() => setActiveTab('dep')} className="flex items-center gap-1 rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1.5 text-xs font-bold text-violet-100 transition active:scale-95">
-              <Star className="h-3.5 w-3.5 fill-violet-300 text-violet-200" />
-              {Number(currentUser.stars_balance || 0).toLocaleString()}
-            </button>
-          </div>
-        </div>
-      </header>
 
       {/* Main Workspace */}
       <div className="relative z-10 flex-1 flex min-h-0 overflow-hidden">
