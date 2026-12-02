@@ -5,7 +5,7 @@ import {
   Star,
   Sparkles,
   Palette,
-  CreditCard,
+  MessageCircle,
   AlertCircle,
   Check,
   Send,
