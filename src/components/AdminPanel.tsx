@@ -1641,6 +1641,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
             </div>
 
             <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 space-y-3">
+              <h3 className="font-semibold text-sm">Заявки через Telegram ({economy.telegramOrders?.length || 0})</h3>
+              {!economy.telegramOrders?.length ? (
+                <p className="text-xs text-slate-500">Пока заявок нет.</p>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {economy.telegramOrders.map((order: any) => (
+                    <div key={order.id} className="p-3 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E]">
+                      <div className="font-semibold">#{order.id} · @{order.username} · {order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
+                      <div className="text-slate-400 mt-1">{order.status} · {order.created_at}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 space-y-3">
               <h3 className="font-semibold text-sm">Payment Transactions ({economy.payments.length})</h3>
               {economy.payments.length === 0 ? (
                 <p className="text-xs text-slate-500">No payment records yet.</p>
