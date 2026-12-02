@@ -198,6 +198,15 @@ export function initDatabase() {
       PRIMARY KEY (user_id, contact_id)
     );
 
+    CREATE TABLE IF NOT EXISTS friend_locations (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      latitude REAL NOT NULL,
+      longitude REAL NOT NULL,
+      accuracy REAL NOT NULL DEFAULT 0,
+      sharing_enabled INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS contact_requests (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       from_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
