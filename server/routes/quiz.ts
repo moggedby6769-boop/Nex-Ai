@@ -129,6 +129,10 @@ function createGeminiClient(apiKey: string): GoogleGenAI {
   });
 }
 
+quizRouter.post('/vocabulary/probe', (_req, res) => {
+  res.json({ ok: true, route: 'nex-vocabulary-post-probe-v1' });
+});
+
 quizRouter.get('/vocabulary/status', (_req, res) => {
   const apiKey = getGeminiApiKey();
   res.json({ route: 'nex-vocabulary-v3-20261203', geminiKeyConfigured: Boolean(apiKey), model: QUIZ_GEMINI_MODEL });
