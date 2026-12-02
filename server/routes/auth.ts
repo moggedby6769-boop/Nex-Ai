@@ -733,7 +733,7 @@ authRouter.post('/request-password-reset', rateLimit('pw_reset', 5, 60_000), (re
 
 authRouter.post('/email-verification/request', requireAuth, rateLimit('email_verify_request', 5, 60_000), (req: AuthenticatedRequest, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length > 254) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
     return res.status(400).json({ error: 'Enter a valid email address.' });
   }
   db.prepare(`INSERT INTO email_verifications (user_id, email, status, code_hash, code_expires_at, attempts, updated_at)
