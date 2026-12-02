@@ -1656,38 +1656,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               )}
             </div>
 
-            <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 space-y-3">
-              <h3 className="font-semibold text-sm">Payment Transactions ({economy.payments.length})</h3>
-              {economy.payments.length === 0 ? (
-                <p className="text-xs text-slate-500">No payment records yet.</p>
-              ) : (
-                <div className="space-y-2 text-xs">
-                  {economy.payments.map((pt: any) => (
-                    <div key={pt.id} className="p-3 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-2">
-                      <div>
-                        <div className="font-semibold">
-                          #{pt.id} · @{pt.username} · {pt.provider.toUpperCase()} · {pt.amount_uzs.toLocaleString()} UZS
-                        </div>
-                        <div className="text-slate-400">
-                          {pt.status} {pt.error_message ? `· ${pt.error_message}` : ''}
-                        </div>
-                      </div>
-                      {pt.status === 'verified' && isSenior && (
-                        <button
-                          onClick={async () => {
-                            await apiFetch(`/api/admin/economy/payments/${pt.id}/refund`, { method: 'POST' });
-                            notifyAction('Refund recorded');
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-[#FF3B30]"
-                        >
-                          Refund
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+
           </div>
         )}
 
