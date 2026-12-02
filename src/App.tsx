@@ -1128,7 +1128,7 @@ export default function App() {
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
           ) : activeTab === 'dep' ? (
-            <DEPView currentUser={currentUser} onOpenStore={(section) => setStoreModalConfig({ open: true, section, recipientId: null })} />
+            <DEPView currentUser={currentUser} onOpenStore={(section) => setStoreModalConfig({ open: true, section, recipientId: null })} onOpenProfile={() => setProfileModalUserId(currentUser.id)} />
           ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
