@@ -73,13 +73,14 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
 
 quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
+  const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(0, 500).map((w: any) => String(w).toLowerCase()).join(', ') : '';
   const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
   try {
     const ai = new GoogleGenAI({ apiKey });
     const result = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
-      contents: 'Create exactly 100 useful, unique English vocabulary words suitable for level ' + level + '. Return ONLY valid JSON: {"words":[{"word":"...","translation":"Russian translation","example":"A short simple English example."}]}. Use natural Russian translations. Avoid duplicates, proper names, offensive words and obscure technical terms. For Beginner use everyday A0-A1 vocabulary; for higher levels gradually use more advanced words. Keep examples short.',
+      contents: 'Create exactly 100 useful, unique English vocabulary words suitable for level ' + level + '. Return ONLY valid JSON: {"words":[{"word":"...","translation":"Russian translation","example":"A short simple English example."}]}. Use natural Russian translations. Avoid duplicates, proper names, offensive words and obscure technical terms. For Beginner use everyday A0-A1 vocabulary; for higher levels gradually use more advanced words. Keep examples short. Do not repeat any of these already saved words: ' + existingWords,
     });
     const raw = String(result.text || '');
     const match = raw.match(/\{[\s\S]*\}/);
