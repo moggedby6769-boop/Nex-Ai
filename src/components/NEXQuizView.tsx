@@ -143,6 +143,12 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : tab === 'assistant' ? 'Using English Coach' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0 } }),
     }).catch(() => {});
   }, [data, syncReady, tab, levelIndex, category]);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      apiFetch('/api/quiz/progress').then((result) => setTeacherMessages(result.messages || [])).catch(() => {});
+    }, 12000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => { const old = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = old; }; }, []);
   const beginLesson = (cat: string, idx = levelIndex) => { setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setRoundScore(0); setLessonDone(false); setLessonAnswers([]); setQuestionHelp(''); setTab('lesson'); };
   const finishRound = (answers: boolean[], total: number, label: string) => {
