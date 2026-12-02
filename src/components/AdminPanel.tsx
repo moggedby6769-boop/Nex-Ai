@@ -216,6 +216,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [emailRequests, setEmailRequests] = useState<any[]>([]);
   const [quizStudents, setQuizStudents] = useState<any[]>([]);
   const [quizSelectedStudent, setQuizSelectedStudent] = useState<any>(null);
+  const [quizActivity, setQuizActivity] = useState<any>(null);
+  const [quizActivityLoading, setQuizActivityLoading] = useState(false);
   const [quizMessageTitle, setQuizMessageTitle] = useState('Message from your teacher');
   const [quizMessageBody, setQuizMessageBody] = useState('');
   const [quizSending, setQuizSending] = useState(false);
@@ -551,7 +553,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               <div className="space-y-2">
                 <h3 className="text-sm font-bold">Students</h3>
                 {quizStudents.length === 0 ? <div className="rounded-2xl bg-white p-6 text-center text-xs text-slate-500 dark:bg-[#1C1C1E]">No approved student accounts yet.</div> : quizStudents.map((u) => (
-                  <button key={u.id} onClick={() => setQuizSelectedStudent(u)} className={`w-full rounded-2xl border p-3 text-left transition ${quizSelectedStudent?.id === u.id ? 'border-[#007AFF] bg-[#007AFF]/10' : 'border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]'}`}>
+                  <button key={u.id} onClick={async () => { setQuizSelectedStudent(u); setQuizActivityLoading(true); try { const d = await apiFetch('/api/admin/quiz/students/' + u.id + '/activity'); setQuizActivity(d); } catch { setQuizActivity(null); } finally { setQuizActivityLoading(false); } }} className={`w-full rounded-2xl border p-3 text-left transition ${quizSelectedStudent?.id === u.id ? 'border-[#007AFF] bg-[#007AFF]/10' : 'border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]'}`}>
                     <div className="flex items-center gap-3">
                       <Avatar name={u.full_name} src={u.avatar_url} size="md" />
                       <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><strong className="truncate text-sm">{u.full_name}</strong><span className={`h-2 w-2 rounded-full ${u.online ? 'bg-[#34C759]' : 'bg-slate-400'}`}/><span className="text-[10px] text-slate-500">{u.online ? 'Online in NEX' : 'Offline'}</span></div><div className="text-[10px] text-slate-500">@{u.username} · {u.xp || 0} XP · {u.completed || 0} lessons</div><div className="mt-1 text-[10px] text-slate-400">{u.quiz_active ? (u.activity?.status || 'Active in Quiz') : 'Not currently in Quiz'}{u.activity?.topic ? ' · ' + u.activity.topic : ''}{u.activity?.question ? ' · ' + u.activity.question : ''}</div></div>
@@ -563,6 +565,29 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                 ))}
               </div>
               <div className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-[#1C1C1E]">
+                {quizSelectedStudent && <section className="mb-4 space-y-3">
+                  <div className="flex items-center justify-between"><h3 className="font-bold">История занятий</h3><span className="text-[10px] text-slate-400">Подробно · по времени</span></div>
+                  {quizActivityLoading ? <div className="rounded-xl bg-slate-100 p-4 text-xs dark:bg-white/5">Загружаем историю…</div> : quizActivity ? <>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-xl bg-slate-100 p-3 dark:bg-white/5"><div className="text-lg font-black">{quizActivity.totals?.minutes || 0}</div><div className="text-[9px] text-slate-500">минут</div></div>
+                      <div className="rounded-xl bg-slate-100 p-3 dark:bg-white/5"><div className="text-lg font-black">{quizActivity.totals?.answers || 0}</div><div className="text-[9px] text-slate-500">ответов</div></div>
+                      <div className="rounded-xl bg-slate-100 p-3 dark:bg-white/5"><div className="text-lg font-black">{quizActivity.totals?.wrong || 0}</div><div className="text-[9px] text-slate-500">ошибок</div></div>
+                    </div>
+                    <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/10">
+                      <div className="bg-slate-100 px-3 py-2 text-xs font-bold dark:bg-white/10">Ответы ученика</div>
+                      <div className="max-h-72 overflow-auto">
+                        {(quizActivity.events || []).filter((e:any)=>e.event_type==='answer').slice(0,35).map((e:any)=><div key={e.id} className="border-t border-black/5 px-3 py-2 text-xs dark:border-white/10">
+                          <div className="flex items-start justify-between gap-2"><span className="font-semibold">{e.topic || e.level_name || 'Упражнение'}</span><span className={e.is_correct===1?'text-emerald-500':'text-rose-500'}>{e.is_correct===1?'Верно':'Ошибка'}</span></div>
+                          <p className="mt-1 leading-relaxed text-slate-600 dark:text-zinc-300">{e.question}</p>
+                          <div className="mt-1 text-[10px] text-slate-500">Ответ: {e.selected_answer || '—'}{e.is_correct===0?' · Правильно: '+(e.correct_answer||'—'):''}</div>
+                          <div className="mt-1 text-[9px] text-slate-400">{e.level_name} · {e.created_at}</div>
+                        </div>)}
+                        {(quizActivity.events || []).filter((e:any)=>e.event_type==='answer').length===0 && <div className="p-4 text-xs text-slate-500">Ответов пока нет.</div>}
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-black/5 p-3 dark:border-white/10"><div className="mb-2 text-xs font-bold">Сеансы обучения</div>{(quizActivity.sessions||[]).slice(0,8).map((x:any)=><div key={x.id} className="flex items-center justify-between border-t border-black/5 py-2 text-[10px] dark:border-white/10"><span>{x.started_at}{x.active?' · Сейчас онлайн':''}</span><strong>{Math.round((x.seconds_active||0)/60)} мин</strong></div>)}</div>
+                  </> : <div className="rounded-xl bg-slate-100 p-3 text-xs text-slate-500 dark:bg-white/5">История пока не загружена.</div>}
+                </section>}
                 <h3 className="font-bold">Send a message</h3>
                 {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>setQuizMessageBody(e.target.value)} maxLength={1200} rows={5} placeholder="Write a personal message, homework or feedback…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
               </div>
