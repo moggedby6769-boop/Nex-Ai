@@ -948,6 +948,11 @@ adminRouter.get('/economy', (_req, res) => {
        ORDER BY pt.created_at DESC LIMIT 80`
     )
     .all();
+  const telegramOrders = db.prepare(`
+    SELECT o.*, u.username, u.full_name, u.phone
+    FROM telegram_purchase_orders o JOIN users u ON u.id = o.user_id
+    ORDER BY o.created_at DESC LIMIT 100
+  `).all();
   const ledger = db
     .prepare(
       `SELECT sl.*, u.username, a.username as actor_username
@@ -962,6 +967,7 @@ adminRouter.get('/economy', (_req, res) => {
     packages,
     plans: plans.map((p) => ({ ...p, benefits: JSON.parse(p.benefits_json || '[]') })),
     payments,
+    telegramOrders,
     ledger,
   });
 });
