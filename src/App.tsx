@@ -1082,7 +1082,7 @@ export default function App() {
         )}
 
         {/* Right / Main Stage */}
-        <main className={`nex-screen-transition flex-1 flex flex-col min-w-0 min-h-0 ${activeTab === 'chats' && !selectedChat ? 'hidden md:flex' : 'flex'}`}>
+        <main className={`nex-screen-transition flex-1 flex flex-col min-w-0 min-h-0 overflow-x-hidden ${activeTab === 'chats' && !selectedChat ? 'hidden md:flex' : 'flex'}`}>
           {activeTab === 'chats' && selectedChat ? (
             <ChatView
               chat={selectedChat}
