@@ -102,6 +102,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const [loadingLesson, setLoadingLesson] = useState(false);
   const [leaderboardRows, setLeaderboardRows] = useState<any[]>([]);
   const [generatingWords, setGeneratingWords] = useState(false);
+  const [wordProgress, setWordProgress] = useState('');
   const [wordLevelIndex, setWordLevelIndex] = useState(0);
   const [wordError, setWordError] = useState('');
   const [myRank, setMyRank] = useState<number | null>(null);
@@ -301,7 +302,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/20"><div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-cyan-300" style={{width:Math.min(100,levelWords.length/10)+'%'}}/></div>
         <div className="mt-1 flex justify-between text-[10px] text-white/40"><span>{Math.min(100,Math.round(levelWords.length/10))}% заполнено</span><span>{levelWords.length} / 1 000</span></div>
         <button disabled={generatingWords || levelWords.length >= 1000} onClick={async()=>{
-          setGeneratingWords(true);setWordError('');
+          setGeneratingWords(true);setWordError('');setWordProgress('Проверяем подключение к серверу…');
           try {
             const status = await apiFetch('/api/quiz/vocabulary/status');
             if (status?.route !== 'nex-vocabulary-v3-20261203') {
@@ -310,17 +311,25 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
             if (!status?.geminiKeyConfigured) {
               throw new Error('Сервер NEX запущен, но Gemini API-ключ не подключён к серверу. Нужен Secret с именем GEMINI_API_KEY в настройках проекта.');
             }
+            setWordProgress('Сервер подключён. Готовим первый пакет слов…');
             const collected: Word[] = [];
             let generationDiagnostic = '';
             let attempts = 0;
             while (levelWords.length + collected.length < 1000 && attempts < 14) {
               attempts += 1;
               const existing = [...levelWords, ...collected].map(w=>w.word);
-              const result = await apiFetch('/api/quiz/vocabulary',{method:'POST',body:JSON.stringify({level:selectedWordLevel,existingWords:existing})});
+              setWordProgress('Генерируем пакет ' + attempts + ' из 14… Обычно это занимает до минуты.');
+              const controller = new AbortController();
+              const timeoutId = window.setTimeout(() => controller.abort(), 90000);
+              let result: any;
+              try {
+                result = await apiFetch('/api/quiz/vocabulary',{method:'POST',body:JSON.stringify({level:selectedWordLevel,existingWords:existing}),signal:controller.signal});
+              } finally { window.clearTimeout(timeoutId); }
               const seen = new Set([...levelWords,...collected].map(w=>w.word.toLowerCase()));
               const returnedWords = Array.isArray(result.words) ? result.words : [];
               const fresh = returnedWords.filter((w:any)=>w.word && w.translation && !seen.has(String(w.word).toLowerCase())).map((w:any)=>({...w,date:new Date().toISOString(),level:selectedWordLevel}));
               collected.push(...fresh);
+              setWordProgress('Пакет ' + attempts + ': добавлено ' + fresh.length + ' новых слов. Всего в этой загрузке: ' + collected.length + '.');
               trackEvent('word_pack',{level:selectedWordLevel,detail:fresh.length+' новых слов'});
               if (!fresh.length) {
                 const duplicateCount = returnedWords.length;
@@ -334,10 +343,10 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
             if (collected.length) setData(p=>({...p,words:[...p.words,...collected]}));
             if (generationDiagnostic) setWordError(generationDiagnostic);
             else if (levelWords.length + collected.length < 1000) setWordError('Добавлено '+collected.length+' слов. Для продолжения нажми кнопку ещё раз.');
-          } catch(err:any) { setWordError(err.message || 'Не удалось загрузить слова. Проверь подключение ИИ на сервере.'); }
-          finally { setGeneratingWords(false); }
+          } catch(err:any) { setWordError(err?.name === 'AbortError' ? 'Сервер не ответил за 90 секунд. Попробуй ещё раз — уже добавленные ранее слова сохраняются.' : (err.message || 'Не удалось загрузить слова. Проверь подключение ИИ на сервере.')); }
+          finally { setGeneratingWords(false); setWordProgress(''); }
         }} className="mt-3 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 py-3 text-xs font-bold disabled:opacity-50">{generatingWords?'Загружаем словарь… это может занять несколько минут':levelWords.length>=1000?'Цель достигнута · 1 000 слов':'Заполнить словарь до 1 000 слов'}</button>
-        {wordError&&<p className="mt-2 text-xs text-amber-200">{wordError}</p>}
+        {generatingWords&&<p className="mt-2 text-xs text-cyan-100/80">{wordProgress}</p>}{wordError&&<p className="mt-2 text-xs text-amber-200">{wordError}</p>}
         <p className="mt-2 text-[10px] text-white/35">Слова создаются наборами, проверяются на повторы и сохраняются в аккаунте. Для генерации нужен настроенный AI-ключ сервера.</p>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">{LEVELS.map((level,i)=><button key={level.name} onClick={()=>setWordLevelIndex(i)} className={`shrink-0 rounded-xl px-3 py-2 text-[11px] font-bold ${selectedWordLevel===level.name?'bg-violet-500 text-white':'bg-white/5 text-white/50'}`}>{level.short}</button>)}</div>
