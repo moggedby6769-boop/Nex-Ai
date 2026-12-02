@@ -30,6 +30,26 @@ adminRouter.get('/quiz/students', (_req: AuthenticatedRequest, res) => {
   }) });
 });
 
+adminRouter.get('/quiz/students/:id/activity', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  if (!Number.isInteger(studentId) || studentId <= 0) return res.status(400).json({ error: 'Invalid student.' });
+  const student = db.prepare("SELECT id, full_name, username FROM users WHERE id = ? AND role = 'user'").get(studentId);
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const sessions = db.prepare(`SELECT id, started_at, last_seen_at, ended_at, seconds_active,
+    CASE WHEN ended_at IS NULL AND datetime(last_seen_at) > datetime('now', '-45 seconds') THEN 1 ELSE 0 END as active
+    FROM quiz_sessions WHERE user_id = ? ORDER BY started_at DESC LIMIT 30`).all(studentId) as any[];
+  const events = db.prepare(`SELECT id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail, created_at
+    FROM quiz_events WHERE user_id = ? ORDER BY id DESC LIMIT 150`).all(studentId) as any[];
+  const totals = db.prepare(`SELECT COUNT(*) as events,
+    SUM(CASE WHEN event_type = 'answer' THEN 1 ELSE 0 END) as answers,
+    SUM(CASE WHEN event_type = 'answer' AND is_correct = 1 THEN 1 ELSE 0 END) as correct,
+    SUM(CASE WHEN event_type = 'answer' AND is_correct = 0 THEN 1 ELSE 0 END) as wrong,
+    COALESCE(SUM(CASE WHEN event_type = 'lesson_complete' THEN 1 ELSE 0 END),0) as lessons
+    FROM quiz_events WHERE user_id = ?`).get(studentId) as any;
+  const seconds = (db.prepare('SELECT COALESCE(SUM(seconds_active),0) as seconds FROM quiz_sessions WHERE user_id = ?').get(studentId) as any).seconds || 0;
+  res.json({ student, sessions, events, totals: { ...totals, seconds, minutes: Math.round(seconds / 60) } });
+});
+
 adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) => {
   const studentId = Number(req.params.id);
   const title = String(req.body?.title || 'Message from your teacher').trim().slice(0, 90);
