@@ -105,6 +105,11 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
   res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
 });
 
+quizRouter.get('/vocabulary/status', (_req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
+  res.json({ route: 'nex-vocabulary-v2', geminiKeyConfigured: Boolean(apiKey), model: 'gemini-2.5-flash' });
+});
+
 quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-900).map((w: any) => String(w).toLowerCase()).join(', ') : '';
