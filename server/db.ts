@@ -3,12 +3,13 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// Set these to mounted persistent-volume paths in production so account data and uploads survive redeploys.
+const DATA_DIR = path.resolve(process.env.NEX_DATA_DIR || path.resolve(process.cwd(), 'data'));
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+export const UPLOADS_DIR = path.resolve(process.env.NEX_UPLOADS_DIR || path.resolve(process.cwd(), 'uploads'));
 if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
