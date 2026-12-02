@@ -411,6 +411,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const primaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'pending', label: 'Pending', icon: Clock },
+    { id: 'emails', label: '2FA / Email', icon: Mail },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'ban', label: 'Ban / Unban', icon: Ban },
     { id: 'giveaways', label: 'Giveaways', icon: Trophy },
@@ -425,7 +426,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     { id: 'announcements', label: 'Broadcast', icon: Megaphone },
     { id: 'settings', label: 'Platform', icon: Sliders },
     { id: 'audit', label: 'Audit Logs', icon: FileClock },
-    { id: 'emails', label: 'Email Verification', icon: Mail },
   ];
 
   return (
