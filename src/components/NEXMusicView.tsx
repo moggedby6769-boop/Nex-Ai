@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Music2, Search, Heart, Play, Pause, SkipBack, SkipForward, Upload,
-  ListMusic, Palette, X, Volume2, Disc3, Headphones, ChevronDown
+  Music2, Search, Heart, Play, Pause, Upload,
+  ListMusic, Palette, X, Disc3, Headphones, ChevronDown
 } from 'lucide-react';
 
 type Track = {
