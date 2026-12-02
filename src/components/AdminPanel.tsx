@@ -103,7 +103,8 @@ type AdminTab =
   | 'announcements'
   | 'settings'
   | 'audit'
-  | 'emails';
+  | 'emails'
+  | 'quiz';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [tab, setTab] = useState<AdminTab>('analytics');
@@ -213,6 +214,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [emailRequests, setEmailRequests] = useState<any[]>([]);
+  const [quizStudents, setQuizStudents] = useState<any[]>([]);
+  const [quizSelectedStudent, setQuizSelectedStudent] = useState<any>(null);
+  const [quizMessageTitle, setQuizMessageTitle] = useState('Message from your teacher');
+  const [quizMessageBody, setQuizMessageBody] = useState('');
+  const [quizSending, setQuizSending] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
 
@@ -336,6 +342,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     loadTab();
   }, [tab, userSearch, userStatusFilter, giftSearch, giftCollection, giftRarity, giftAdminOnly, giftPage]);
 
+  useEffect(() => {
+    if (tab !== 'quiz') return;
+    const timer = window.setInterval(() => {
+      apiFetch('/api/admin/quiz/students').then((d) => setQuizStudents(d.students || [])).catch(() => {});
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [tab]);
+
   // Keep pending purchase requests fresh while the admin console is open.
   useEffect(() => {
     let active = true;
@@ -424,6 +438,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
   const primaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'quiz', label: 'Quiz Students', icon: Users },
     { id: 'pending', label: 'Pending', icon: Clock },
     { id: 'emails', label: '2FA / Email', icon: Mail },
     { id: 'users', label: 'Users', icon: Users },
@@ -512,6 +527,43 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
             <button onClick={() => setErrorBanner('')}>
               <X className="w-4 h-4" />
             </button>
+          </div>
+        )}
+
+        {/* QUIZ TEACHER DASHBOARD */}
+        {tab === 'quiz' && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Live presence refreshes every 8 seconds. Activity is shown when the learner opens Quiz.</p></div>
+                <div className="rounded-xl bg-[#34C759]/15 px-3 py-2 text-sm font-bold text-[#34C759]">{quizStudents.filter((u) => u.online).length} online</div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.length}</div><div className="text-[10px] text-slate-500">Students</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.reduce((n, u) => n + (u.completed || 0), 0)}</div><div className="text-[10px] text-slate-500">Lessons done</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.reduce((n, u) => n + (u.xp || 0), 0)}</div><div className="text-[10px] text-slate-500">Total XP</div></div>
+              </div>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
+              <div className="space-y-2">
+                <h3 className="text-sm font-bold">Students</h3>
+                {quizStudents.length === 0 ? <div className="rounded-2xl bg-white p-6 text-center text-xs text-slate-500 dark:bg-[#1C1C1E]">No approved student accounts yet.</div> : quizStudents.map((u) => (
+                  <button key={u.id} onClick={() => setQuizSelectedStudent(u)} className={`w-full rounded-2xl border p-3 text-left transition ${quizSelectedStudent?.id === u.id ? 'border-[#007AFF] bg-[#007AFF]/10' : 'border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]'}`}>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={u.full_name} src={u.avatar_url} size="md" />
+                      <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><strong className="truncate text-sm">{u.full_name}</strong><span className={`h-2 w-2 rounded-full ${u.online ? 'bg-[#34C759]' : 'bg-slate-400'}`}/><span className="text-[10px] text-slate-500">{u.online ? 'Online' : 'Offline'}</span></div><div className="text-[10px] text-slate-500">@{u.username} · {u.xp || 0} XP · {u.completed || 0} lessons</div><div className="mt-1 text-[10px] text-slate-400">{u.activity?.status || 'Not currently studying'}{u.activity?.topic ? ' · ' + u.activity.topic : ''}</div></div>
+                      <span className="text-[10px] text-slate-400">{u.unread_messages || 0} unread</span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" style={{width: Math.min(100, Math.round((u.correct || 0) / Math.max(1, u.total || 0) * 100)) + '%'}}/></div>
+                    <div className="mt-1 text-[9px] text-slate-400">Accuracy {Math.round((u.correct || 0) / Math.max(1, u.total || 0) * 100)}% · Level index {(u.unlocked_level || 0) + 1}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-[#1C1C1E]">
+                <h3 className="font-bold">Send a message</h3>
+                {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>setQuizMessageBody(e.target.value)} maxLength={1200} rows={5} placeholder="Write a personal message, homework or feedback…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
+              </div>
+            </div>
           </div>
         )}
 
