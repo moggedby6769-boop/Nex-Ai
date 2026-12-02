@@ -303,6 +303,13 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
         <button disabled={generatingWords || levelWords.length >= 1000} onClick={async()=>{
           setGeneratingWords(true);setWordError('');
           try {
+            const status = await apiFetch('/api/quiz/vocabulary/status');
+            if (status?.route !== 'nex-vocabulary-v2') {
+              throw new Error('Запущена старая версия API NEX. Перезапусти Preview после синхронизации ветки nex-fixes.');
+            }
+            if (!status?.geminiKeyConfigured) {
+              throw new Error('Сервер NEX запущен, но Gemini API-ключ не подключён к серверу. Нужен Secret с именем GEMINI_API_KEY в настройках проекта.');
+            }
             const collected: Word[] = [];
             let generationDiagnostic = '';
             let attempts = 0;
@@ -320,7 +327,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
                 const serverInfo = result.diagnostic ? ' Диагностика: ' + String(result.diagnostic).slice(0,180) : '';
                 generationDiagnostic = duplicateCount
                   ? 'Gemini вернул ' + duplicateCount + ' слов, но все они уже есть в словаре. Попробуй ещё раз.' + serverInfo
-                  : 'Сервер ответил, но не вернул список слов. Возможно, Preview использует старую версию сервера или не передал Gemini API-ключ.' + serverInfo;
+                  : 'API вернул пустой ответ вместо массива words. Получено: ' + JSON.stringify(result).slice(0,220) + serverInfo;
                 break;
               }
             }
