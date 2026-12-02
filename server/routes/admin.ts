@@ -1446,3 +1446,27 @@ adminRouter.post('/giveaways', requireSeniorAdmin, (req: AuthenticatedRequest, r
     return res.status(500).json({ error: 'Failed to execute giveaway.' });
   }
 });
+
+
+adminRouter.get('/email-verifications', (_req: AuthenticatedRequest, res) => {
+  const requests = db.prepare(`SELECT ev.id, ev.user_id, ev.email, ev.status, ev.created_at, ev.updated_at,
+    u.full_name, u.username
+    FROM email_verifications ev JOIN users u ON u.id = ev.user_id
+    ORDER BY CASE ev.status WHEN 'pending' THEN 0 ELSE 1 END, ev.updated_at DESC LIMIT 200`).all();
+  res.json({ requests });
+});
+
+adminRouter.post('/email-verifications/:id/prepare', (req: AuthenticatedRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid request.' });
+  const request = db.prepare(`SELECT ev.*, u.full_name FROM email_verifications ev JOIN users u ON u.id = ev.user_id WHERE ev.id = ?`).get(id) as any;
+  if (!request || request.status === 'verified') return res.status(404).json({ error: 'Pending email request not found.' });
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+  db.prepare(`UPDATE email_verifications SET status = 'code_sent', code_hash = ?, code_expires_at = datetime('now', '+10 minutes'), attempts = 0, updated_at = datetime('now') WHERE id = ?`).run(codeHash, id);
+  const subject = 'Your NEX email verification code';
+  const body = `Hello ${request.full_name},%0D%0A%0D%0AYour NEX verification code is: ${code}%0D%0A%0D%0AThis code expires in 10 minutes and can only be used once.`;
+  const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(request.email) + '&su=' + encodeURIComponent(subject) + '&body=' + body;
+  logAdminAudit(req.authUser!.id, 'email_verification_code_prepared', 'email_verification', id, { userId: request.user_id }, req.ip || '');
+  res.json({ success: true, gmailUrl, expiresInMinutes: 10 });
+});
