@@ -18,6 +18,7 @@ adminRouter.get('/quiz/students', (_req: AuthenticatedRequest, res) => {
   const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at,
     qp.xp, qp.completed, qp.streak, qp.unlocked_level, qp.correct, qp.total, qp.activity_json,
     qp.updated_at as quiz_updated_at, qp.last_activity_at,
+    COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id = u.id), 0) as study_seconds,
     (SELECT COUNT(*) FROM quiz_messages qm WHERE qm.user_id = u.id AND qm.is_read = 0) as unread_messages
     FROM users u LEFT JOIN quiz_progress qp ON qp.user_id = u.id
     WHERE u.status = 'approved' AND u.role = 'user'
