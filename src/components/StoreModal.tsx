@@ -281,6 +281,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   };
 
   const handleInitiateUzsPayment = async (itemType: 'stars_package' | 'premium_plan', itemId: number) => {
+    const telegramWindow = window.open('about:blank', '_blank');
     setBusy(true);
     setFeedback(null);
     try {
@@ -288,7 +289,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         method: 'POST',
         body: JSON.stringify({ itemType, itemId, idempotencyKey: crypto.randomUUID() }),
       });
-      setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Вы остаетесь в NEX — откройте Telegram отдельной вкладкой.', url: res.telegramUrl });
+      if (telegramWindow) telegramWindow.location.href = res.telegramUrl;
+      else setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Откройте Telegram по ссылке.', url: res.telegramUrl });
     } catch (err: any) {
       setFeedback({ type: 'err', text: err.message || 'Не удалось создать заявку.' });
     } finally {
@@ -760,7 +762,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                   <span className="nex-secure-pill"><span className="nex-secure-dot" /> Заявка NEX</span>
                 </div>
                 <div className="nex-payment-notice rounded-2xl px-3.5 py-3 text-[11px] leading-relaxed">
-                  После нажатия «Оформить» появится номер заказа и откроется чат @SkinsPort. Не отправляйте пароли или данные банковской карты.
+                  После нажатия «Оформить» появится номер заказа и откроется чат @SkinPorts. Не отправляйте пароли или данные банковской карты.
                 </div>
               </div>
 
