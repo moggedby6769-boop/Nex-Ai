@@ -5,7 +5,6 @@ import {
   Settings,
   Shield,
   Search,
-  Bell,
   Plus,
   Pin,
   VolumeX,
@@ -23,6 +22,7 @@ import {
   SquarePen,
   Shapes,
   Gamepad2,
+  Star,
   UserCircle2,
 } from 'lucide-react';
 import { apiFetch, getInMemoryToken, setInMemoryToken } from './lib/api';
@@ -676,6 +676,25 @@ export default function App() {
         </div>
       )}
 
+      {/* Compact Telegram-style account and balance bar */}
+      <header className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#090b16]/90 px-4 py-2.5 text-white backdrop-blur-2xl">
+        <button type="button" onClick={() => setActiveTab('profile')} className="flex min-w-0 items-center gap-2 rounded-full transition active:scale-95">
+          <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="sm" />
+          <span className="max-w-[112px] truncate text-xs font-semibold">{currentUser.full_name}</span>
+        </button>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-full border border-white/10 bg-white/[.06] p-0.5">
+            {(['UZS', 'USD', 'RUB'] as const).map((currency) => (
+              <span key={currency} className="rounded-full px-2 py-1 text-[10px] font-bold text-slate-300">{currency}</span>
+            ))}
+          </div>
+          <button type="button" onClick={() => setActiveTab('dep')} className="flex items-center gap-1 rounded-full border border-violet-300/20 bg-violet-400/10 px-2.5 py-1.5 text-xs font-bold text-violet-100 transition active:scale-95">
+            <Star className="h-3.5 w-3.5 fill-violet-300 text-violet-200" />
+            {Number(currentUser.stars_balance || 0).toLocaleString()}
+          </button>
+        </div>
+      </header>
+
       {/* Main Workspace */}
       <div className="relative z-10 flex-1 flex min-h-0 overflow-hidden">
         {/* Desktop Rail + Mobile Main List (Telegram iOS IMG_5919 Style) */}
@@ -749,16 +768,6 @@ export default function App() {
                   title={t(currentUser.language, 'nexStore')}
                 >
                   <Store className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setShowNotifDrawer(true)}
-                  className="relative w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-700 dark:text-zinc-200 hover:opacity-85 transition"
-                  title="Notifications"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadNotifCount > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#FF3B30]" />
-                  )}
                 </button>
                 <button
                   onClick={() => setShowCommunityModal(true)}
