@@ -318,11 +318,11 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl bg-[#0D0F16] border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
+        className="nex-store-shell w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
       >
         {/* Cosmic Starlight Header matching IMG_5916 aesthetic */}
         <header
-          className="px-4 sm:px-6 pt-4 pb-3.5 border-b border-white/10 shrink-0 relative overflow-hidden"
+          className="nex-store-header px-4 sm:px-6 pt-4 pb-3.5 border-b border-white/10 shrink-0 relative overflow-hidden"
           style={{
             background:
               'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.18), rgba(124,58,237,0.12) 45%, rgba(13,15,22,0.98) 85%)',
