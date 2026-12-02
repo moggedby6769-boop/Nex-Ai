@@ -1,10 +1,23 @@
+const TOKEN_STORAGE_KEY = 'nex_session_token';
 let inMemoryBearerToken: string | null = null;
 
 export function setInMemoryToken(token: string | null) {
   inMemoryBearerToken = token;
+  try {
+    if (token) sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
+    else sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // Cookie-based authentication remains available when storage is restricted.
+  }
 }
 
 export function getInMemoryToken(): string | null {
+  if (inMemoryBearerToken) return inMemoryBearerToken;
+  try {
+    inMemoryBearerToken = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  } catch {
+    inMemoryBearerToken = null;
+  }
   return inMemoryBearerToken;
 }
 
