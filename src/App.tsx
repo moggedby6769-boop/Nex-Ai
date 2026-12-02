@@ -22,6 +22,8 @@ import {
   Image as ImageIcon,
   SquarePen,
   Shapes,
+  Gamepad2,
+  UserCircle2,
 } from 'lucide-react';
 import { apiFetch, getInMemoryToken, setInMemoryToken } from './lib/api';
 import { nexAudio } from './lib/audioSynth';
@@ -33,6 +35,7 @@ import { StoriesBar } from './components/StoriesBar';
 import { StoryCreatorModal, StoryViewerModal } from './components/StoryModals';
 import { ChatView } from './components/ChatView';
 import { ContactsView } from './components/ContactsView';
+import { DEPView } from './components/DEPView';
 import { SettingsView } from './components/SettingsView';
 import { AdminPanel } from './components/AdminPanel';
 import { CallOverlay, type ActiveCallSession } from './components/CallOverlay';
@@ -50,7 +53,7 @@ import type {
   VaultAccount,
 } from './types';
 
-type MainTab = 'contacts' | 'chats' | 'settings' | 'admin';
+type MainTab = 'contacts' | 'chats' | 'dep' | 'profile' | 'admin';
 
 export default function App() {
   const isOnline = useOnlineStatus();
@@ -651,7 +654,8 @@ export default function App() {
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
     { id: 'chats', label: t(currentUser.language, 'chats'), icon: MessageSquare, badge: totalUnreadChats },
-    { id: 'settings', label: t(currentUser.language, 'settings'), icon: Settings },
+    { id: 'dep', label: 'DEP', icon: Gamepad2 },
+    { id: 'profile', label: 'Profile', icon: UserCircle2 },
   ];
   if (isAuthorizedAdmin) {
     navItems.push({ id: 'admin', label: t(currentUser.language, 'adminPanel'), icon: Shield });
@@ -1135,7 +1139,9 @@ export default function App() {
               onStartCall={(uid, type) => startCall(uid, type)}
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
-          ) : activeTab === 'settings' ? (
+          ) : activeTab === 'dep' ? (
+            <DEPView currentUser={currentUser} onOpenStore={(section) => setStoreModalConfig({ open: true, section, recipientId: null })} />
+          ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
               accounts={accounts}
@@ -1164,7 +1170,7 @@ export default function App() {
           <nav
             aria-label="Primary Navigation"
             className={`pointer-events-auto mx-auto max-w-[360px] w-full grid ${
-              isAuthorizedAdmin ? 'grid-cols-4 max-w-[420px]' : 'grid-cols-3'
+              isAuthorizedAdmin ? 'grid-cols-5 max-w-[460px]' : 'grid-cols-4'
             } p-1 rounded-full tg-pill-dock`}
           >
             {navItems.map((item) => {
@@ -1184,7 +1190,7 @@ export default function App() {
                   }`}
                 >
                   <div className="relative flex items-center justify-center">
-                    {item.id === 'settings' ? (
+                    {item.id === 'profile' ? (
                       <div className={`rounded-full p-[1.5px] ${active ? 'ring-2 ring-[var(--nex-accent)]' : ''}`}>
                         <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" />
                       </div>
