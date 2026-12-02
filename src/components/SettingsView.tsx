@@ -813,26 +813,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {subModal === 'profileColor' && (
-        <ModalShell title="Profile Header Color" onClose={() => setSubModal(null)}>
-          <div className="grid grid-cols-3 gap-2.5">
-            {PROFILE_COLORS.map((pc) => (
-              <button
-                key={pc.id}
-                type="button"
-                onClick={async () => {
-                  await patchSettings({ profile_color: pc.id });
-                  setSubModal(null);
-                }}
-                className={`p-3 rounded-2xl border flex flex-col items-center gap-2 ${
-                  (currentUser.profile_color || 'bronze') === pc.id
-                    ? 'border-[#007AFF] ring-2 ring-[#007AFF]/30'
-                    : 'border-black/10 dark:border-white/10'
-                }`}
-              >
-                <span className="w-9 h-9 rounded-full shadow" style={{ background: pc.swatch }} />
-                <span className="text-xs font-semibold">{pc.label}</span>
-              </button>
-            ))}
+        <ModalShell title="Choose your profile atmosphere" onClose={() => setSubModal(null)}>
+          <div className="space-y-3">
+            <div className={`h-24 rounded-2xl bg-gradient-to-r ${heroColorObj.gradient} p-4 flex items-end shadow-xl`}>
+              <span className="text-sm font-bold text-white drop-shadow">NEX · {heroColorObj.label}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {PROFILE_COLORS.map((pc) => {
+                const selected = (currentUser.profile_color || 'bronze') === pc.id;
+                return (
+                  <button key={pc.id} type="button" onClick={async () => {
+                    await patchSettings({ profile_color: pc.id });
+                    setSubModal(null);
+                  }} className={`group overflow-hidden rounded-2xl border text-left transition-all duration-300 active:scale-[.97] ${selected ? 'border-violet-400 ring-2 ring-violet-400/35 shadow-lg shadow-violet-500/10' : 'border-black/10 dark:border-white/10 hover:border-violet-300/60'}`}>
+                    <span className={`block h-16 bg-gradient-to-br ${pc.gradient} relative`}>
+                      {selected && <span className="absolute right-2 top-2 rounded-full bg-black/35 px-2 py-1 text-[10px] font-bold text-white">✓ Selected</span>}
+                    </span>
+                    <span className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold">
+                      {pc.label}
+                      <span className="h-3 w-3 rounded-full ring-2 ring-white/30" style={{ background: pc.swatch }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </ModalShell>
       )}
