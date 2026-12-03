@@ -140,7 +140,7 @@ quizRouter.get('/vocabulary/status', (_req, res) => {
 
 async function generateVocabulary(req: AuthenticatedRequest, res: any) {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
-  const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-900).map((w: any) => String(w).toLowerCase()).join(', ') : '';
+  const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-120).map((w: any) => String(w).toLowerCase()).join(', ') : '';
   const apiKey = getGeminiApiKey();
   if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
   try {
@@ -148,7 +148,7 @@ async function generateVocabulary(req: AuthenticatedRequest, res: any) {
     const result = await ai.models.generateContent({
       model: QUIZ_GEMINI_MODEL,
       config: { responseMimeType: 'application/json' },
-      contents: 'Generate 100 English vocabulary entries for level ' + level + '. Return a JSON object with a "words" array. Every item must have string fields "word", "translation" (Russian), and "example" (short English sentence). No markdown or commentary. Use natural Russian translations, avoid duplicates, names, offensive or obscure technical terms. Beginner means everyday A0-A1 words; increase difficulty for higher levels. Do not repeat these saved words: ' + existingWords,
+      contents: 'Generate 25 English vocabulary entries for level ' + level + '. Return a JSON object with a "words" array. Every item must have string fields "word", "translation" (Russian), and "example" (short English sentence). No markdown or commentary. Use natural Russian translations, avoid duplicates, names, offensive or obscure technical terms. Beginner means everyday A0-A1 words; increase difficulty for higher levels. Do not repeat these saved words: ' + existingWords,
     });
     const raw = String(result.text || '').trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/i, '');
     let parsed: any;
