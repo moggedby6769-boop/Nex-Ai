@@ -391,6 +391,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const expiryValue = activeMarketOrder?.payment?.expiresAt || activeMarketOrder?.order?.expiresAt || activeMarketOrder?.order?.expires_at;
   const expiryMs = expiryValue ? Date.parse(String(expiryValue).replace(' ', 'T') + 'Z') : 0;
   const secondsLeft = expiryMs ? Math.max(0, Math.floor((expiryMs - marketNow) / 1000)) : 0;
+  const marketplaceStatusLabel = (status: string) => ({
+    awaiting_payment: 'Ожидает оплаты',
+    awaiting_verification: 'Оплата на проверке',
+    payment_confirmed: 'Оплата подтверждена',
+    completed: 'Выполнен',
+    rejected: 'Отклонён',
+    expired: 'Время оплаты истекло',
+  } as Record<string, string>)[status] || status;
   const collectionsList: { name: string; count: number }[] = store?.collections || [];
   const starsPackages: any[] = [...(store?.starsPackages || [])].sort((a, b) => a.stars_amount - b.stars_amount);
   const bestStarsPackageId = starsPackages.reduce((best, item) => {
@@ -427,7 +435,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3"><span className="text-xs text-slate-400">Итого</span><strong className="text-base tabular-nums">{marketplacePrice > 0 ? marketplacePrice.toLocaleString() + ' UZS' : 'Цена не настроена'}</strong></div>
             {!activeMarketOrder ? <button onClick={createMarketplaceOrder} disabled={busy || marketplacePrice < 1000 || !marketTelegramUsername.trim() || !marketEmail.trim() || (marketService==='steam_topup'&&!marketSteamLogin.trim())} className="mt-3 w-full rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 py-3.5 text-sm font-black disabled:opacity-40">Создать заказ</button> : (
               <div className="mt-4 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-4">
-                <div className="flex items-center justify-between"><strong className="text-sm">Заказ #{activeMarketOrder.order.id}</strong><span className="text-[10px] text-cyan-100">{activeMarketOrder.order.status}</span></div>
+                <div className="flex items-center justify-between"><strong className="text-sm">Заказ #{activeMarketOrder.order.id}</strong><span className="text-[10px] text-cyan-100">{marketplaceStatusLabel(activeMarketOrder.order.status)}</span></div>
                 <div className="mt-2 text-2xl font-black tabular-nums">{Number(activeMarketOrder.order.amountUzs ?? activeMarketOrder.order.amount_uzs).toLocaleString()} UZS</div>
                 <div className="mt-3 rounded-xl bg-black/25 p-3"><div className="text-[10px] text-slate-400">Карта для перевода</div><div className="mt-1 flex items-center justify-between gap-2"><b className="text-sm tracking-wider">{activeMarketOrder.payment?.cardNumber || marketConfig.payment?.cardNumber}</b><button onClick={()=>navigator.clipboard.writeText(activeMarketOrder.payment?.cardNumber || marketConfig.payment?.cardNumber || '')} className="rounded-lg bg-white/10 px-2 py-1 text-[10px]">Копировать</button></div><div className="mt-1 text-[10px] text-slate-400">{activeMarketOrder.payment?.cardHolder || marketConfig.payment?.cardHolder}</div></div>
                 <div className="mt-3 text-xs text-slate-300">Время на оплату: <b>{Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,'0')}</b></div>
@@ -435,7 +443,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
               </div>
             )}
             {marketError && <p className="mt-3 rounded-xl bg-rose-400/10 p-3 text-xs text-rose-200">{marketError}</p>}
-            <div className="mt-4 space-y-2"><h3 className="text-xs font-bold text-slate-300">Мои заказы</h3>{marketOrders.length ? marketOrders.slice(0,8).map((o:any)=><div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-[11px]"><span>#{o.id} · {o.service.replaceAll('_',' ')} · {Number(o.amount_uzs ?? o.amountUzs).toLocaleString()} UZS</span><b className="text-cyan-100">{o.status}</b></div>) : <p className="text-[11px] text-slate-500">Заказов пока нет.</p>}</div>
+            <div className="mt-4 space-y-2"><h3 className="text-xs font-bold text-slate-300">Мои заказы</h3>{marketOrders.length ? marketOrders.slice(0,8).map((o:any)=><div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-[11px]"><span>#{o.id} · {o.service.replaceAll('_',' ')} · {Number(o.amount_uzs ?? o.amountUzs).toLocaleString()} UZS</span><b className="text-cyan-100">{marketplaceStatusLabel(o.status)}</b></div>) : <p className="text-[11px] text-slate-500">Заказов пока нет.</p>}</div>
             <p className="mt-4 text-[10px] leading-relaxed text-slate-500">Переводи только точную сумму по указанным реквизитам. Не отправляй пароль Steam или данные своей банковской карты. После оплаты нажми «Я оплатил» — администратор проверит перевод вручную.</p>
           </>
         )}
