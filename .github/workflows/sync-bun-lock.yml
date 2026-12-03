@@ -1,0 +1,37 @@
+name: Sync Bun lockfile
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - nex-fixes
+    paths:
+      - package.json
+      - bun.lock
+
+permissions:
+  contents: write
+
+jobs:
+  sync-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: nex-fixes
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Refresh lockfile
+        run: bun install
+      - name: Commit updated lockfile
+        run: |
+          if ! git diff --quiet -- bun.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bun.lock
+            git commit -m "fix: sync bun lockfile"
+            git push
+          fi
