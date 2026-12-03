@@ -5,7 +5,7 @@ import { PlacementTest } from './PlacementTest';
 import { NEX_PLACEMENT_TEST_ENABLED } from '../lib/featureFlags';
 import { NEX_BOOST_FLAGS, consumeBoostFreezeIfNeeded, recordBoostAnswer, recordBoostLesson } from '../lib/learningBoost';
 import { nexAudio } from '../lib/audioSynth';
-import { ArrowLeft, BookOpen, BookOpenText, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Headphones, HelpCircle, Home, Languages, Link2, Lock, MessageSquare, PenLine, Sparkles, Star, Trophy, UserRound, X, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, BookOpenText, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Headphones, Home, Languages, Link2, Lock, MessageSquare, PenLine, Sparkles, Star, Trophy, UserRound, X, Zap } from 'lucide-react';
 
 type Level = { name: string; short: string; band: string; description: string; focus: string; categories: string[] };
 type Question = { prompt: string; promptRu?: string; options: string[]; answer: number; note: string; word?: string; translation?: string };
