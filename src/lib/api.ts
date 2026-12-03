@@ -40,13 +40,18 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
 
   const text = await res.text();
   let data: any = {};
+  let invalidJson = false;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    data = { error: text || 'Unexpected server response' };
+    invalidJson = true;
+    const looksLikeHtml = /^\s*<!doctype html|^\s*<html/i.test(text);
+    data = { error: looksLikeHtml
+      ? 'Preview вернул HTML вместо JSON API-ответа. Проверь, что сервер NEX перезапущен и загружена ветка nex-fixes.'
+      : (text || 'Unexpected server response') };
   }
 
-  if (!res.ok) {
+  if (!res.ok || invalidJson) {
     const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
       status?: number;
       data?: any;
