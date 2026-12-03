@@ -724,8 +724,8 @@ export function initDatabase() {
   `);
 
   try { db.exec("ALTER TABLE telegram_purchase_orders ADD COLUMN reason TEXT NOT NULL DEFAULT ''"); } catch {}
-  db.prepare('UPDATE premium_plans SET price_uzs = 29000 WHERE duration_days = 30').run();
-  db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365').run();
+  db.prepare('UPDATE premium_plans SET price_uzs = 29000 WHERE duration_days = 30 AND price_uzs = 45000').run();
+  db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365 AND price_uzs = 420000').run();
   seedPlatformDefaults();
 }
 
