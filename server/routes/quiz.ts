@@ -17,6 +17,14 @@ db.exec(`
     UNIQUE(level, word)
   );
   CREATE INDEX IF NOT EXISTS idx_quiz_vocab_cache_level ON quiz_vocabulary_cache(level, id);
+  CREATE TABLE IF NOT EXISTS quiz_practice_cache (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    level TEXT NOT NULL,
+    category TEXT NOT NULL,
+    questions_json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(level, category)
+  );
 `);
 
 function parseJson(value: string, fallback: any) {
@@ -306,6 +314,11 @@ quizRouter.post('/vocabulary/generate', generateVocabulary);
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
+  const cachedPractice = db.prepare('SELECT questions_json FROM quiz_practice_cache WHERE level = ? AND category = ?').get(level, category) as any;
+  if (cachedPractice) {
+    const questions = parseJson(cachedPractice.questions_json, []);
+    if (Array.isArray(questions) && questions.length) return res.json({ questions, live: true, cached: true });
+  }
   const apiKey = getGeminiApiKey();
   if (!apiKey) return res.json({ questions: [], live: false });
   try {
@@ -324,10 +337,44 @@ quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
       typeof q.prompt === 'string' && Array.isArray(q.options) && q.options.length === 4 &&
       Number.isInteger(q.answer) && q.answer >= 0 && q.answer <= 3 && typeof q.note === 'string'
     ).slice(0, 10) : [];
-    res.json({ questions, live: true });
+    if (questions.length) db.prepare('INSERT OR REPLACE INTO quiz_practice_cache (level, category, questions_json) VALUES (?, ?, ?)').run(level, category, JSON.stringify(questions));
+    res.json({ questions, live: true, cached: false });
   } catch (error: any) {
     console.warn('[quiz/practice] Gemini request failed:', error?.status || '', isQuotaOrRateLimitError(error) ? '429 quota' : '');
     res.json({ questions: [], live: false });
+  }
+});
+
+quizRouter.post('/homework', async (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const submission = String(req.body?.submission || '').trim().slice(0, 4000);
+  const level = String(req.body?.level || 'Beginner').slice(0, 40);
+  const topic = String(req.body?.topic || 'General English').slice(0, 80);
+  if (submission.length < 8) return res.status(400).json({ error: 'Напиши чуть больше, чтобы ИИ мог проверить работу.' });
+  const user = db.prepare('SELECT is_premium FROM users WHERE id = ?').get(userId) as any;
+  const isPremium = Boolean(user?.is_premium);
+  if (!isPremium) {
+    const usedToday = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'homework_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
+    if (usedToday >= 2) return res.status(402).json({ error: 'Бесплатный лимит — 2 проверки домашнего задания в день. NEX Premium открывает больше проверок.' });
+  }
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return res.status(503).json({ error: 'AI-проверка сейчас недоступна: серверный Gemini API key не настроен.' });
+  try {
+    const ai = createGeminiClient(apiKey);
+    const result = await generateWithFallback(ai, {
+      contents: [
+        'You are NEX Homework Coach, an expert but supportive English teacher. Review the learner submission at the stated CEFR level. Reply in Russian for Beginner and Elementary; for higher levels use clear Russian explanations with English examples. Identify actual grammar, vocabulary, spelling, punctuation, word order and task-fulfilment errors. Do not invent errors. Return: 1) short overall assessment, 2) corrected full version, 3) a table-like list of each real error with original, correction and reason, 4) 2-3 focused practice tasks based on the learner\'s mistakes, 5) one encouraging next step. If the text is already correct, say so and suggest a natural improvement. Do not assign an official CEFR or IELTS score. Be specific and educational. Keep under 500 words.',
+        'Learner level: ' + level + '\nAssignment/topic: ' + topic + '\nStudent submission:\n' + submission,
+      ].join('\n\n'),
+    });
+    const analysis = String(result.text || '').trim() || 'Не удалось получить разбор. Попробуй отправить работу ещё раз.';
+    db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, detail)
+      VALUES (?, ?, 'homework_submit', ?, ?, ?, ?, ?)`).run(userId, null, level, topic, submission.slice(0, 500), submission, analysis.slice(0, 1200));
+    res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 1 - ((db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'homework_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0)) });
+  } catch (error: any) {
+    const formatted = formatGeminiError(error);
+    console.warn('[quiz/homework] Gemini request failed:', formatted.status, error?.status || '');
+    res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
