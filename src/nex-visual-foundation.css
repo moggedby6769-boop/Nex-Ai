@@ -132,3 +132,40 @@ html:not(.dark) {
     background: var(--nex-ui-surface);
   }
 }
+
+
+/* Contacts — cohesive iOS directory surface */
+.nex-contacts-screen > header {
+  background: var(--nex-ui-surface-glass);
+  border-color: var(--nex-ui-line);
+  -webkit-backdrop-filter: blur(26px) saturate(1.55);
+  backdrop-filter: blur(26px) saturate(1.55);
+}
+.nex-contacts-screen input {
+  border: 1px solid transparent;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.nex-contacts-screen input:focus {
+  border-color: color-mix(in srgb, var(--nex-ui-accent) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--nex-ui-accent-soft);
+}
+.nex-contacts-screen section > .bg-white,
+.nex-contacts-screen section > div.bg-white,
+.nex-contacts-screen section > div > .bg-white {
+  border: 1px solid var(--nex-ui-line);
+  box-shadow: 0 5px 18px rgba(15, 23, 42, .045);
+}
+.dark .nex-contacts-screen section > .bg-white,
+.dark .nex-contacts-screen section > div.bg-white,
+.dark .nex-contacts-screen section > div > .bg-white {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+}
+.nex-contacts-screen button {
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-contacts-screen button:active {
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-contacts-screen input { transition: none; }
+}
