@@ -130,6 +130,7 @@ economyRouter.post('/telegram-orders', (req: AuthenticatedRequest, res) => {
   const itemType = String(req.body?.itemType || '');
   const itemId = Number(req.body?.itemId);
   const key = String(req.body?.idempotencyKey || crypto.randomUUID()).slice(0, 128);
+  const reason = String(req.body?.reason || '').trim().slice(0, 500);
   if (!['stars_package', 'premium_plan'].includes(itemType) || !Number.isInteger(itemId) || !key) {
     return res.status(400).json({ error: 'Invalid purchase request.' });
   }
@@ -150,7 +151,7 @@ economyRouter.post('/telegram-orders', (req: AuthenticatedRequest, res) => {
       ? `${item.stars_amount} NEX Stars${item.bonus_stars ? ` + ${item.bonus_stars} bonus` : ''}`
       : `NEX Premium: ${item.duration_days} days`;
     for (const admin of admins) {
-      const notification = createNotification(admin.id, 'telegram_purchase_order', 'Новая заявка на покупку', `#${order.id} · @${buyer.username} · ${description} · ${Number(item.price_uzs).toLocaleString('en-US')} UZS`, { orderId: order.id, userId, itemType, itemId });
+      const notification = createNotification(admin.id, 'telegram_purchase_order', 'Новая заявка на покупку', `#${order.id} · @${buyer.username} · ${description} · ${Number(item.price_uzs).toLocaleString('en-US')} UZS · Причина: ${reason || 'не указана'}`, { orderId: order.id, userId, itemType, itemId });
       sendToUser(admin.id, 'notification:new', notification);
     }
   }
