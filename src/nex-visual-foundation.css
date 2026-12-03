@@ -169,3 +169,30 @@ html:not(.dark) {
 @media (prefers-reduced-motion: reduce) {
   .nex-contacts-screen input { transition: none; }
 }
+
+/* Settings — consistent grouped surfaces and accessible control feedback */
+.nex-settings-screen {
+  color: var(--nex-ui-text);
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.nex-settings-screen :where(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-settings-screen :where(button, a) {
+  transition: background-color 180ms var(--nex-ui-ease), border-color 180ms var(--nex-ui-ease), opacity 180ms ease, transform 180ms var(--nex-ui-ease);
+}
+.nex-settings-screen :where(button, a):active {
+  transform: scale(.985);
+}
+.nex-settings-screen :where(input, select, textarea) {
+  accent-color: var(--nex-ui-accent);
+}
+.nex-settings-screen :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nex-ui-accent) 72%, transparent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-settings-screen :where(button, a) { transition: none; }
+  .nex-settings-screen :where(button, a):active { transform: none; }
+}
