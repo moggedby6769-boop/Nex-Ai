@@ -662,7 +662,7 @@ export default function App() {
   }
 
   return (
-    <div className="relative h-[100dvh] w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden">
+    <div className="nex-app-shell relative w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden">
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
           <WifiOff className="w-3.5 h-3.5" />
