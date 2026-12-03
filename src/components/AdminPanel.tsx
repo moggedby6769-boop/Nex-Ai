@@ -1813,6 +1813,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               )}
             </div>
 
+            <div className="rounded-2xl bg-white p-5 dark:bg-[#1C1C1E] space-y-3">
+              <h3 className="text-sm font-semibold">Marketplace Beta · Заказы ({economy.marketplaceOrders?.length || 0})</h3>
+              {!economy.marketplaceOrders?.length ? <p className="text-xs text-slate-500">Заказов пока нет. Раздел появится после включения Marketplace Beta.</p> : (
+                <div className="space-y-2 text-xs">
+                  {economy.marketplaceOrders.map((order: any) => (
+                    <div key={order.id} className="rounded-xl bg-[#F2F2F7] p-3 dark:bg-[#2C2C2E]">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="font-bold">Заказ #{order.id} · {order.service.replaceAll('_', ' ')}</div>
+                          <div className="text-slate-600 dark:text-zinc-300">{order.full_name} · @{order.username} · {order.phone}</div>
+                          <div>Telegram: {order.telegram_username} · Email: {order.email}</div>
+                          {order.steam_login ? <div>Steam login: {order.steam_login} · сумма: {order.steam_amount_usd} USD</div> : null}
+                          {order.quantity ? <div>Stars: {Number(order.quantity).toLocaleString()}</div> : null}
+                          {order.months ? <div>Premium: {order.months} месяцев</div> : null}
+                          <div className="font-bold">{Number(order.amount_uzs).toLocaleString()} UZS</div>
+                          <div className="text-slate-400">{order.status} · {order.created_at}</div>
+                          {order.admin_note ? <div className="text-amber-600">Заметка: {order.admin_note}</div> : null}
+                          {order.email_sent ? <div className="text-emerald-600">Чек отправлен</div> : null}
+                        </div>
+                        {isSenior && order.status !== 'completed' && order.status !== 'rejected' && order.status !== 'expired' ? (
+                          <div className="flex shrink-0 flex-wrap gap-2">
+                            {order.status === 'awaiting_verification' ? <button onClick={async()=>{try{const r=await apiFetch('/api/admin/marketplace/orders/'+order.id,{method:'PATCH',body:JSON.stringify({action:'confirm'})});setEconomy((prev:any)=>({...prev,marketplaceOrders:prev.marketplaceOrders.map((x:any)=>x.id===order.id?{...x,status:r.status}:x)}));notifyAction('Оплата подтверждена');}catch(e:any){setErrorBanner(e.message||'Не удалось подтвердить оплату');}}} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white">Подтвердить оплату</button> : null}
+                            {order.status === 'payment_confirmed' ? <button onClick={async()=>{try{const r=await apiFetch('/api/admin/marketplace/orders/'+order.id,{method:'PATCH',body:JSON.stringify({action:'complete'})});setEconomy((prev:any)=>({...prev,marketplaceOrders:prev.marketplaceOrders.map((x:any)=>x.id===order.id?{...x,status:r.status,email_sent:r.emailSent?1:x.email_sent}:x)}));notifyAction(r.emailSent?'Заказ выполнен · чек отправлен':'Заказ выполнен');}catch(e:any){setErrorBanner(e.message||'Не удалось завершить заказ');}}} className="rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white">Выполнено</button> : null}
+                            <button onClick={async()=>{if(!window.confirm('Отклонить заказ #'+order.id+'?'))return;try{const r=await apiFetch('/api/admin/marketplace/orders/'+order.id,{method:'PATCH',body:JSON.stringify({action:'reject'})});setEconomy((prev:any)=>({...prev,marketplaceOrders:prev.marketplaceOrders.map((x:any)=>x.id===order.id?{...x,status:r.status}:x)}));notifyAction('Заказ отклонён');}catch(e:any){setErrorBanner(e.message||'Не удалось отклонить заказ');}}} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white">Отклонить</button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
           </div>
         )}
