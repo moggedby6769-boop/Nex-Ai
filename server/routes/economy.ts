@@ -219,6 +219,7 @@ economyRouter.get('/marketplace/config', (req: AuthenticatedRequest, res) => {
 });
 
 economyRouter.get('/marketplace/orders/mine', (req: AuthenticatedRequest, res) => {
+  db.prepare("UPDATE marketplace_orders SET status = 'expired', updated_at = datetime('now') WHERE user_id = ? AND status = 'awaiting_payment' AND datetime(expires_at) <= datetime('now')").run(req.authUser!.id);
   const orders = db.prepare(`SELECT id, service, quantity, months, steam_amount_usd, telegram_username, steam_login,
     email, amount_uzs, status, expires_at, admin_note, created_at, updated_at
     FROM marketplace_orders WHERE user_id = ? ORDER BY id DESC LIMIT 30`).all(req.authUser!.id);
