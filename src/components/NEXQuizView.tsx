@@ -248,7 +248,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     if (question.word && !data.words.some(w => w.word === question.word)) setData(p => ({ ...p, words: [...p.words, { word: question.word!, translation: question.translation || '', date: new Date().toISOString() }] }));
     window.setTimeout(() => {
       if (qIndex + 1 >= currentQuestions.length) finishRound(next, currentQuestions.length, category);
-      else { setQIndex(i => i + 1); setPicked(null); setQuestionHelp(''); trackEvent('question_view', { question: currentQuestions[qIndex + 1]?.prompt || '' }); }
+      else { setQIndex(i => i + 1); setPicked(null); trackEvent('question_view', { question: currentQuestions[qIndex + 1]?.prompt || '' }); }
     }, 1000);
   };
   const submitHomework = async () => {
