@@ -177,6 +177,7 @@ function marketplaceEnabled() {
   const p = marketplacePricing();
   return process.env.NEX_MARKETPLACE_BETA_ENABLED === 'true'
     && Boolean((process.env.NEX_MARKETPLACE_CARD_NUMBER || '').replace(/\D/g, ''))
+    && Boolean((process.env.NEX_MARKETPLACE_CARD_HOLDER || '').trim())
     && Boolean(p.starsPer100Uzs || p.premium3MonthsUzs || p.premium6MonthsUzs || p.premium12MonthsUzs || p.steamUsdRateUzs);
 }
 
@@ -265,6 +266,9 @@ economyRouter.post('/marketplace/orders', async (req: AuthenticatedRequest, res)
 
   let order = db.prepare('SELECT * FROM marketplace_orders WHERE user_id = ? AND idempotency_key = ?').get(req.authUser!.id, idempotencyKey) as any;
   if (!order) {
+    const recentCount = (db.prepare(`SELECT COUNT(*) as count FROM marketplace_orders
+      WHERE user_id = ? AND created_at >= datetime('now', '-10 minutes')`).get(req.authUser!.id) as any).count || 0;
+    if (recentCount >= 5) return res.status(429).json({ error: 'Слишком много заказов. Подожди 10 минут и попробуй снова.' });
     const windowMinutes = Math.min(60, Math.max(5, Number(process.env.NEX_MARKETPLACE_PAYMENT_WINDOW_MINUTES || 20)));
     const info = db.prepare(`INSERT INTO marketplace_orders
       (user_id, service, quantity, months, steam_amount_usd, telegram_username, steam_login, email, amount_uzs, expires_at, idempotency_key)
