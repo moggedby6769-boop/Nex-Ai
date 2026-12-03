@@ -536,3 +536,45 @@ body {
     font-size: 16px;
   }
 }
+
+
+/* Telegram-inspired NEX refresh: calmer blue-gray surfaces and clearer hierarchy. */
+:root {
+  --nex-accent: #3390ec;
+  --nex-accent-hover: #2481d7;
+  --nex-accent-soft: rgba(51, 144, 236, .16);
+  --nex-bg: #f4f4f5;
+}
+.dark {
+  --nex-bg: #17212b;
+  --nex-surface: #1f2c39;
+  --nex-surface-2: #243342;
+  --nex-border: rgba(255,255,255,.09);
+  --nex-accent: #3390ec;
+  --nex-accent-hover: #2481d7;
+  --nex-accent-soft: rgba(51,144,236,.16);
+}
+body {
+  background: #f4f4f5;
+}
+.dark body {
+  background: #0e1621;
+}
+.dark .nex-app-shell {
+  background-color: #17212b !important;
+}
+.dark .tg-surface,
+.dark .nex-glass,
+.dark .nex-glass-card {
+  background-color: #1f2c39;
+  border-color: rgba(255,255,255,.085);
+}
+.dark .tg-pill-dock {
+  background: rgba(31,44,57,.94) !important;
+  border: 1px solid rgba(255,255,255,.09) !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.24) !important;
+}
+.dark .nex-glass-floating {
+  background: rgba(31,44,57,.97);
+  border-color: rgba(255,255,255,.1);
+}
