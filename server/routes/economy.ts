@@ -142,8 +142,8 @@ economyRouter.post('/telegram-orders', (req: AuthenticatedRequest, res) => {
   let order = db.prepare('SELECT * FROM telegram_purchase_orders WHERE user_id = ? AND idempotency_key = ?').get(userId, key) as any;
   if (!order) {
     const info = db.prepare(`INSERT INTO telegram_purchase_orders
-      (user_id, item_type, item_id, item_name, amount_uzs, idempotency_key)
-      VALUES (?, ?, ?, ?, ?, ?)`).run(userId, itemType, itemId, item.name, item.price_uzs, key);
+      (user_id, item_type, item_id, item_name, amount_uzs, reason, idempotency_key)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(userId, itemType, itemId, item.name, item.price_uzs, reason, key);
     order = db.prepare('SELECT * FROM telegram_purchase_orders WHERE id = ?').get(Number(info.lastInsertRowid));
     const buyer = req.authUser!;
     const admins = db.prepare(`SELECT id FROM users WHERE role IN ('admin', 'super_admin', 'moderator') AND status = 'approved'`).all() as { id: number }[];
