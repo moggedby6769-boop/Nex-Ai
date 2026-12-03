@@ -7,5 +7,6 @@ import './nex-visual-foundation.css';
 import './nex-bottom-nav.css';
 import './nex-quiz-home.css';
 import './nex-placement-test.css';
+import './nex-premium.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
