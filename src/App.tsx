@@ -1159,7 +1159,7 @@ export default function App() {
         <div className="relative z-30 px-4 pt-1 pb-[max(0.65rem,env(safe-area-inset-bottom))] pointer-events-none shrink-0">
           <nav
             aria-label="Primary Navigation"
-            className={`pointer-events-auto mx-auto max-w-[360px] w-full grid ${
+            className={`nex-bottom-nav-dock pointer-events-auto mx-auto max-w-[360px] w-full grid ${
               isAuthorizedAdmin ? 'grid-cols-5 max-w-[460px]' : 'grid-cols-4'
             } p-1 rounded-full tg-pill-dock`}
           >
@@ -1173,9 +1173,10 @@ export default function App() {
                     setActiveTab(item.id);
                     if (item.id !== 'chats') setSelectedChatId(null);
                   }}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full transition-all duration-150 ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`nex-bottom-nav-item relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full transition-all duration-150 ${
                     active
-                      ? 'bg-black/[0.06] dark:bg-white/[0.11] text-[var(--nex-accent)]'
+                      ? 'is-active bg-black/[0.06] dark:bg-white/[0.11] text-[var(--nex-accent)]'
                       : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
