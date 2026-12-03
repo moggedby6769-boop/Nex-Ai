@@ -18,10 +18,7 @@ export type BoostState = {
 };
 
 const STORAGE_KEY = 'nex-learning-boost-v1';
-const dayKey = () => {
-  const d = new Date();
-  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
-};
+const dayKey = () => new Date().toISOString().slice(0, 10);
 const defaults = (): BoostState => ({ day: dayKey(), dailyGoal: 1, completedToday: 0, freezeCount: 0, freezeClaimedAt: 0, reviews: {} });
 
 export function readBoostState(): BoostState {
@@ -34,7 +31,8 @@ export function readBoostState(): BoostState {
 }
 
 export function writeBoostState(state: BoostState) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}\n  if (typeof window !== 'undefined') window.dispatchEvent(new Event('nex-boost-change'));
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('nex-boost-change'));
 }
 
 export function recordBoostLesson() {
@@ -86,10 +84,14 @@ export function claimBoostFreeze(currentStreak: number) {
 
 export function consumeBoostFreezeIfNeeded(lastDay: string | undefined, today: string) {
   if (!lastDay || lastDay === today) return false;
-  const previous = new Date(today + 'T12:00:00');
-  previous.setDate(previous.getDate() - 1);
-  const yesterday = [previous.getFullYear(), String(previous.getMonth() + 1).padStart(2, '0'), String(previous.getDate()).padStart(2, '0')].join('-');
-  if (lastDay === yesterday) return false;
+  const todayDate = new Date(today + 'T00:00:00.000Z');
+  const yesterdayDate = new Date(todayDate);
+  yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+  const twoDaysAgoDate = new Date(todayDate);
+  twoDaysAgoDate.setUTCDate(twoDaysAgoDate.getUTCDate() - 2);
+  const yesterday = yesterdayDate.toISOString().slice(0, 10);
+  const twoDaysAgo = twoDaysAgoDate.toISOString().slice(0, 10);
+  if (lastDay === yesterday || lastDay !== twoDaysAgo) return false;
   const state = readBoostState();
   if (state.freezeCount < 1) return false;
   writeBoostState({ ...state, freezeCount: state.freezeCount - 1 });
