@@ -229,7 +229,7 @@ async function generateVocabulary(req: AuthenticatedRequest, res: any) {
     .prepare(`SELECT word, translation, example FROM quiz_vocabulary_cache WHERE level = ? ORDER BY id ASC`)
     .all(level) as { word: string; translation: string; example: string }[];
   const unseenCached = cachedRows.filter((r) => !existingSet.has(r.word.toLowerCase()));
-  if (unseenCached.length >= 25) {
+  if (unseenCached.length > 0) {
     const batch = unseenCached.slice(0, 100);
     return res.json({ words: batch, count: batch.length, cached: true });
   }
@@ -344,7 +344,7 @@ quizRouter.post('/coach', async (req: AuthenticatedRequest, res) => {
     const ai = createGeminiClient(apiKey);
     const result = await generateWithFallback(ai, {
       contents: [
-        'You are NEX English Coach, a patient English tutor. Explain in Russian for A0/A1 beginners unless the learner level says otherwise. Use very simple language, short steps, one clear example, and translations. Never shame the learner. If they ask about a quiz question, explain the method without merely giving unexplained answers. Keep answers under 180 words. Learner level: ' + level + '. Current lesson context: ' + context,
+        'You are NEX AI English Coach, a patient and practical English tutor. Reply in Russian unless the learner asks to practise English. Adapt to the learner level. Help with natural translation, grammar explanations, writing correction, examples, mini exercises, short role-play conversations, vocabulary and collocations, IELTS practice, and realistic study plans. When correcting writing, show a corrected version and explain the 2-4 most important changes. For speaking practice, ask one question at a time and wait for the learner. Use clear headings when useful and avoid overwhelming beginners. Never shame the learner or invent scores. Keep answers under 220 words. Learner level: ' + level + '. Current lesson context: ' + context,
         'Student question: ' + question,
       ].join('\n\n'),
     });
