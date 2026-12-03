@@ -306,3 +306,45 @@ html:not(.dark) {
   .nex-admin-nav > button { transition: none; }
   .nex-admin-nav > button:active { transform: none; }
 }
+
+/* Quiz, DEP and profile surfaces */
+.nex-quiz-shell {
+  isolation: isolate;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior: none;
+}
+.nex-quiz-shell :where(button, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.nex-quiz-shell :where(button, [role="button"]):focus-visible,
+.nex-dep-screen :where(button, [role="button"]):focus-visible,
+.nex-profile-panel :where(button, [role="button"], input, textarea):focus-visible {
+  outline: 2px solid var(--nex-ui-accent);
+  outline-offset: 3px;
+}
+.nex-quiz-shell :where(button):active:not(:disabled),
+.nex-dep-screen :where(button):active:not(:disabled) {
+  filter: brightness(1.08);
+}
+.nex-dep-screen {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-dep-screen :where(button) { min-height: 40px; }
+.nex-profile-panel {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border-color: var(--nex-ui-line);
+}
+.nex-profile-panel > :first-child { scroll-margin-top: env(safe-area-inset-top); }
+@media (prefers-reduced-motion: reduce) {
+  .nex-quiz-shell *, .nex-dep-screen *, .nex-profile-panel * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
