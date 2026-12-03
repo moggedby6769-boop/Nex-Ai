@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, ChevronRight, GraduationCap, RotateCcw, Sparkl
 type PlacementBand = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 type PlacementQuestion = { band: PlacementBand; prompt: string; options: string[]; answer: number; explanation: string };
 
-const QUESTIONS: PlacementQuestion[] = [
+const QUESTIONS = ([
   { band: 'A1', prompt: 'My sister ___ a student.', options: ['am', 'is', 'are', 'be'], answer: 1, explanation: 'С he / she / it используется is.' },
   { band: 'A1', prompt: 'We ___ from Uzbekistan.', options: ['is', 'am', 'are', 'be'], answer: 2, explanation: 'С we используется are.' },
   { band: 'A1', prompt: 'Choose the correct sentence.', options: ['He like tea.', 'He likes tea.', 'He liking tea.', 'He does likes tea.'], answer: 1, explanation: 'В Present Simple после he / she / it добавляется -s.' },
@@ -34,7 +34,7 @@ const QUESTIONS: PlacementQuestion[] = [
   { band: 'C1', prompt: 'No sooner ___ the announcement than questions began.', options: ['they made', 'had they made', 'they had made', 'did they made'], answer: 1, explanation: 'No sooner в начале предложения требует инверсии; типичная конструкция — No sooner had … than.' },
   { band: 'C1', prompt: 'The evidence is too scant to ___ a definitive conclusion.', options: ['draw', 'raise', 'put', 'reach up'], answer: 0, explanation: 'Draw a conclusion — прийти к выводу.' },
   { band: 'C1', prompt: 'Which phrase best means “to deliberately avoid discussing a difficult subject”?', options: ['to address the issue', 'to skirt around the issue', 'to shed light on the issue', 'to get to grips with the issue'], answer: 1, explanation: 'To skirt around an issue — намеренно обходить неудобную тему.' },
-].filter((_, index) => [0, 1, 5, 6, 10, 11, 15, 16, 20, 21].includes(index));
+] as PlacementQuestion[]).filter((_, index) => [0, 1, 5, 6, 10, 11, 15, 16, 20, 21].includes(index));
 
 const BANDS: PlacementBand[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const STORAGE_KEY = 'nex-placement-result-v1';
