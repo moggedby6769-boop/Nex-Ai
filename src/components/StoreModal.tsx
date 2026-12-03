@@ -186,7 +186,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     refresh();
     const timer = window.setInterval(refresh, 10000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [section]);
+  }, [section, activeMarketOrder?.order?.id]);
   useEffect(() => {
     if (!activeMarketOrder?.order?.expiresAt && !activeMarketOrder?.order?.expires_at) return;
     const timer = window.setInterval(() => setMarketNow(Date.now()), 1000);
@@ -341,6 +341,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
   const createMarketplaceOrder = async () => {
     setMarketError('');
+    setBusy(true);
     try {
       const result = await apiFetch('/api/marketplace/orders', {
         method: 'POST',
@@ -359,6 +360,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       setMarketOrders((prev) => [result.order, ...prev.filter((item) => item.id !== result.order.id)]);
     } catch (error: any) {
       setMarketError(error?.message || 'Не удалось создать заказ.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -408,9 +411,9 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 {id:'steam_topup',label:'Steam'},
               ].map((item) => <button key={item.id} onClick={() => {setMarketService(item.id as any);setActiveMarketOrder(null);setMarketError('');}} className={`rounded-xl border px-2 py-3 text-xs font-bold ${marketService===item.id?'border-cyan-300/40 bg-cyan-300/10 text-cyan-100':'border-white/10 bg-white/5 text-slate-400'}`}>{item.label}</button>)}
             </div>
-            {marketService === 'telegram_stars' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Количество Stars</label><input type="number" min="50" max="10000" step="50" value={marketStarsQty} onChange={(e)=>setMarketStarsQty(Math.max(50,Math.min(10000,Number(e.target.value)||50)))} className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></div> : null}
+            {marketService === 'telegram_stars' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Количество Stars</label><div className="grid grid-cols-5 gap-1.5">{[100,250,500,1000,2500].map((q)=><button key={q} onClick={()=>setMarketStarsQty(q)} className={`rounded-lg border py-2 text-[10px] font-bold ${marketStarsQty===q?'border-amber-300/40 bg-amber-300/10 text-amber-100':'border-white/10 bg-white/5 text-slate-400'}`}>{q}</button>)}</div><input type="number" min="50" max="10000" step="50" value={marketStarsQty} onChange={(e)=>setMarketStarsQty(Math.max(50,Math.min(10000,Math.floor(Number(e.target.value))||50)))} className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></div> : null}
             {marketService === 'telegram_premium' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Срок Premium</label><div className="grid grid-cols-3 gap-2">{[3,6,12].map((m)=><button key={m} onClick={()=>setMarketPremiumMonths(m)} className={`rounded-xl border py-3 text-xs font-bold ${marketPremiumMonths===m?'border-violet-300/40 bg-violet-300/10 text-violet-100':'border-white/10 bg-white/5 text-slate-400'}`}>{m} мес.</button>)}</div></div> : null}
-            {marketService === 'steam_topup' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Сумма пополнения (USD)</label><input type="number" min="5" max="500" step="1" value={marketSteamUsd} onChange={(e)=>setMarketSteamUsd(Math.max(5,Math.min(500,Number(e.target.value)||5)))} className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></div> : null}
+            {marketService === 'steam_topup' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Сумма пополнения (USD)</label><input type="number" min="5" max="500" step="1" value={marketSteamUsd} onChange={(e)=>setMarketSteamUsd(Math.max(5,Math.min(500,Math.floor(Number(e.target.value))||5)))} className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></div> : null}
             <div className="mt-4 grid gap-3">
               <label className="text-xs text-slate-300">Telegram username<input value={marketTelegramUsername} onChange={(e)=>setMarketTelegramUsername(e.target.value)} placeholder="@username" className="mt-1 w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></label>
               {marketService === 'steam_topup' ? <label className="text-xs text-slate-300">Steam login<input value={marketSteamLogin} onChange={(e)=>setMarketSteamLogin(e.target.value)} placeholder="Steam login" className="mt-1 w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></label> : null}
@@ -427,7 +430,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
               </div>
             )}
             {marketError && <p className="mt-3 rounded-xl bg-rose-400/10 p-3 text-xs text-rose-200">{marketError}</p>}
-            <div className="mt-4 space-y-2"><h3 className="text-xs font-bold text-slate-300">Мои заказы</h3>{marketOrders.length ? marketOrders.slice(0,8).map((o:any)=><div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-[11px]"><span>#{o.id} · {o.service.replaceAll('_',' ')} · {Number(o.amount_uzs).toLocaleString()} UZS</span><b className="text-cyan-100">{o.status}</b></div>) : <p className="text-[11px] text-slate-500">Заказов пока нет.</p>}</div>
+            <div className="mt-4 space-y-2"><h3 className="text-xs font-bold text-slate-300">Мои заказы</h3>{marketOrders.length ? marketOrders.slice(0,8).map((o:any)=><div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-[11px]"><span>#{o.id} · {o.service.replaceAll('_',' ')} · {Number(o.amount_uzs ?? o.amountUzs).toLocaleString()} UZS</span><b className="text-cyan-100">{o.status}</b></div>) : <p className="text-[11px] text-slate-500">Заказов пока нет.</p>}</div>
             <p className="mt-4 text-[10px] leading-relaxed text-slate-500">Переводи только точную сумму по указанным реквизитам. Не отправляй пароль Steam или данные своей банковской карты. После оплаты нажми «Я оплатил» — администратор проверит перевод вручную.</p>
           </>
         )}
