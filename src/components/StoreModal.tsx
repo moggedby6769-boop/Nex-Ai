@@ -444,6 +444,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             )}
             {marketError && <p className="mt-3 rounded-xl bg-rose-400/10 p-3 text-xs text-rose-200">{marketError}</p>}
             <div className="mt-4 space-y-2"><h3 className="text-xs font-bold text-slate-300">Мои заказы</h3>{marketOrders.length ? marketOrders.slice(0,8).map((o:any)=><div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-[11px]"><span>#{o.id} · {o.service.replaceAll('_',' ')} · {Number(o.amount_uzs ?? o.amountUzs).toLocaleString()} UZS</span><b className="text-cyan-100">{marketplaceStatusLabel(o.status)}</b></div>) : <p className="text-[11px] text-slate-500">Заказов пока нет.</p>}</div>
+            {activeMarketOrder.order.status !== 'awaiting_payment' || secondsLeft <= 0 ? <button onClick={()=>setActiveMarketOrder(null)} className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-200">Создать новый заказ</button> : null}
             <p className="mt-4 text-[10px] leading-relaxed text-slate-500">Переводи только точную сумму по указанным реквизитам. Не отправляй пароль Steam или данные своей банковской карты. После оплаты нажми «Я оплатил» — администратор проверит перевод вручную.</p>
           </>
         )}
