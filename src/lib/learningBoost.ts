@@ -34,7 +34,7 @@ export function readBoostState(): BoostState {
 }
 
 export function writeBoostState(state: BoostState) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}\n  if (typeof window !== 'undefined') window.dispatchEvent(new Event('nex-boost-change'));
 }
 
 export function recordBoostLesson() {
