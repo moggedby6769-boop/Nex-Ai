@@ -333,7 +333,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full h-full sm:h-auto sm:max-w-[500px] sm:max-h-[92vh] overflow-y-auto sm:rounded-[28px] bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white shadow-2xl border-0 sm:border sm:border-black/10 sm:dark:border-white/10 nex-pop-animate"
+        className="nex-profile-panel w-full h-full sm:h-auto sm:max-w-[500px] sm:max-h-[92vh] overflow-y-auto sm:rounded-[28px] bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white shadow-2xl border-0 sm:border sm:border-black/10 sm:dark:border-white/10 nex-pop-animate"
       >
         {loading || !profile ? (
           <div className="p-12 text-center space-y-3">
