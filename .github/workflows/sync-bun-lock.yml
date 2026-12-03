@@ -8,6 +8,7 @@ on:
     paths:
       - package.json
       - bun.lock
+      - .github/workflows/sync-bun-lock.yml
 
 permissions:
   contents: write
