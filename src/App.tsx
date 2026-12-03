@@ -103,7 +103,7 @@ export default function App() {
   const [inspectGiftId, setInspectGiftId] = useState<number | null>(null);
   const [storeModalConfig, setStoreModalConfig] = useState<{
     open: boolean;
-    section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory';
+    section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
     recipientId?: number | null;
   }>({ open: false, section: 'gifts', recipientId: null });
 
