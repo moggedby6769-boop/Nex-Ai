@@ -77,7 +77,7 @@ export function PlacementTest({ onClose, onStartLevel }: { onClose: () => void; 
     if (index === QUESTIONS.length - 1) finish(updated);
     else setIndex(index + 1);
   };
-  const restart = () => { setStarted(true); setIndex(0); setAnswers([]); setSelected(null); setResult(null); };
+  const restart = () => { localStorage.removeItem(STORAGE_KEY); setStarted(true); setIndex(0); setAnswers([]); setSelected(null); setResult(null); };
 
   return <div className="nex-placement-overlay fixed inset-0 z-[140] overflow-y-auto bg-[#0b1220] text-white">
     <div className="mx-auto min-h-full w-full max-w-2xl px-4 pb-10 pt-[max(18px,env(safe-area-inset-top))]">
