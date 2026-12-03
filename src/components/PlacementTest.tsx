@@ -34,7 +34,7 @@ const QUESTIONS: PlacementQuestion[] = [
   { band: 'C1', prompt: 'No sooner ___ the announcement than questions began.', options: ['they made', 'had they made', 'they had made', 'did they made'], answer: 1, explanation: 'No sooner в начале предложения требует инверсии; типичная конструкция — No sooner had … than.' },
   { band: 'C1', prompt: 'The evidence is too scant to ___ a definitive conclusion.', options: ['draw', 'raise', 'put', 'reach up'], answer: 0, explanation: 'Draw a conclusion — прийти к выводу.' },
   { band: 'C1', prompt: 'Which phrase best means “to deliberately avoid discussing a difficult subject”?', options: ['to address the issue', 'to skirt around the issue', 'to shed light on the issue', 'to get to grips with the issue'], answer: 1, explanation: 'To skirt around an issue — намеренно обходить неудобную тему.' },
-];
+].filter((_, index) => [0, 1, 5, 6, 10, 11, 15, 16, 20, 21].includes(index));
 
 const BANDS: PlacementBand[] = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const STORAGE_KEY = 'nex-placement-result-v1';
@@ -57,7 +57,7 @@ export function PlacementTest({ onClose, onStartLevel }: { onClose: () => void; 
     }, {} as Record<PlacementBand, number>);
     let level: PlacementBand = 'A1';
     for (const band of BANDS) {
-      if (bands[band] >= 4) level = band;
+      if (bands[band] >= 2) level = band;
       else break;
     }
     const next = { level, score: finalAnswers.reduce((sum, answer, i) => sum + (answer === QUESTIONS[i].answer ? 1 : 0), 0), total: QUESTIONS.length, bands };
@@ -91,8 +91,8 @@ export function PlacementTest({ onClose, onStartLevel }: { onClose: () => void; 
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-200/10 text-cyan-100"><Sparkles size={26}/></div>
         <p className="mt-5 text-[10px] font-black tracking-[.22em] text-cyan-200">ПРОВЕРЬ СВОЙ АНГЛИЙСКИЙ</p>
         <h1 className="mt-2 text-3xl font-black leading-tight">Найди свой уровень</h1>
-        <p className="mt-3 text-sm leading-relaxed text-white/60">25 вопросов от A1 до C1. Тест проверит грамматику, лексику и понимание английских конструкций, а затем предложит подходящий стартовый уровень.</p>
-        <div className="mt-5 grid grid-cols-3 gap-2">{[{value:'25',label:'вопросов'},{value:'5',label:'уровней'},{value:'10–15',label:'минут'}].map(item=><div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.06] p-3"><div className="text-lg font-black">{item.value}</div><div className="text-[10px] text-white/45">{item.label}</div></div>)}</div>
+        <p className="mt-3 text-sm leading-relaxed text-white/60">10 вопросов от A1 до C1. Короткий тест проверит грамматику, лексику и понимание английских конструкций, а затем предложит подходящий стартовый уровень.</p>
+        <div className="mt-5 grid grid-cols-3 gap-2">{[{value:'10',label:'вопросов'},{value:'5',label:'уровней'},{value:'5–7',label:'минут'}].map(item=><div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.06] p-3"><div className="text-lg font-black">{item.value}</div><div className="text-[10px] text-white/45">{item.label}</div></div>)}</div>
         <button onClick={()=>setStarted(true)} className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-violet-500 py-4 text-sm font-black shadow-lg shadow-cyan-950/30">Начать тест <ChevronRight size={17}/></button>
       </section>}
 
@@ -115,7 +115,7 @@ export function PlacementTest({ onClose, onStartLevel }: { onClose: () => void; 
           <p className="mt-5 text-sm text-white/55">Предварительная оценка твоего уровня</p>
           <div className="mt-1 text-5xl font-black text-emerald-100">{result.level}</div>
           <div className="mt-2 text-sm text-white/65">{result.score} из {result.total} правильных ответов</div>
-          <div className="mt-5 grid grid-cols-5 gap-2">{BANDS.map(band=><div key={band} className="rounded-xl border border-white/10 bg-white/[0.06] p-2 text-center"><div className="text-xs font-black">{band}</div><div className="mt-1 text-sm font-bold text-cyan-100">{result.bands[band]}/5</div></div>)}</div>
+          <div className="mt-5 grid grid-cols-5 gap-2">{BANDS.map(band=><div key={band} className="rounded-xl border border-white/10 bg-white/[0.06] p-2 text-center"><div className="text-xs font-black">{band}</div><div className="mt-1 text-sm font-bold text-cyan-100">{result.bands[band]}/2</div></div>)}</div>
           <p className="mt-4 text-xs leading-relaxed text-white/55">Оценка основана на коротком тесте грамматики и лексики, поэтому это ориентир, а не официальный CEFR-сертификат. Для точной оценки также нужны Listening, Speaking и Writing.</p>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2"><button onClick={()=>onStartLevel(result.level)} className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-500 to-cyan-500 py-4 text-sm font-black">Начать с {result.level} <ChevronRight size={16}/></button><button onClick={restart} className="flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] py-4 text-sm font-bold text-white/70"><RotateCcw size={15}/> Пройти заново</button></div>
