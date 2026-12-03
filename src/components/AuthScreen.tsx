@@ -248,7 +248,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
 
           {/* 3 Primary Auth Mode Controls */}
-          {mode !== 'forgot' && (
+          {mode !== 'forgot' && mode !== 'admin' && (
             <div className="space-y-2.5">
               <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0B0D12]/90 border border-white/10">
                 <button
