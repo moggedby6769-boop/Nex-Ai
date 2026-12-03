@@ -327,7 +327,8 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     const dx = touch.clientX - touchStart.x;
     const dy = touch.clientY - touchStart.y;
     const horizontal = Math.abs(dx) > 95 && Math.abs(dx) > Math.abs(dy) * 1.15;
-    const downward = dy > 105 && dy > Math.abs(dx) * 1.15;
+    const scrollContainer = e.currentTarget.querySelector('main');
+    const downward = dy > 105 && dy > Math.abs(dx) * 1.15 && (!scrollContainer || scrollContainer.scrollTop <= 0);
     if (horizontal) exitQuiz(dx < 0 ? 'left' : 'right');
     else if (downward) exitQuiz('down');
     setTouchStart(null);
@@ -419,9 +420,6 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
             const status = await apiFetch('/api/quiz/vocabulary/status');
             if (status?.route !== 'nex-vocabulary-v4-20261203') {
               throw new Error('Версия клиента и сервера не совпадает. Обнови Preview из ветки nex-fixes. Код клиента: v4-20261203.');
-            }
-            if (!status?.geminiKeyConfigured) {
-              setWordProgress('Gemini пока не подключён — загружаем встроенный словарь.');
             }
             setWordProgress(status?.geminiKeyConfigured ? 'Проверяем POST-запрос сервера…' : 'Gemini не подключён — проверяем сервер и готовим встроенные слова…');
             const postProbe = await apiFetch('/api/quiz/vocabulary/probe', { method: 'POST', body: JSON.stringify({ check: true }) });
