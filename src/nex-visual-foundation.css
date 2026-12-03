@@ -196,3 +196,41 @@ html:not(.dark) {
   .nex-settings-screen :where(button, a) { transition: none; }
   .nex-settings-screen :where(button, a):active { transform: none; }
 }
+
+/* Chat conversation — refined Telegram-like header, composer and controls */
+.nex-chat-screen > header {
+  background: var(--nex-ui-surface-glass);
+  border-color: var(--nex-ui-line);
+  -webkit-backdrop-filter: blur(28px) saturate(1.65);
+  backdrop-filter: blur(28px) saturate(1.65);
+}
+.nex-chat-screen > header button,
+.nex-chat-screen form button,
+.nex-chat-screen form label {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--nex-ui-ease);
+}
+.nex-chat-screen > header button:active,
+.nex-chat-screen form button:active {
+  transform: scale(.94);
+}
+.nex-chat-screen form input[type="text"] {
+  min-width: 0;
+  border-color: var(--nex-ui-line);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.nex-chat-screen form input[type="text"]:focus {
+  border-color: color-mix(in srgb, var(--nex-ui-accent) 58%, transparent);
+  box-shadow: 0 0 0 3px var(--nex-ui-accent-soft);
+}
+.nex-chat-screen :where(button, input, textarea):focus-visible {
+  outline-color: var(--nex-ui-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-chat-screen > header button,
+  .nex-chat-screen form button,
+  .nex-chat-screen form label,
+  .nex-chat-screen form input[type="text"] { transition: none; }
+  .nex-chat-screen > header button:active,
+  .nex-chat-screen form button:active { transform: none; }
+}
