@@ -243,7 +243,7 @@ async function generateVocabulary(req: AuthenticatedRequest, res: any) {
   }
 
   const apiKey = getGeminiApiKey();
-  if (!apiKey) return res.status(503).json({ error: 'AI vocabulary generation is not configured on the server.' });
+  if (!apiKey) return res.status(503).json({ error: 'На сервере нет Gemini API-ключа. Добавь GEMINI_API_KEY в Railway → проект NEX → Variables и перезапусти deployment. Сохранённые слова из кэша при этом доступны без ключа.' });
 
   const excludeSample = Array.from(new Set([...incomingExisting, ...cachedRows.map((r) => r.word.toLowerCase())]))
     .slice(-150)
