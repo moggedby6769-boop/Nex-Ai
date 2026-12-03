@@ -138,7 +138,7 @@ quizRouter.get('/vocabulary/status', (_req, res) => {
   res.json({ route: 'nex-vocabulary-v3-20261203', geminiKeyConfigured: Boolean(apiKey), model: QUIZ_GEMINI_MODEL });
 });
 
-quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
+async function generateVocabulary(req: AuthenticatedRequest, res: any) {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const existingWords = Array.isArray(req.body?.existingWords) ? req.body.existingWords.slice(-900).map((w: any) => String(w).toLowerCase()).join(', ') : '';
   const apiKey = getGeminiApiKey();
@@ -175,6 +175,9 @@ quizRouter.post('/vocabulary', async (req: AuthenticatedRequest, res) => {
   }
 });
 
+
+quizRouter.post('/vocabulary', generateVocabulary);
+quizRouter.post('/vocabulary/generate', generateVocabulary);
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
