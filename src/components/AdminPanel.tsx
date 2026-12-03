@@ -416,6 +416,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     }
   };
 
+  const handleMarketplaceOrderAction = async (orderId: number, action: 'confirm' | 'complete' | 'reject') => {
+    try {
+      const result = await apiFetch('/api/admin/marketplace/orders/' + orderId, {
+        method: 'PATCH',
+        body: JSON.stringify({ action }),
+      });
+      if (action === 'complete') notifyAction(result.emailSent ? 'Заказ выполнен · чек отправлен' : 'Заказ выполнен');
+      else if (action === 'confirm') notifyAction('Оплата подтверждена');
+      else notifyAction('Заказ отклонён');
+    } catch (err: any) {
+      setErrorBanner(err.message || 'Не удалось обновить заказ');
+    }
+  };
+
   const requestGrantStars = (targetId: number, amount: number, reason: string) => {
     if (!Number.isInteger(amount) || amount === 0) {
       setErrorBanner('Enter a valid non-zero integer Stars amount.');
@@ -1848,9 +1862,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                         </div>
                         {isSenior && order.status !== 'completed' && order.status !== 'rejected' && order.status !== 'expired' ? (
                           <div className="flex shrink-0 flex-wrap gap-2">
-                            {order.status === 'awaiting_verification' ? <button onClick={async()=>{try{const r=await apiFetch('/api/admin/marketplace/orders/'+order.id,{method:'PATCH',body:JSON.stringify({action:'confirm'})});setEconomy((prev:any)=>({...prev,marketplaceOrders:prev.marketplaceOrders.map((x:any)=>x.id===order.id?{...x,status:r.status}:x)}));notifyAction('Оплата подтверждена');}catch(e:any){setErrorBanner(e.message||'Не удалось подтвердить оплату');}}} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white">Подтвердить оплату</button> : null}
-                            {order.status === 'payment_confirmed' ? <button onClick={async()=>{try{const r=await apiFetch('/api/admin/marketplace/orders/'+order.id,{method:'PATCH',body:JSON.stringify({action:'complete'})});setEconomy((prev:any)=>({...prev,marketplaceOrders:prev.marketplaceOrders.map((x:any)=>x.id===order.id?{...x,status:r.status,email_sent:r.emailSent?1:x.email_sent}:x)}));notifyAction(r.emailSent?'Заказ выполнен · чек отправлен':'Заказ выполнен');}catch(e:any){setErrorBanner(e.message||'Не удалось завершить заказ');}}} className="rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white">Выполнено</button> : null}
-                            <button onClick={async()=>{if(!window.confirm('Отклонить заказ #'+order.id+'?'))return;try{const r=await apiFetch('/api/admin/marketplace/orders/'+order.id,{method:'PATCH',body:JSON.stringify({action:'reject'})});setEconomy((prev:any)=>({...prev,marketplaceOrders:prev.marketplaceOrders.map((x:any)=>x.id===order.id?{...x,status:r.status}:x)}));notifyAction('Заказ отклонён');}catch(e:any){setErrorBanner(e.message||'Не удалось отклонить заказ');}}} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white">Отклонить</button>
+                            {order.status === 'awaiting_verification' ? <button onClick={() => handleMarketplaceOrderAction(order.id, 'confirm')} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white">Подтвердить оплату</button> : null}
+                            {order.status === 'payment_confirmed' ? <button onClick={() => handleMarketplaceOrderAction(order.id, 'complete')} className="rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white">Выполнено</button> : null}
+                            <button onClick={() => { if (window.confirm('Отклонить заказ #' + order.id + '?')) handleMarketplaceOrderAction(order.id, 'reject'); }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white">Отклонить</button>
                           </div>
                         ) : null}
                       </div>
