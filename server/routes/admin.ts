@@ -1007,6 +1007,11 @@ adminRouter.get('/economy', (_req, res) => {
     FROM telegram_purchase_orders o JOIN users u ON u.id = o.user_id
     ORDER BY o.created_at DESC LIMIT 100
   `).all();
+  const marketplaceOrders = db.prepare(`
+    SELECT o.*, u.username, u.full_name, u.phone
+    FROM marketplace_orders o JOIN users u ON u.id = o.user_id
+    ORDER BY o.created_at DESC LIMIT 150
+  `).all();
   const ledger = db
     .prepare(
       `SELECT sl.*, u.username, a.username as actor_username
@@ -1022,8 +1027,70 @@ adminRouter.get('/economy', (_req, res) => {
     plans: plans.map((p) => ({ ...p, benefits: JSON.parse(p.benefits_json || '[]') })),
     payments,
     telegramOrders,
+    marketplaceOrders,
     ledger,
   });
+});
+
+adminRouter.get('/marketplace/orders', requireSeniorAdmin, (_req, res) => {
+  const orders = db.prepare(`
+    SELECT o.*, u.username, u.full_name, u.phone
+    FROM marketplace_orders o JOIN users u ON u.id = o.user_id
+    ORDER BY CASE o.status WHEN 'awaiting_verification' THEN 0 WHEN 'payment_confirmed' THEN 1 ELSE 2 END,
+      o.created_at DESC LIMIT 200
+  `).all();
+  res.json({ orders });
+});
+
+adminRouter.patch('/marketplace/orders/:id', requireSeniorAdmin, async (req: AuthenticatedRequest, res) => {
+  const orderId = Number(req.params.id);
+  const action = String(req.body?.action || '');
+  const adminNote = String(req.body?.adminNote || '').trim().slice(0, 500);
+  if (!Number.isInteger(orderId) || !['confirm', 'complete', 'reject'].includes(action)) {
+    return res.status(400).json({ error: 'Некорректное действие с заказом.' });
+  }
+  const order = db.prepare('SELECT * FROM marketplace_orders WHERE id = ?').get(orderId) as any;
+  if (!order) return res.status(404).json({ error: 'Заказ не найден.' });
+  let nextStatus = '';
+  if (action === 'confirm' && order.status === 'awaiting_verification') nextStatus = 'payment_confirmed';
+  else if (action === 'complete' && order.status === 'payment_confirmed') nextStatus = 'completed';
+  else if (action === 'reject' && ['awaiting_payment', 'awaiting_verification', 'payment_confirmed'].includes(order.status)) nextStatus = 'rejected';
+  else return res.status(409).json({ error: 'Нельзя выполнить это действие для текущего статуса заказа.' });
+
+  db.prepare(`UPDATE marketplace_orders SET status = ?, admin_note = ?, updated_at = datetime('now') WHERE id = ?`)
+    .run(nextStatus, adminNote, orderId);
+  logAdminAudit(req.authUser!.id, 'marketplace_order_' + action, 'marketplace_order', orderId, { from: order.status, to: nextStatus }, req.ip || '');
+
+  const title = nextStatus === 'completed' ? 'Заказ выполнен' : nextStatus === 'rejected' ? 'Заказ отклонён' : 'Оплата подтверждена';
+  const message = nextStatus === 'completed'
+    ? `Заказ #${orderId} выполнен. Чек отправлен на ${order.email}, если почта настроена.`
+    : nextStatus === 'rejected'
+      ? `Заказ #${orderId} отклонён.${adminNote ? ' Причина: ' + adminNote : ''}`
+      : `Оплата по заказу #${orderId} подтверждена. Заказ ожидает выполнения.`;
+  const notification = createNotification(order.user_id, 'marketplace_order_update', title, message, { orderId, status: nextStatus });
+  sendToUser(order.user_id, 'notification:new', notification);
+
+  let emailSent = false;
+  if (nextStatus === 'completed' && process.env.RESEND_API_KEY && process.env.NEX_EMAIL_FROM) {
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: process.env.NEX_EMAIL_FROM,
+          to: [order.email],
+          subject: `NEX · Заказ #${orderId} выполнен`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto"><h2>Заказ NEX выполнен</h2><p>Номер заказа: <b>#${orderId}</b></p><p>Сумма: <b>${Number(order.amount_uzs).toLocaleString('en-US')} UZS</b></p><p>Услуга: <b>${order.service}</b></p><p>Спасибо за использование NEX.</p></div>`,
+        }),
+      });
+      emailSent = response.ok;
+      if (!response.ok) console.warn('[marketplace] Receipt email failed:', response.status);
+    } catch (error) {
+      console.warn('[marketplace] Receipt email failed:', error);
+    }
+    if (emailSent) db.prepare('UPDATE marketplace_orders SET email_sent = 1 WHERE id = ?').run(orderId);
+  }
+  res.json({ success: true, status: nextStatus, emailSent });
 });
 
 adminRouter.patch('/economy/packages/:id', requireSeniorAdmin, (req: AuthenticatedRequest, res) => {
