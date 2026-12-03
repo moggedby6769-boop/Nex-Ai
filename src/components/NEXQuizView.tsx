@@ -328,7 +328,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
               const timeoutId = window.setTimeout(() => controller.abort(), 90000);
               let result: any;
               try {
-                result = await apiFetch('/api/quiz/vocabulary',{method:'POST',body:JSON.stringify({level:selectedWordLevel,existingWords:existing}),signal:controller.signal});
+                result = await apiFetch('/api/quiz/vocabulary/generate',{method:'POST',body:JSON.stringify({level:selectedWordLevel,existingWords:existing}),signal:controller.signal});
               } finally { window.clearTimeout(timeoutId); }
               const seen = new Set([...levelWords,...collected].map(w=>w.word.toLowerCase()));
               const returnedWords = Array.isArray(result.words) ? result.words : [];
