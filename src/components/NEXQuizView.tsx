@@ -229,11 +229,11 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       if (prev.completed === 0) achievements.add('first');
       if (score === total) achievements.add('perfect');
       if (done.length >= 5) achievements.add('five');
-      const now = new Date();
-      const yesterdayDate = new Date(now); yesterdayDate.setDate(now.getDate() - 1);
-      const yesterday = [yesterdayDate.getFullYear(), String(yesterdayDate.getMonth() + 1).padStart(2, '0'), String(yesterdayDate.getDate()).padStart(2, '0')].join('-');
+      const yesterdayDate = new Date(today + 'T00:00:00.000Z');
+      yesterdayDate.setUTCDate(yesterdayDate.getUTCDate() - 1);
+      const yesterday = yesterdayDate.toISOString().slice(0, 10);
       const streak = prev.lastDay === today ? prev.streak : prev.lastDay === yesterday ? prev.streak + 1 : protectedStreak ? prev.streak : 1;
-      const activityDays = [...new Set([...(prev.activityDays || []), today])].slice(-365);
+      const activityDays = [...new Set([...(prev.activityDays || []), ...(protectedStreak ? [yesterday] : []), today])].slice(-365);
       return { ...prev, activityDays, xp: prev.xp + score * 20 + 10 + bonus, completed: prev.completed + 1, streak, lastDay: today, unlocked: nextUnlocked, done, achievements: [...achievements], correct: prev.correct + score, total: prev.total + total };
     });
     setTab('home');
