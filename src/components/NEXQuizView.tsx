@@ -320,16 +320,32 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
             const collected: Word[] = [];
             let generationDiagnostic = '';
             let attempts = 0;
-            while (levelWords.length + collected.length < 1000 && attempts < 2) {
+            let emptyRetries = 0;
+            while (levelWords.length + collected.length < 1000 && attempts < 40) {
               attempts += 1;
               const existing = [...levelWords, ...collected].map(w=>w.word);
-              setWordProgress('Генерируем пакет ' + attempts + ' из 2… Загружаем слова.');
-              const controller = new AbortController();
-              const timeoutId = window.setTimeout(() => controller.abort(), 90000);
-              let result: any;
-              try {
-                result = await apiFetch('/api/quiz/vocabulary/generate',{method:'POST',body:JSON.stringify({level:selectedWordLevel,existingWords:existing}),signal:controller.signal});
-              } finally { window.clearTimeout(timeoutId); }
+              setWordProgress('Пакет ' + attempts + ' из 40 · всего ' + (levelWords.length + collected.length) + ' / 1 000 слов');
+              let result: any = null;
+              let lastGenerationError = '';
+              for (let retry = 1; retry <= 3; retry++) {
+                const controller = new AbortController();
+                const timeoutId = window.setTimeout(() => controller.abort(), 90000);
+                try {
+                  setWordProgress('Пакет ' + attempts + ': запрос к ИИ, попытка ' + retry + ' из 3…');
+                  result = await apiFetch('/api/quiz/vocabulary/generate',{method:'POST',body:JSON.stringify({level:selectedWordLevel,existingWords:existing}),signal:controller.signal});
+                  if (Array.isArray(result?.words) && result.words.length > 0) break;
+                  lastGenerationError = 'ИИ вернул пустой список слов.';
+                } catch (retryError: any) {
+                  lastGenerationError = retryError?.name === 'AbortError' ? 'Превышено время ожидания ответа ИИ.' : (retryError?.message || 'Временная ошибка API.');
+                } finally { window.clearTimeout(timeoutId); }
+                if (retry < 3) await new Promise(resolve => window.setTimeout(resolve, 1200 * retry));
+              }
+              if (!Array.isArray(result?.words) || result.words.length === 0) {
+                emptyRetries += 1;
+                if (emptyRetries >= 3) throw new Error(lastGenerationError + ' Уже добавленные слова сохранены. Продолжи позже.');
+                continue;
+              }
+              emptyRetries = 0;
               const seen = new Set([...levelWords,...collected].map(w=>w.word.toLowerCase()));
               const returnedWords = Array.isArray(result.words) ? result.words : [];
               const fresh = returnedWords.filter((w:any)=>w.word && w.translation && !seen.has(String(w.word).toLowerCase())).map((w:any)=>({...w,date:new Date().toISOString(),level:selectedWordLevel}));
@@ -338,11 +354,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
               setWordProgress('Пакет ' + attempts + ': добавлено ' + fresh.length + ' новых слов. Всего в этой загрузке: ' + collected.length + '.');
               trackEvent('word_pack',{level:selectedWordLevel,detail:fresh.length+' новых слов'});
               if (!fresh.length) {
-                const duplicateCount = returnedWords.length;
-                const serverInfo = result.diagnostic ? ' Диагностика: ' + String(result.diagnostic).slice(0,180) : '';
-                generationDiagnostic = duplicateCount
-                  ? 'Gemini вернул ' + duplicateCount + ' слов, но все они уже есть в словаре. Попробуй ещё раз.' + serverInfo
-                  : 'API вернул пустой ответ вместо массива words. Получено: ' + JSON.stringify(result).slice(0,220) + serverInfo;
+                generationDiagnostic = 'ИИ вернул только повторяющиеся слова. Сохранённые слова не удалены — нажми продолжить позже.';
                 break;
               }
             }
