@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Award, CalendarCheck, Flame, RotateCcw, ShieldCheck, Target, X } from 'lucide-react';
+import { Award, RotateCcw, ShieldCheck, Target, X } from 'lucide-react';
 import {
   NEX_BOOST_FLAGS, claimBoostFreeze, getDueBoostWords, readBoostState,
   recordBoostReview, writeBoostState, type BoostWord, type BoostState,
