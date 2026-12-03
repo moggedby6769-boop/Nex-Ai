@@ -9,7 +9,6 @@ type Props = {
   streak: number;
   achievements: string[];
   words: BoostWord[];
-  missed: string[];
   onReviewed: (word: string, knewIt: boolean) => void;
 };
 
@@ -17,7 +16,7 @@ const achievementLabels: Record<string, string> = {
   first: 'Первый урок', perfect: 'Без ошибок', five: '5 тем пройдено',
 };
 
-export function LearningBoostPanel({ streak, achievements, words, missed, onReviewed }: Props) {
+export function LearningBoostPanel({ streak, achievements, words, onReviewed }: Props) {
   const [boost, setBoost] = useState<BoostState>(() => readBoostState());
   const [reviewOpen, setReviewOpen] = useState(false);
   const [reviewIndex, setReviewIndex] = useState(0);
@@ -27,7 +26,8 @@ export function LearningBoostPanel({ streak, achievements, words, missed, onRevi
   useEffect(() => {
     const refresh = () => setBoost(readBoostState());
     window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
+    window.addEventListener('nex-boost-change', refresh);
+    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('nex-boost-change', refresh); };
   }, []);
 
   const setGoal = (goal: number) => {
