@@ -4,5 +4,6 @@ import './index.css';
 import './nex-polish.css';
 import './nex-design-system.css';
 import './nex-bottom-nav.css';
+import './nex-quiz-home.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
