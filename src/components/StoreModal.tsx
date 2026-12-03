@@ -395,7 +395,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   })();
   const expiryValue = activeMarketOrder?.payment?.expiresAt || activeMarketOrder?.order?.expiresAt || activeMarketOrder?.order?.expires_at;
   const expiryText = expiryValue ? String(expiryValue).trim().replace(' ', 'T') : '';
-  const expiryMs = expiryText ? Date.parse(/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(expiryText) ? expiryText : expiryText + 'Z') : 0;
+  const expiryMs = expiryText ? Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(expiryText) ? expiryText : expiryText + 'Z') : 0;
   const secondsLeft = expiryMs ? Math.max(0, Math.floor((expiryMs - marketNow) / 1000)) : 0;
   const marketplaceStatusLabel = (status: string) => ({
     awaiting_payment: 'Ожидает оплаты',
