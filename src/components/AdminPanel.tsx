@@ -473,7 +473,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   ];
 
   return (
-    <div className="flex-1 h-full flex flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
+    <div className="nex-admin-screen flex-1 h-full flex flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
       <header className="px-4 sm:px-6 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2 max-w-6xl mx-auto">
           <div>
@@ -490,7 +490,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </div>
 
         {/* 7 Primary Required Admin Sections */}
-        <nav className="flex gap-1.5 overflow-x-auto pb-0.5 max-w-6xl mx-auto">
+        <nav aria-label="Admin sections" className="nex-admin-nav flex gap-1.5 overflow-x-auto pb-1 max-w-6xl mx-auto">
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;

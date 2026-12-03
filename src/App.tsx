@@ -655,7 +655,7 @@ export default function App() {
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
     { id: 'chats', label: t(currentUser.language, 'chats'), icon: MessageSquare, badge: totalUnreadChats },
     { id: 'dep', label: 'Quiz', icon: Gamepad2 },
-    { id: 'profile', label: 'Profile', icon: UserCircle2 },
+    { id: 'profile', label: t(currentUser.language, 'profile'), icon: UserCircle2 },
   ];
   if (isAuthorizedAdmin) {
     navItems.push({ id: 'admin', label: t(currentUser.language, 'adminPanel'), icon: Shield });

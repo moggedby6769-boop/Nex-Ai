@@ -308,7 +308,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
   if (section === 'stars') return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md" onClick={onClose}>
-      <section onClick={(e) => e.stopPropagation()} className="nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>

@@ -897,7 +897,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   return (
     <div
-      className="flex-1 flex flex-col h-full min-h-0 bg-[#E5E5EA] dark:bg-[#000000] relative overflow-hidden"
+      className="nex-chat-screen flex-1 flex flex-col h-full min-h-0 bg-[#E5E5EA] dark:bg-[#000000] relative overflow-hidden"
       onPointerMove={(e) => {
         if (!activeTheme.wallpaperParallax) return;
         const rect = e.currentTarget.getBoundingClientRect();

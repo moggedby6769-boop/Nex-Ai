@@ -341,7 +341,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const matchesFilter = (label: string) => !sq || label.toLowerCase().includes(sq);
 
   return (
-    <div className="flex-1 h-full overflow-y-auto bg-[#F2F2F7] dark:bg-[#000000]">
+    <div className="nex-settings-screen flex-1 h-full overflow-y-auto bg-[#F2F2F7] dark:bg-[#000000]">
       {/* Hidden input for instant "Change Profile Photo" row */}
       <input
         ref={quickPhotoInputRef}

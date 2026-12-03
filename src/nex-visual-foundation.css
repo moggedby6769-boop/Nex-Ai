@@ -1,0 +1,350 @@
+/* NEX Phase 1 — shared iOS-inspired visual foundation.
+   Additive presentation layer. Existing application logic and component state are untouched. */
+:root {
+  --nex-ui-bg: #080a10;
+  --nex-ui-surface: #171a22;
+  --nex-ui-surface-raised: #202430;
+  --nex-ui-surface-glass: rgba(24, 28, 39, .78);
+  --nex-ui-text: #f7f8fc;
+  --nex-ui-muted: #a1a8b8;
+  --nex-ui-line: rgba(255, 255, 255, .09);
+  --nex-ui-accent: #4b9cff;
+  --nex-ui-accent-soft: rgba(75, 156, 255, .15);
+  --nex-ui-radius-sm: 12px;
+  --nex-ui-radius-md: 17px;
+  --nex-ui-radius-lg: 22px;
+  --nex-ui-radius-xl: 28px;
+  --nex-ui-shadow: 0 16px 42px rgba(0, 0, 0, .22);
+  --nex-ui-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+html:not(.dark) {
+  --nex-ui-bg: #f2f3f7;
+  --nex-ui-surface: #fff;
+  --nex-ui-surface-raised: #f8f9fc;
+  --nex-ui-surface-glass: rgba(255, 255, 255, .82);
+  --nex-ui-text: #171923;
+  --nex-ui-muted: #626b7b;
+  --nex-ui-line: rgba(30, 38, 55, .10);
+  --nex-ui-shadow: 0 12px 34px rgba(26, 39, 65, .09);
+}
+
+.nex-app-shell {
+  color: var(--nex-ui-text);
+  isolation: isolate;
+  min-height: 100dvh;
+  min-height: -webkit-fill-available;
+  background-color: var(--nex-ui-bg);
+}
+
+.nex-app-shell :where(button, a, [role="button"], input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nex-app-shell :where(button, [role="button"], a):focus-visible {
+  outline: 2px solid var(--nex-ui-accent);
+  outline-offset: 3px;
+}
+
+.nex-app-shell :where(input, select, textarea) {
+  accent-color: var(--nex-ui-accent);
+}
+
+.nex-ui-screen {
+  min-width: 0;
+  min-height: 0;
+  color: var(--nex-ui-text);
+}
+
+.nex-ui-group {
+  overflow: hidden;
+  color: var(--nex-ui-text);
+  background: var(--nex-ui-surface);
+  border: 1px solid var(--nex-ui-line);
+  border-radius: var(--nex-ui-radius-lg);
+  box-shadow: var(--nex-ui-shadow);
+}
+
+.nex-ui-group-row + .nex-ui-group-row {
+  border-top: 1px solid var(--nex-ui-line);
+}
+
+.nex-ui-glass {
+  color: var(--nex-ui-text);
+  background: var(--nex-ui-surface-glass);
+  border: 1px solid var(--nex-ui-line);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+.nex-ui-icon-tile {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  border-radius: var(--nex-ui-radius-sm);
+}
+
+.nex-ui-muted { color: var(--nex-ui-muted); }
+
+.nex-ui-touch {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nex-ui-press {
+  transform: translateZ(0);
+  transition: transform 180ms var(--nex-ui-ease), opacity 180ms ease, background-color 180ms ease;
+}
+
+.nex-ui-press:active { transform: scale(.97); }
+
+.nex-ui-enter {
+  animation: nexUiEnter 220ms var(--nex-ui-ease) both;
+}
+
+@keyframes nexUiEnter {
+  from { opacity: 0; transform: translateY(7px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@supports (height: 100dvh) {
+  .nex-app-shell { min-height: 100dvh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nex-app-shell *,
+  .nex-app-shell *::before,
+  .nex-app-shell *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .nex-ui-press:active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nex-ui-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--nex-ui-surface);
+  }
+}
+
+
+/* Contacts — cohesive iOS directory surface */
+.nex-contacts-screen > header {
+  background: var(--nex-ui-surface-glass);
+  border-color: var(--nex-ui-line);
+  -webkit-backdrop-filter: blur(26px) saturate(1.55);
+  backdrop-filter: blur(26px) saturate(1.55);
+}
+.nex-contacts-screen input {
+  border: 1px solid transparent;
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.nex-contacts-screen input:focus {
+  border-color: color-mix(in srgb, var(--nex-ui-accent) 55%, transparent);
+  box-shadow: 0 0 0 3px var(--nex-ui-accent-soft);
+}
+.nex-contacts-screen section > .bg-white,
+.nex-contacts-screen section > div.bg-white,
+.nex-contacts-screen section > div > .bg-white {
+  border: 1px solid var(--nex-ui-line);
+  box-shadow: 0 5px 18px rgba(15, 23, 42, .045);
+}
+.dark .nex-contacts-screen section > .bg-white,
+.dark .nex-contacts-screen section > div.bg-white,
+.dark .nex-contacts-screen section > div > .bg-white {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .16);
+}
+.nex-contacts-screen button {
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-contacts-screen button:active {
+  transition-duration: 90ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-contacts-screen input { transition: none; }
+}
+
+/* Settings — consistent grouped surfaces and accessible control feedback */
+.nex-settings-screen {
+  color: var(--nex-ui-text);
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+}
+.nex-settings-screen :where(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-settings-screen :where(button, a) {
+  transition: background-color 180ms var(--nex-ui-ease), border-color 180ms var(--nex-ui-ease), opacity 180ms ease, transform 180ms var(--nex-ui-ease);
+}
+.nex-settings-screen :where(button, a):active {
+  transform: scale(.985);
+}
+.nex-settings-screen :where(input, select, textarea) {
+  accent-color: var(--nex-ui-accent);
+}
+.nex-settings-screen :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--nex-ui-accent) 72%, transparent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-settings-screen :where(button, a) { transition: none; }
+  .nex-settings-screen :where(button, a):active { transform: none; }
+}
+
+/* Chat conversation — refined Telegram-like header, composer and controls */
+.nex-chat-screen > header {
+  background: var(--nex-ui-surface-glass);
+  border-color: var(--nex-ui-line);
+  -webkit-backdrop-filter: blur(28px) saturate(1.65);
+  backdrop-filter: blur(28px) saturate(1.65);
+}
+.nex-chat-screen > header button,
+.nex-chat-screen form button,
+.nex-chat-screen form label {
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--nex-ui-ease);
+}
+.nex-chat-screen > header button:active,
+.nex-chat-screen form button:active {
+  transform: scale(.94);
+}
+.nex-chat-screen form input[type="text"] {
+  min-width: 0;
+  border-color: var(--nex-ui-line);
+  transition: border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+.nex-chat-screen form input[type="text"]:focus {
+  border-color: color-mix(in srgb, var(--nex-ui-accent) 58%, transparent);
+  box-shadow: 0 0 0 3px var(--nex-ui-accent-soft);
+}
+.nex-chat-screen :where(button, input, textarea):focus-visible {
+  outline-color: var(--nex-ui-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-chat-screen > header button,
+  .nex-chat-screen form button,
+  .nex-chat-screen form label,
+  .nex-chat-screen form input[type="text"] { transition: none; }
+  .nex-chat-screen > header button:active,
+  .nex-chat-screen form button:active { transform: none; }
+}
+
+/* Stories rail and gift shop surfaces */
+.nex-stories-bar {
+  border-color: var(--nex-ui-line);
+  background: var(--nex-ui-surface-glass);
+  -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  backdrop-filter: blur(26px) saturate(1.6);
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.nex-stories-bar::-webkit-scrollbar { display: none; }
+.nex-stories-bar button {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms var(--nex-ui-ease), filter 180ms ease;
+}
+.nex-stories-bar button:active { transform: scale(.94); }
+.nex-store-shell {
+  border: 1px solid var(--nex-ui-line);
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .42);
+  overscroll-behavior: contain;
+}
+.nex-store-shell :where(button, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms var(--nex-ui-ease), filter 180ms ease, border-color 180ms ease;
+}
+.nex-store-shell :where(button, [role="button"]):active { transform: scale(.975); }
+.nex-store-shell :where(input, select):focus-visible {
+  outline: 2px solid var(--nex-ui-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-stories-bar button, .nex-store-shell :where(button, [role="button"]) { transition: none; }
+  .nex-stories-bar button:active, .nex-store-shell :where(button, [role="button"]):active { transform: none; }
+}
+
+/* Admin console: stable horizontal navigation on narrow screens */
+.nex-admin-screen { color: var(--nex-ui-text); }
+.nex-admin-screen > header {
+  background: var(--nex-ui-surface-glass);
+  border-color: var(--nex-ui-line);
+  -webkit-backdrop-filter: blur(26px) saturate(1.55);
+  backdrop-filter: blur(26px) saturate(1.55);
+}
+.nex-admin-nav {
+  width: 100%;
+  min-width: 0;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 12px;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-admin-nav::-webkit-scrollbar { display: none; }
+.nex-admin-nav > button {
+  min-height: 40px;
+  flex: 0 0 auto;
+  border: 1px solid var(--nex-ui-line);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms var(--nex-ui-ease), background-color 180ms ease;
+}
+.nex-admin-nav > button:active { transform: scale(.96); }
+.nex-admin-screen :where(input, select, textarea):focus-visible {
+  outline: 2px solid var(--nex-ui-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .nex-admin-screen > header { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .nex-admin-nav { padding-right: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-admin-nav > button { transition: none; }
+  .nex-admin-nav > button:active { transform: none; }
+}
+
+/* Quiz, DEP and profile surfaces */
+.nex-quiz-shell {
+  isolation: isolate;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior: none;
+}
+.nex-quiz-shell :where(button, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.nex-quiz-shell :where(button, [role="button"]):focus-visible,
+.nex-dep-screen :where(button, [role="button"]):focus-visible,
+.nex-profile-panel :where(button, [role="button"], input, textarea):focus-visible {
+  outline: 2px solid var(--nex-ui-accent);
+  outline-offset: 3px;
+}
+.nex-quiz-shell :where(button):active:not(:disabled),
+.nex-dep-screen :where(button):active:not(:disabled) {
+  filter: brightness(1.08);
+}
+.nex-dep-screen {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-dep-screen :where(button) { min-height: 40px; }
+.nex-profile-panel {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  border-color: var(--nex-ui-line);
+}
+.nex-profile-panel > :first-child { scroll-margin-top: env(safe-area-inset-top); }
+@media (prefers-reduced-motion: reduce) {
+  .nex-quiz-shell *, .nex-dep-screen *, .nex-profile-panel * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
