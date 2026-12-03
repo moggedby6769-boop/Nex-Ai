@@ -1052,18 +1052,10 @@ adminRouter.patch('/marketplace/orders/:id', requireSeniorAdmin, async (req: Aut
   else if (action === 'reject' && ['awaiting_payment', 'awaiting_verification', 'payment_confirmed'].includes(order.status)) nextStatus = 'rejected';
   else return res.status(409).json({ error: 'Нельзя выполнить это действие для текущего статуса заказа.' });
 
-  db.prepare(`UPDATE marketplace_orders SET status = ?, admin_note = ?, updated_at = datetime('now') WHERE id = ?`)
-    .run(nextStatus, adminNote, orderId);
+  const update = db.prepare(`UPDATE marketplace_orders SET status = ?, admin_note = ?, updated_at = datetime('now') WHERE id = ? AND status = ?`)
+    .run(nextStatus, adminNote, orderId, order.status);
+  if (update.changes !== 1) return res.status(409).json({ error: 'Статус заказа уже изменился. Обнови список.' });
   logAdminAudit(req.authUser!.id, 'marketplace_order_' + action, 'marketplace_order', orderId, { from: order.status, to: nextStatus }, req.ip || '');
-
-  const title = nextStatus === 'completed' ? 'Заказ выполнен' : nextStatus === 'rejected' ? 'Заказ отклонён' : 'Оплата подтверждена';
-  const message = nextStatus === 'completed'
-    ? `Заказ #${orderId} выполнен. Чек отправлен на ${order.email}, если почта настроена.`
-    : nextStatus === 'rejected'
-      ? `Заказ #${orderId} отклонён.${adminNote ? ' Причина: ' + adminNote : ''}`
-      : `Оплата по заказу #${orderId} подтверждена. Заказ ожидает выполнения.`;
-  const notification = createNotification(order.user_id, 'marketplace_order_update', title, message, { orderId, status: nextStatus });
-  sendToUser(order.user_id, 'notification:new', notification);
 
   let emailSent = false;
   if (nextStatus === 'completed' && process.env.RESEND_API_KEY && process.env.NEX_EMAIL_FROM) {
@@ -1083,8 +1075,19 @@ adminRouter.patch('/marketplace/orders/:id', requireSeniorAdmin, async (req: Aut
     } catch (error) {
       console.warn('[marketplace] Receipt email failed:', error);
     }
-    if (emailSent) db.prepare('UPDATE marketplace_orders SET email_sent = 1 WHERE id = ?').run(orderId);
+    if (emailSent) db.prepare('UPDATE marketplace_orders SET email_sent = 1 WHERE id = ? AND status = ?').run(orderId, 'completed');
   }
+
+  const title = nextStatus === 'completed' ? 'Заказ выполнен' : nextStatus === 'rejected' ? 'Заказ отклонён' : 'Оплата подтверждена';
+  const message = nextStatus === 'completed'
+    ? (emailSent
+      ? `Заказ #${orderId} выполнен. Чек отправлен на ${order.email}.`
+      : `Заказ #${orderId} выполнен. Чек по email не отправлен: почтовая отправка не настроена или недоступна.`)
+    : nextStatus === 'rejected'
+      ? `Заказ #${orderId} отклонён.${adminNote ? ' Причина: ' + adminNote : ''}`
+      : `Оплата по заказу #${orderId} подтверждена. Заказ ожидает выполнения.`;
+  const notification = createNotification(order.user_id, 'marketplace_order_update', title, message, { orderId, status: nextStatus, emailSent });
+  sendToUser(order.user_id, 'notification:new', notification);
   res.json({ success: true, status: nextStatus, emailSent });
 });
 
