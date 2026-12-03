@@ -334,6 +334,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
               const returnedWords = Array.isArray(result.words) ? result.words : [];
               const fresh = returnedWords.filter((w:any)=>w.word && w.translation && !seen.has(String(w.word).toLowerCase())).map((w:any)=>({...w,date:new Date().toISOString(),level:selectedWordLevel}));
               collected.push(...fresh);
+              if (fresh.length) setData(p=>({...p,words:[...p.words,...fresh]}));
               setWordProgress('Пакет ' + attempts + ': добавлено ' + fresh.length + ' новых слов. Всего в этой загрузке: ' + collected.length + '.');
               trackEvent('word_pack',{level:selectedWordLevel,detail:fresh.length+' новых слов'});
               if (!fresh.length) {
@@ -345,7 +346,6 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
                 break;
               }
             }
-            if (collected.length) setData(p=>({...p,words:[...p.words,...collected]}));
             if (generationDiagnostic) setWordError(generationDiagnostic);
             else if (levelWords.length + collected.length < 1000) setWordError('Добавлено '+collected.length+' слов. Для продолжения нажми кнопку ещё раз.');
           } catch(err:any) { setWordError(err?.name === 'AbortError' ? 'Сервер не ответил за 90 секунд. Попробуй ещё раз — уже добавленные ранее слова сохраняются.' : (err.message || 'Не удалось загрузить слова. Проверь подключение ИИ на сервере.')); }
