@@ -30,7 +30,7 @@ async function startServer() {
     next();
   });
 
-  app.get('/api/health', (_req, res) => {
+  // Isolated Telegram Mini App storefront; existing NEX routes remain unchanged.\n  app.use('/store', express.static(path.resolve(process.cwd(), 'mini-app'), { index: 'index.html' }));\n  app.get('/api/health', (_req, res) => {
     res.json({ ok: true, service: 'nex', timestamp: new Date().toISOString() });
   });
 
