@@ -173,8 +173,7 @@ async function generateVocabulary(req: AuthenticatedRequest, res: any) {
     const detail = typeof error?.message === 'string' ? error.message.slice(0, 220) : '';
     res.status(503).json({ error: detail ? 'Gemini error: ' + detail : 'Word generation is temporarily unavailable. Try again.' });
   }
-});
-
+}
 
 quizRouter.post('/vocabulary', generateVocabulary);
 quizRouter.post('/vocabulary/generate', generateVocabulary);
