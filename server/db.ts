@@ -713,6 +713,7 @@ export function initDatabase() {
       item_id INTEGER NOT NULL,
       item_name TEXT NOT NULL,
       amount_uzs INTEGER NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'cancelled')),
       idempotency_key TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -722,6 +723,9 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_telegram_orders_status ON telegram_purchase_orders(status, created_at);
   `);
 
+  try { db.exec("ALTER TABLE telegram_purchase_orders ADD COLUMN reason TEXT NOT NULL DEFAULT ''"); } catch {}
+  db.prepare('UPDATE premium_plans SET price_uzs = 29000 WHERE duration_days = 30').run();
+  db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365').run();
   seedPlatformDefaults();
 }
 
@@ -921,7 +925,7 @@ function seedPlatformDefaults() {
     insertPlan.run(
       'NEX Premium Monthly',
       30,
-      45000,
+      29000,
       300,
       JSON.stringify([
         'Verified Premium profile badge',
@@ -934,7 +938,7 @@ function seedPlatformDefaults() {
     insertPlan.run(
       'NEX Premium Annual',
       365,
-      420000,
+      249000,
       2800,
       JSON.stringify([
         'Everything in Monthly Premium',
