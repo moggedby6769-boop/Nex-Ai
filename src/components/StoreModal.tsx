@@ -180,6 +180,9 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         if (activeMarketOrder?.order?.id) {
           const latest = (history.orders || []).find((item: any) => item.id === activeMarketOrder.order.id);
           if (latest) setActiveMarketOrder((prev: any) => ({ ...prev, order: { ...prev.order, ...latest } }));
+        } else {
+          const unpaid = (history.orders || []).find((item: any) => item.status === 'awaiting_payment');
+          if (unpaid) setActiveMarketOrder({ order: { ...unpaid, amountUzs: unpaid.amount_uzs, expiresAt: unpaid.expires_at }, payment: config.payment });
         }
       } catch (error: any) {
         if (active) setMarketError(error?.message || 'Не удалось загрузить Marketplace.');
