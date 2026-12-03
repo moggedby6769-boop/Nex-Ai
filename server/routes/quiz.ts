@@ -52,7 +52,7 @@ quizRouter.post('/session', (req: AuthenticatedRequest, res) => {
 quizRouter.post('/events', (req: AuthenticatedRequest, res) => {
   const b = req.body || {};
   const type = String(b.type || '').slice(0, 40);
-  if (!['lesson_start','question_view','answer','lesson_complete','hint','translation','coach_question','word_pack'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
+  if (!['lesson_start','question_view','answer','lesson_complete','hint','translation','coach_question','word_pack','homework_submit'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
   db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       req.authUser!.id, String(b.sessionId || '').slice(0,80) || null, type,
@@ -314,6 +314,11 @@ quizRouter.post('/vocabulary/generate', generateVocabulary);
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
+  const premiumOnly = category.toLowerCase().includes('ielts') || category === 'Writing Task 1' || category === 'Writing Task 2';
+  if (premiumOnly) {
+    const user = db.prepare('SELECT is_premium FROM users WHERE id = ?').get(req.authUser!.id) as any;
+    if (!user?.is_premium) return res.status(403).json({ error: 'Этот учебный модуль доступен в NEX Premium.' });
+  }
   const cachedPractice = db.prepare('SELECT questions_json FROM quiz_practice_cache WHERE level = ? AND category = ?').get(level, category) as any;
   if (cachedPractice) {
     const questions = parseJson(cachedPractice.questions_json, []);
