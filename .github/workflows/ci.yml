@@ -4,7 +4,7 @@ on:
   push:
     branches: [nex-fixes]
   pull_request:
-    branches: [main]
+    branches: [main, nex-fixes]
   workflow_dispatch:
 
 permissions:
