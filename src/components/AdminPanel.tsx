@@ -202,6 +202,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
   // Economy, Communities, Moderation, Announcements, Platform, Audit
   const [economy, setEconomy] = useState<any>(null);
+  const [marketplaceOrderFilter, setMarketplaceOrderFilter] = useState('all');
   const [editingPlan, setEditingPlan] = useState<Record<number, { price_stars: number; price_uzs: number }>>({});
   const [communities, setCommunities] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
@@ -1816,10 +1817,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
             </div>
 
             <div className="rounded-2xl bg-white p-5 dark:bg-[#1C1C1E] space-y-3">
-              <h3 className="text-sm font-semibold">Marketplace Beta · Заказы ({economy.marketplaceOrders?.length || 0})</h3>
-              {!economy.marketplaceOrders?.length ? <p className="text-xs text-slate-500">Заказов пока нет. Раздел появится после включения Marketplace Beta.</p> : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Marketplace Beta · Заказы ({(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).length})</h3>
+                <select value={marketplaceOrderFilter} onChange={(e)=>setMarketplaceOrderFilter(e.target.value)} className="rounded-lg border border-black/10 bg-transparent px-2 py-2 text-[11px] dark:border-white/10">
+                  <option value="all">Все статусы</option>
+                  <option value="awaiting_payment">Ожидают оплаты</option>
+                  <option value="awaiting_verification">Проверка оплаты</option>
+                  <option value="payment_confirmed">Оплачено</option>
+                  <option value="completed">Выполнено</option>
+                  <option value="rejected">Отклонено</option>
+                  <option value="expired">Истекло</option>
+                </select>
+              </div>
+              {!(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).length ? <p className="text-xs text-slate-500">Заказов с таким статусом нет.</p> : (
                 <div className="space-y-2 text-xs">
-                  {economy.marketplaceOrders.map((order: any) => (
+                  {(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).map((order: any) => (
                     <div key={order.id} className="rounded-xl bg-[#F2F2F7] p-3 dark:bg-[#2C2C2E]">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
