@@ -418,12 +418,12 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
           try {
             const status = await apiFetch('/api/quiz/vocabulary/status');
             if (status?.route !== 'nex-vocabulary-v4-20261203') {
-              throw new Error('Версия клиента и сервера не совпадает. Обнови Preview из ветки nex-fixes. Код клиента: v3-20261203.');
+              throw new Error('Версия клиента и сервера не совпадает. Обнови Preview из ветки nex-fixes. Код клиента: v4-20261203.');
             }
             if (!status?.geminiKeyConfigured) {
               setWordProgress('Gemini пока не подключён — загружаем встроенный словарь.');
             }
-            setWordProgress('Проверяем POST-запрос Preview…');
+            setWordProgress(status?.geminiKeyConfigured ? 'Проверяем POST-запрос сервера…' : 'Gemini не подключён — проверяем сервер и готовим встроенные слова…');
             const postProbe = await apiFetch('/api/quiz/vocabulary/probe', { method: 'POST', body: JSON.stringify({ check: true }) });
             if (postProbe?.route !== 'nex-vocabulary-post-probe-v1') {
               throw new Error('POST-проверка сервера не пройдена. Preview не вернул ожидаемый JSON-ответ.');
