@@ -101,14 +101,16 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [marketNow, setMarketNow] = useState(Date.now());
 
   const loadStoreMeta = async () => {
-    const [sData, wData, cData] = await Promise.all([
+    const [sData, wData, cData, marketplaceData] = await Promise.all([
       apiFetch('/api/store'),
       apiFetch('/api/wallet/transactions'),
       apiFetch('/api/contacts'),
+      apiFetch('/api/marketplace/config').catch(() => ({ enabled: false })),
     ]);
     setStore(sData);
     setLedger(wData.ledger || []);
     setContacts(cData.contacts || []);
+    setMarketConfig(marketplaceData);
     if (sData.gifts?.length > 0 && !spotlightGift) {
       setSpotlightGift(sData.gifts.find((g: GiftItem) => g.is_featured) || sData.gifts[0]);
     }
@@ -447,7 +449,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
             <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
           </div>
-          <div className="flex items-center gap-2"><button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button><button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><X className="h-4 w-4" /></button></div>
+          <div className="flex items-center gap-2">{marketConfig?.enabled ? <button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button> : null}<button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><X className="h-4 w-4" /></button></div>
         </header>
 
         <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
