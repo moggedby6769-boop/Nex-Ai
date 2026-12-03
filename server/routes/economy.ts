@@ -162,6 +162,147 @@ economyRouter.post('/telegram-orders', (req: AuthenticatedRequest, res) => {
   res.status(201).json({ success: true, orderId: order.id, status: order.status, telegramUrl: `https://t.me/SkinPorts?text=${encodeURIComponent(message)}` });
 });
 
+function marketplacePricing() {
+  const number = (key: string) => Math.max(0, Math.floor(Number(process.env[key] || 0)));
+  return {
+    starsPer100Uzs: number('NEX_MARKETPLACE_STARS_PER_100_UZS'),
+    premium3MonthsUzs: number('NEX_MARKETPLACE_PREMIUM_3_MONTH_UZS'),
+    premium6MonthsUzs: number('NEX_MARKETPLACE_PREMIUM_6_MONTH_UZS'),
+    premium12MonthsUzs: number('NEX_MARKETPLACE_PREMIUM_12_MONTH_UZS'),
+    steamUsdRateUzs: number('NEX_MARKETPLACE_STEAM_USD_RATE_UZS'),
+  };
+}
+
+function marketplaceEnabled() {
+  const p = marketplacePricing();
+  return process.env.NEX_MARKETPLACE_BETA_ENABLED === 'true'
+    && Boolean((process.env.NEX_MARKETPLACE_CARD_NUMBER || '').replace(/\D/g, ''))
+    && Boolean((process.env.NEX_MARKETPLACE_CARD_HOLDER || '').trim())
+    && Boolean(p.starsPer100Uzs || p.premium3MonthsUzs || p.premium6MonthsUzs || p.premium12MonthsUzs || p.steamUsdRateUzs);
+}
+
+async function notifyMarketplaceAdmins(order: any, buyer: AuthenticatedRequest['authUser']) {
+  const admins = db.prepare("SELECT id FROM users WHERE role IN ('admin', 'super_admin') AND status = 'approved'").all() as { id: number }[];
+  const detail = `#${order.id} · ${order.service} · @${buyer?.username || 'user'} · ${Number(order.amount_uzs).toLocaleString('en-US')} UZS · ${order.status}`;
+  for (const admin of admins) {
+    const notification = createNotification(admin.id, 'marketplace_order', 'Новый заказ Marketplace', detail, { orderId: order.id });
+    sendToUser(admin.id, 'notification:new', notification);
+  }
+  const token = (process.env.NEX_TELEGRAM_BOT_TOKEN || '').trim();
+  const chatId = (process.env.NEX_TELEGRAM_ADMIN_CHAT_ID || '').trim();
+  if (token && chatId) {
+    try {
+      await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text: detail }),
+      });
+    } catch (error) {
+      console.warn('[marketplace] Telegram admin notification failed:', error);
+    }
+  }
+}
+
+economyRouter.get('/marketplace/config', (req: AuthenticatedRequest, res) => {
+  const pricing = marketplacePricing();
+  const enabled = marketplaceEnabled();
+  res.json({
+    enabled,
+    configured: enabled,
+    payment: enabled ? {
+      cardNumber: String(process.env.NEX_MARKETPLACE_CARD_NUMBER || '').replace(/\s/g, ''),
+      cardHolder: String(process.env.NEX_MARKETPLACE_CARD_HOLDER || ''),
+      windowMinutes: Math.min(60, Math.max(5, Number(process.env.NEX_MARKETPLACE_PAYMENT_WINDOW_MINUTES || 20))),
+    } : null,
+    pricing,
+  });
+});
+
+economyRouter.get('/marketplace/orders/mine', (req: AuthenticatedRequest, res) => {
+  db.prepare("UPDATE marketplace_orders SET status = 'expired', updated_at = datetime('now') WHERE user_id = ? AND status = 'awaiting_payment' AND datetime(expires_at) <= datetime('now')").run(req.authUser!.id);
+  const orders = db.prepare(`SELECT id, service, quantity, months, steam_amount_usd, telegram_username, steam_login,
+    email, amount_uzs, status, expires_at, admin_note, created_at, updated_at
+    FROM marketplace_orders WHERE user_id = ? ORDER BY id DESC LIMIT 30`).all(req.authUser!.id);
+  res.json({ orders });
+});
+
+economyRouter.post('/marketplace/orders', async (req: AuthenticatedRequest, res) => {
+  if (!marketplaceEnabled()) return res.status(503).json({ error: 'Marketplace Beta пока не настроен администратором.' });
+  const body = req.body || {};
+  const service = String(body.service || '');
+  const telegramUsername = String(body.telegramUsername || '').trim();
+  const steamLogin = String(body.steamLogin || '').trim();
+  const email = String(body.email || '').trim().toLowerCase();
+  const idempotencyKey = String(body.idempotencyKey || crypto.randomUUID()).slice(0, 128);
+  const usernameOk = /^@[A-Za-z0-9_]{5,32}$/.test(telegramUsername);
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!['telegram_stars', 'telegram_premium', 'steam_topup'].includes(service)) return res.status(400).json({ error: 'Выбери услугу из списка.' });
+  if (!usernameOk) return res.status(400).json({ error: 'Укажи корректный Telegram username в формате @username.' });
+  if (!emailOk) return res.status(400).json({ error: 'Укажи корректный email.' });
+  if (service === 'steam_topup' && !/^[A-Za-z0-9_.-]{2,64}$/.test(steamLogin)) return res.status(400).json({ error: 'Укажи корректный Steam login.' });
+
+  const pricing = marketplacePricing();
+  let quantity = 0;
+  let months = 0;
+  let steamAmountUsd = 0;
+  let amountUzs = 0;
+  if (service === 'telegram_stars') {
+    quantity = Number(body.quantity);
+    if (!Number.isInteger(quantity) || quantity < 50 || quantity > 10000 || quantity % 50 !== 0) return res.status(400).json({ error: 'Количество Stars должно быть от 50 до 10 000 и кратно 50.' });
+    if (!pricing.starsPer100Uzs) return res.status(503).json({ error: 'Цена Telegram Stars ещё не настроена.' });
+    amountUzs = Math.ceil(quantity / 100 * pricing.starsPer100Uzs);
+  } else if (service === 'telegram_premium') {
+    months = Number(body.months);
+    const premiumPrice: Record<number, number> = { 3: pricing.premium3MonthsUzs, 6: pricing.premium6MonthsUzs, 12: pricing.premium12MonthsUzs };
+    if (![3, 6, 12].includes(months)) return res.status(400).json({ error: 'Выбери Premium на 3, 6 или 12 месяцев.' });
+    amountUzs = premiumPrice[months];
+    if (!amountUzs) return res.status(503).json({ error: 'Цена Telegram Premium ещё не настроена.' });
+  } else {
+    steamAmountUsd = Number(body.steamAmountUsd);
+    if (!Number.isInteger(steamAmountUsd) || steamAmountUsd < 5 || steamAmountUsd > 500) return res.status(400).json({ error: 'Сумма Steam должна быть от 5 до 500 USD.' });
+    if (!pricing.steamUsdRateUzs) return res.status(503).json({ error: 'Курс Steam ещё не настроен.' });
+    amountUzs = Math.ceil(steamAmountUsd * pricing.steamUsdRateUzs);
+  }
+  if (!Number.isSafeInteger(amountUzs) || amountUzs < 1000) return res.status(400).json({ error: 'Некорректная сумма заказа.' });
+
+  let order = db.prepare('SELECT * FROM marketplace_orders WHERE user_id = ? AND idempotency_key = ?').get(req.authUser!.id, idempotencyKey) as any;
+  if (!order) {
+    const recentCount = (db.prepare(`SELECT COUNT(*) as count FROM marketplace_orders
+      WHERE user_id = ? AND created_at >= datetime('now', '-10 minutes')`).get(req.authUser!.id) as any).count || 0;
+    if (recentCount >= 5) return res.status(429).json({ error: 'Слишком много заказов. Подожди 10 минут и попробуй снова.' });
+    const windowMinutes = Math.min(60, Math.max(5, Number(process.env.NEX_MARKETPLACE_PAYMENT_WINDOW_MINUTES || 20)));
+    const info = db.prepare(`INSERT INTO marketplace_orders
+      (user_id, service, quantity, months, steam_amount_usd, telegram_username, steam_login, email, amount_uzs, expires_at, idempotency_key)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+' || ? || ' minutes'), ?)`)
+      .run(req.authUser!.id, service, quantity, months, steamAmountUsd, telegramUsername, steamLogin, email, amountUzs, windowMinutes, idempotencyKey);
+    order = db.prepare('SELECT * FROM marketplace_orders WHERE id = ?').get(Number(info.lastInsertRowid));
+    // Persist the order first; external Telegram delivery must never block checkout.
+    void notifyMarketplaceAdmins(order, req.authUser!).catch((error) => console.warn('[marketplace] Admin notification failed:', error));
+  }
+  res.status(201).json({
+    success: true,
+    order: { id: order.id, service: order.service, quantity: order.quantity, months: order.months, steamAmountUsd: order.steam_amount_usd, amountUzs: order.amount_uzs, status: order.status, expiresAt: order.expires_at },
+    payment: { cardNumber: String(process.env.NEX_MARKETPLACE_CARD_NUMBER || '').replace(/\s/g, ''), cardHolder: String(process.env.NEX_MARKETPLACE_CARD_HOLDER || ''), expiresAt: order.expires_at },
+  });
+});
+
+economyRouter.post('/marketplace/orders/:id/paid', (req: AuthenticatedRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return res.status(400).json({ error: 'Некорректный номер заказа.' });
+  const order = db.prepare('SELECT * FROM marketplace_orders WHERE id = ? AND user_id = ?').get(id, req.authUser!.id) as any;
+  if (!order) return res.status(404).json({ error: 'Заказ не найден.' });
+  if (order.status !== 'awaiting_payment') return res.status(409).json({ error: 'Этот заказ уже отправлен или закрыт.' });
+  if (Date.parse(String(order.expires_at).replace(' ', 'T') + 'Z') <= Date.now()) {
+    db.prepare("UPDATE marketplace_orders SET status = 'expired', updated_at = datetime('now') WHERE id = ?").run(id);
+    return res.status(410).json({ error: 'Время оплаты истекло. Создай новый заказ.' });
+  }
+  const update = db.prepare("UPDATE marketplace_orders SET status = 'awaiting_verification', updated_at = datetime('now') WHERE id = ? AND user_id = ? AND status = 'awaiting_payment'").run(id, req.authUser!.id);
+  if (update.changes !== 1) return res.status(409).json({ error: 'Статус заказа уже изменился. Обнови список заказов.' });
+  const updated = db.prepare('SELECT * FROM marketplace_orders WHERE id = ?').get(id);
+  void notifyMarketplaceAdmins(updated, req.authUser!).catch((error) => console.warn('[marketplace] Admin notification failed:', error));
+  res.json({ success: true, status: 'awaiting_verification' });
+});
+
 economyRouter.get('/store', (req: AuthenticatedRequest, res) => {
   const userId = req.authUser!.id;
   const platform = getPlatformSettings();

@@ -723,6 +723,31 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_telegram_orders_status ON telegram_purchase_orders(status, created_at);
   `);
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS marketplace_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      service TEXT NOT NULL CHECK (service IN ('telegram_stars', 'telegram_premium', 'steam_topup')),
+      quantity INTEGER NOT NULL DEFAULT 0,
+      months INTEGER NOT NULL DEFAULT 0,
+      steam_amount_usd INTEGER NOT NULL DEFAULT 0,
+      telegram_username TEXT NOT NULL,
+      steam_login TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL,
+      amount_uzs INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'awaiting_payment'
+        CHECK (status IN ('awaiting_payment', 'awaiting_verification', 'payment_confirmed', 'completed', 'rejected', 'expired')),
+      expires_at TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      admin_note TEXT NOT NULL DEFAULT '',
+      email_sent INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, idempotency_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_marketplace_orders_status ON marketplace_orders(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_marketplace_orders_user ON marketplace_orders(user_id, created_at DESC);
+  `);
   try { db.exec("ALTER TABLE telegram_purchase_orders ADD COLUMN reason TEXT NOT NULL DEFAULT ''"); } catch {}
   db.prepare('UPDATE premium_plans SET price_uzs = 29000 WHERE duration_days = 30 AND price_uzs = 45000').run();
   db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365 AND price_uzs = 420000').run();

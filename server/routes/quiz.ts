@@ -52,7 +52,7 @@ quizRouter.post('/session', (req: AuthenticatedRequest, res) => {
 quizRouter.post('/events', (req: AuthenticatedRequest, res) => {
   const b = req.body || {};
   const type = String(b.type || '').slice(0, 40);
-  if (!['lesson_start','question_view','answer','lesson_complete','hint','translation','coach_question','word_pack','homework_submit','feedback'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
+  if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
   db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       req.authUser!.id, String(b.sessionId || '').slice(0,80) || null, type,
@@ -418,32 +418,6 @@ quizRouter.post('/homework', async (req: AuthenticatedRequest, res) => {
   } catch (error: any) {
     const formatted = formatGeminiError(error);
     console.warn('[quiz/homework] Gemini request failed:', formatted.status, error?.status || '');
-    res.status(formatted.status).json({ error: formatted.message });
-  }
-});
-
-quizRouter.post('/coach', async (req: AuthenticatedRequest, res) => {
-  const question = String(req.body?.message || '').trim().slice(0, 1500);
-  const level = String(req.body?.level || 'Beginner').slice(0, 40);
-  const context = String(req.body?.context || '').slice(0, 500);
-  if (!question) return res.status(400).json({ error: 'Write a question first.' });
-  const apiKey = getGeminiApiKey();
-  if (!apiKey) {
-    return res.json({ reply: 'Сейчас AI-подключение не настроено на сервере. Но я могу помочь по встроенным подсказкам: напиши слово, перевод или название темы грамматики.' , live: false });
-  }
-  try {
-    const ai = createGeminiClient(apiKey);
-    const result = await generateWithFallback(ai, {
-      contents: [
-        'You are NEX AI English Coach, a patient and practical English tutor. Reply in Russian unless the learner asks to practise English. Adapt to the learner level. Help with natural translation, grammar explanations, writing correction, examples, mini exercises, short role-play conversations, vocabulary and collocations, IELTS practice, and realistic study plans. When correcting writing, show a corrected version and explain the 2-4 most important changes. For speaking practice, ask one question at a time and wait for the learner. Use clear headings when useful and avoid overwhelming beginners. Never shame the learner or invent scores. Keep answers under 220 words. Learner level: ' + level + '. Current lesson context: ' + context,
-        'Student question: ' + question,
-      ].join('\n\n'),
-    });
-    const reply = String(result.text || '').trim();
-    res.json({ reply: reply || 'Попробуй задать вопрос немного по-другому.', live: true });
-  } catch (error: any) {
-    const formatted = formatGeminiError(error);
-    console.warn('[quiz/coach] Gemini request failed:', formatted.status, error?.status || '');
     res.status(formatted.status).json({ error: formatted.message });
   }
 });

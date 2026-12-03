@@ -202,6 +202,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
   // Economy, Communities, Moderation, Announcements, Platform, Audit
   const [economy, setEconomy] = useState<any>(null);
+  const [marketplaceOrderFilter, setMarketplaceOrderFilter] = useState('all');
   const [editingPlan, setEditingPlan] = useState<Record<number, { price_stars: number; price_uzs: number }>>({});
   const [communities, setCommunities] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
@@ -304,7 +305,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         setEditingGiftPrice(priceMap);
       } else if (tab === 'economy') {
         const eData = await apiFetch('/api/admin/economy');
-        setEconomy(eData);
+        const marketplaceData = isSenior ? await apiFetch('/api/admin/marketplace/orders') : { orders: [] };
+        setEconomy({ ...eData, marketplaceOrders: marketplaceData.orders || [] });
         const planMap: Record<number, { price_stars: number; price_uzs: number }> = {};
         for (const pl of eData.plans || []) planMap[pl.id] = { price_stars: pl.price_stars, price_uzs: pl.price_uzs };
         setEditingPlan(planMap);
@@ -371,13 +373,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     const refreshOrders = async () => {
       try {
         const data = await apiFetch('/api/admin/economy');
-        if (active) setEconomy(data);
+        const marketplaceData = isSenior ? await apiFetch('/api/admin/marketplace/orders') : { orders: [] };
+        if (active) setEconomy({ ...data, marketplaceOrders: marketplaceData.orders || [] });
       } catch {}
     };
     refreshOrders();
     const timer = window.setInterval(refreshOrders, 10000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [isSenior]);
 
   const openUserModal = async (u: any) => {
     setSelectedUser(u);
@@ -410,6 +413,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
           setSelectedUser(d.user);
         })
         .catch(() => {});
+    }
+  };
+
+  const handleMarketplaceOrderAction = async (orderId: number, action: 'confirm' | 'complete' | 'reject') => {
+    try {
+      const result = await apiFetch('/api/admin/marketplace/orders/' + orderId, {
+        method: 'PATCH',
+        body: JSON.stringify({ action }),
+      });
+      if (action === 'complete') notifyAction(result.emailSent ? 'Заказ выполнен · чек отправлен' : 'Заказ выполнен');
+      else if (action === 'confirm') notifyAction('Оплата подтверждена');
+      else notifyAction('Заказ отклонён');
+    } catch (err: any) {
+      setErrorBanner(err.message || 'Не удалось обновить заказ');
     }
   };
 
@@ -595,7 +612,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <tbody className="divide-y divide-black/5 dark:divide-white/10">
                             {(quizActivity.events || []).filter((e:any)=>e.event_type!=='question_view' || !(quizActivity.events || []).some((a:any)=>a.event_type==='answer' && a.session_id===e.session_id && a.question===e.question)).slice(0,80).map((e:any)=><tr key={e.id}>
                               <td className="whitespace-nowrap px-2 py-2 text-slate-400">{e.created_at}</td>
-                              <td className="px-2 py-2 font-semibold">{e.event_type==='question_view'?'Просмотр':e.event_type==='answer'?'Ответ':e.event_type==='coach_question'?'ИИ':e.event_type==='hint'?'Подсказка':e.event_type==='translation'?'Перевод':e.event_type==='lesson_start'?'Старт':e.event_type==='lesson_complete'?'Финиш':e.event_type==='word_pack'?'Слова':e.event_type==='homework_submit'?'Домашнее задание':e.event_type==='feedback'?'Feedback':e.event_type}</td>
+                              <td className="px-2 py-2 font-semibold">{e.event_type==='question_view'?'Просмотр':e.event_type==='answer'?'Ответ':e.event_type==='lesson_start'?'Старт':e.event_type==='lesson_complete'?'Финиш':e.event_type==='word_pack'?'Слова':e.event_type==='homework_submit'?'Домашнее задание':e.event_type==='feedback'?'Feedback':e.event_type}</td>
                               <td className="max-w-[220px] px-2 py-2"><div className="font-medium">{e.topic || e.level_name || 'Упражнение'}</div><div className="mt-1 whitespace-normal text-slate-500">{e.question || e.detail || '—'}</div>{e.event_type==='homework_submit'&&e.detail?<div className="mt-2 whitespace-normal rounded-lg bg-violet-500/10 p-2 text-violet-700 dark:text-violet-200"><b>AI-разбор:</b> {e.detail}</div>:null}</td>
                               <td className="max-w-[160px] whitespace-normal px-2 py-2">{e.selected_answer || '—'}{e.is_correct===0&&e.correct_answer?<div className="mt-1 text-emerald-600">Верно: {e.correct_answer}</div>:null}</td>
                               <td className={`whitespace-nowrap px-2 py-2 font-bold ${e.is_correct===1?'text-emerald-500':e.is_correct===0?'text-rose-500':'text-slate-400'}`}>{e.event_type==='answer'?(e.is_correct===1?'Верно':'Ошибка'):e.event_type==='question_view'?'Без ответа':'—'}</td>
@@ -1812,6 +1829,51 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                 </div>
               )}
             </div>
+
+            <div className="rounded-2xl bg-white p-5 dark:bg-[#1C1C1E] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Marketplace Beta · Заказы ({(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).length})</h3>
+                <select value={marketplaceOrderFilter} onChange={(e)=>setMarketplaceOrderFilter(e.target.value)} className="rounded-lg border border-black/10 bg-transparent px-2 py-2 text-[11px] dark:border-white/10">
+                  <option value="all">Все статусы</option>
+                  <option value="awaiting_payment">Ожидают оплаты</option>
+                  <option value="awaiting_verification">Проверка оплаты</option>
+                  <option value="payment_confirmed">Оплачено</option>
+                  <option value="completed">Выполнено</option>
+                  <option value="rejected">Отклонено</option>
+                  <option value="expired">Истекло</option>
+                </select>
+              </div>
+              {!(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).length ? <p className="text-xs text-slate-500">Заказов с таким статусом нет.</p> : (
+                <div className="space-y-2 text-xs">
+                  {(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).map((order: any) => (
+                    <div key={order.id} className="rounded-xl bg-[#F2F2F7] p-3 dark:bg-[#2C2C2E]">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="font-bold">Заказ #{order.id} · {order.service.replaceAll('_', ' ')}</div>
+                          <div className="text-slate-600 dark:text-zinc-300">{order.full_name} · @{order.username} · {order.phone}</div>
+                          <div>Telegram: {order.telegram_username} · Email: {order.email}</div>
+                          {order.steam_login ? <div>Steam login: {order.steam_login} · сумма: {order.steam_amount_usd} USD</div> : null}
+                          {order.quantity ? <div>Stars: {Number(order.quantity).toLocaleString()}</div> : null}
+                          {order.months ? <div>Premium: {order.months} месяцев</div> : null}
+                          <div className="font-bold">{Number(order.amount_uzs).toLocaleString()} UZS</div>
+                          <div className="text-slate-400">{order.status} · {order.created_at}</div>
+                          {order.admin_note ? <div className="text-amber-600">Заметка: {order.admin_note}</div> : null}
+                          {order.email_sent ? <div className="text-emerald-600">Чек отправлен</div> : null}
+                        </div>
+                        {isSenior && order.status !== 'completed' && order.status !== 'rejected' && order.status !== 'expired' ? (
+                          <div className="flex shrink-0 flex-wrap gap-2">
+                            {order.status === 'awaiting_verification' ? <button onClick={() => handleMarketplaceOrderAction(order.id, 'confirm')} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white">Подтвердить оплату</button> : null}
+                            {order.status === 'payment_confirmed' ? <button onClick={() => handleMarketplaceOrderAction(order.id, 'complete')} className="rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white">Выполнено</button> : null}
+                            <button onClick={() => { if (window.confirm('Отклонить заказ #' + order.id + '?')) handleMarketplaceOrderAction(order.id, 'reject'); }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white">Отклонить</button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
 
 
           </div>

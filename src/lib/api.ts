@@ -1,23 +1,24 @@
 const TOKEN_STORAGE_KEY = 'nex_session_token';
 let inMemoryBearerToken: string | null = null;
 
+// Legacy bearer tokens used to be persisted in localStorage. The HttpOnly
+// device-vault cookie now restores the server-side session after page reload.
+try {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+} catch {
+  // The browser may not expose localStorage; cookie auth still works.
+}
+
 export function setInMemoryToken(token: string | null) {
   inMemoryBearerToken = token;
   try {
-    if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    else localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
   } catch {
-    // Cookie-based authentication remains available when storage is restricted.
+    // HttpOnly cookie authentication remains available when storage is restricted.
   }
 }
 
 export function getInMemoryToken(): string | null {
-  if (inMemoryBearerToken) return inMemoryBearerToken;
-  try {
-    inMemoryBearerToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    inMemoryBearerToken = null;
-  }
   return inMemoryBearerToken;
 }
 
