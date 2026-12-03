@@ -320,10 +320,10 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
             const collected: Word[] = [];
             let generationDiagnostic = '';
             let attempts = 0;
-            while (levelWords.length + collected.length < 1000 && attempts < 14) {
+            while (levelWords.length + collected.length < 1000 && attempts < 40) {
               attempts += 1;
               const existing = [...levelWords, ...collected].map(w=>w.word);
-              setWordProgress('Генерируем пакет ' + attempts + ' из 14… Обычно это занимает до минуты.');
+              setWordProgress('Генерируем пакет ' + attempts + ' из 40… Загружаем небольшими пакетами.');
               const controller = new AbortController();
               const timeoutId = window.setTimeout(() => controller.abort(), 90000);
               let result: any;
