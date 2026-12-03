@@ -276,7 +276,8 @@ economyRouter.post('/marketplace/orders', async (req: AuthenticatedRequest, res)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now', '+' || ? || ' minutes'), ?)`)
       .run(req.authUser!.id, service, quantity, months, steamAmountUsd, telegramUsername, steamLogin, email, amountUzs, windowMinutes, idempotencyKey);
     order = db.prepare('SELECT * FROM marketplace_orders WHERE id = ?').get(Number(info.lastInsertRowid));
-    await notifyMarketplaceAdmins(order, req.authUser!);
+    // Persist the order first; external Telegram delivery must never block checkout.
+    void notifyMarketplaceAdmins(order, req.authUser!).catch((error) => console.warn('[marketplace] Admin notification failed:', error));
   }
   res.status(201).json({
     success: true,
@@ -295,9 +296,10 @@ economyRouter.post('/marketplace/orders/:id/paid', (req: AuthenticatedRequest, r
     db.prepare("UPDATE marketplace_orders SET status = 'expired', updated_at = datetime('now') WHERE id = ?").run(id);
     return res.status(410).json({ error: 'Время оплаты истекло. Создай новый заказ.' });
   }
-  db.prepare("UPDATE marketplace_orders SET status = 'awaiting_verification', updated_at = datetime('now') WHERE id = ? AND user_id = ? AND status = 'awaiting_payment'").run(id, req.authUser!.id);
+  const update = db.prepare("UPDATE marketplace_orders SET status = 'awaiting_verification', updated_at = datetime('now') WHERE id = ? AND user_id = ? AND status = 'awaiting_payment'").run(id, req.authUser!.id);
+  if (update.changes !== 1) return res.status(409).json({ error: 'Статус заказа уже изменился. Обнови список заказов.' });
   const updated = db.prepare('SELECT * FROM marketplace_orders WHERE id = ?').get(id);
-  notifyMarketplaceAdmins(updated, req.authUser!).catch(() => {});
+  void notifyMarketplaceAdmins(updated, req.authUser!).catch((error) => console.warn('[marketplace] Admin notification failed:', error));
   res.json({ success: true, status: 'awaiting_verification' });
 });
 
