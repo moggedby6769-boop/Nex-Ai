@@ -212,7 +212,6 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     const score = answers.filter(Boolean).length;
     trackEvent('lesson_complete', { detail: score + '/' + total + ' correct' });
     const bonus = score === total ? 30 : score / total >= 0.8 ? 15 : 0;
-    setCelebrationMessage('');
     const today = new Date().toISOString().slice(0, 10);
     setLastResult({ score, total, label });
     setData(prev => {
