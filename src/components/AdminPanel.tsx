@@ -304,7 +304,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         setEditingGiftPrice(priceMap);
       } else if (tab === 'economy') {
         const eData = await apiFetch('/api/admin/economy');
-        setEconomy(eData);
+        const marketplaceData = isSenior ? await apiFetch('/api/admin/marketplace/orders') : { orders: [] };
+        setEconomy({ ...eData, marketplaceOrders: marketplaceData.orders || [] });
         const planMap: Record<number, { price_stars: number; price_uzs: number }> = {};
         for (const pl of eData.plans || []) planMap[pl.id] = { price_stars: pl.price_stars, price_uzs: pl.price_uzs };
         setEditingPlan(planMap);
@@ -371,13 +372,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     const refreshOrders = async () => {
       try {
         const data = await apiFetch('/api/admin/economy');
-        if (active) setEconomy(data);
+        const marketplaceData = isSenior ? await apiFetch('/api/admin/marketplace/orders') : { orders: [] };
+        if (active) setEconomy({ ...data, marketplaceOrders: marketplaceData.orders || [] });
       } catch {}
     };
     refreshOrders();
     const timer = window.setInterval(refreshOrders, 10000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [isSenior]);
 
   const openUserModal = async (u: any) => {
     setSelectedUser(u);
