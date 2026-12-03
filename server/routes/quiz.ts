@@ -375,7 +375,7 @@ quizRouter.post('/homework', async (req: AuthenticatedRequest, res) => {
     const analysis = String(result.text || '').trim() || 'Не удалось получить разбор. Попробуй отправить работу ещё раз.';
     db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, detail)
       VALUES (?, ?, 'homework_submit', ?, ?, ?, ?, ?)`).run(userId, null, level, topic, submission.slice(0, 500), submission, analysis.slice(0, 1200));
-    res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 1 - ((db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'homework_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0)) });
+    res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 2 - ((db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'homework_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0)) });
   } catch (error: any) {
     const formatted = formatGeminiError(error);
     console.warn('[quiz/homework] Gemini request failed:', formatted.status, error?.status || '');
