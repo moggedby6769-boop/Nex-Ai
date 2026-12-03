@@ -247,18 +247,18 @@ economyRouter.post('/marketplace/orders', async (req: AuthenticatedRequest, res)
   let steamAmountUsd = 0;
   let amountUzs = 0;
   if (service === 'telegram_stars') {
-    quantity = Math.floor(Number(body.quantity));
+    quantity = Number(body.quantity);
     if (!Number.isInteger(quantity) || quantity < 50 || quantity > 10000 || quantity % 50 !== 0) return res.status(400).json({ error: 'Количество Stars должно быть от 50 до 10 000 и кратно 50.' });
     if (!pricing.starsPer100Uzs) return res.status(503).json({ error: 'Цена Telegram Stars ещё не настроена.' });
     amountUzs = Math.ceil(quantity / 100 * pricing.starsPer100Uzs);
   } else if (service === 'telegram_premium') {
-    months = Math.floor(Number(body.months));
+    months = Number(body.months);
     const premiumPrice: Record<number, number> = { 3: pricing.premium3MonthsUzs, 6: pricing.premium6MonthsUzs, 12: pricing.premium12MonthsUzs };
     if (![3, 6, 12].includes(months)) return res.status(400).json({ error: 'Выбери Premium на 3, 6 или 12 месяцев.' });
     amountUzs = premiumPrice[months];
     if (!amountUzs) return res.status(503).json({ error: 'Цена Telegram Premium ещё не настроена.' });
   } else {
-    steamAmountUsd = Math.floor(Number(body.steamAmountUsd));
+    steamAmountUsd = Number(body.steamAmountUsd);
     if (!Number.isInteger(steamAmountUsd) || steamAmountUsd < 5 || steamAmountUsd > 500) return res.status(400).json({ error: 'Сумма Steam должна быть от 5 до 500 USD.' });
     if (!pricing.steamUsdRateUzs) return res.status(503).json({ error: 'Курс Steam ещё не настроен.' });
     amountUzs = Math.ceil(steamAmountUsd * pricing.steamUsdRateUzs);
