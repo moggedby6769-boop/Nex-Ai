@@ -1779,6 +1779,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <div className="font-semibold">Заказ #{order.id} · @{order.username}</div>
                           <div className="mt-1 text-slate-600 dark:text-zinc-300">{order.full_name} · {order.phone}</div>
                           <div className="mt-1">{order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
+                          <div className="mt-1 rounded-lg bg-white/70 px-2 py-1.5 text-slate-700 dark:bg-black/20 dark:text-zinc-200"><b>Зачем покупает:</b> {order.reason || 'Не указал причину'}</div>
                           <div className="mt-1 text-slate-400">{order.status} · {order.created_at}</div>
                         </div>
                         {order.status === 'pending' && (
