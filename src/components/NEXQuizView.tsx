@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
 import { nexAudio } from '../lib/audioSynth';
-import { ArrowLeft, BookOpen, BookOpenText, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Headphones, HelpCircle, Home, Languages, Link2, Lock, MessageSquare, PenLine, Sparkles, Star, Swords, Trophy, UserRound, X, Zap } from 'lucide-react';
+import { ArrowLeft, BookOpen, BookOpenText, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Headphones, HelpCircle, Home, Languages, Link2, Lock, MessageSquare, PenLine, Sparkles, Star, Trophy, UserRound, X, Zap } from 'lucide-react';
 
 type Level = { name: string; short: string; band: string; description: string; focus: string; categories: string[] };
 type Question = { prompt: string; promptRu?: string; options: string[]; answer: number; note: string; word?: string; translation?: string };
