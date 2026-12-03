@@ -181,8 +181,13 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           const latest = (history.orders || []).find((item: any) => item.id === activeMarketOrder.order.id);
           if (latest) setActiveMarketOrder((prev: any) => ({ ...prev, order: { ...prev.order, ...latest } }));
         } else {
-          const unpaid = (history.orders || []).find((item: any) => item.status === 'awaiting_payment');
-          if (unpaid) setActiveMarketOrder({ order: { ...unpaid, amountUzs: unpaid.amount_uzs, expiresAt: unpaid.expires_at }, payment: config.payment });
+          const resumable = (history.orders || []).find((item: any) =>
+            ['awaiting_payment', 'awaiting_verification', 'payment_confirmed'].includes(item.status)
+          );
+          if (resumable) setActiveMarketOrder({
+            order: { ...resumable, amountUzs: resumable.amount_uzs, expiresAt: resumable.expires_at },
+            payment: config.payment,
+          });
         }
       } catch (error: any) {
         if (active) setMarketError(error?.message || 'Не удалось загрузить Marketplace.');
@@ -389,7 +394,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     return marketSteamUsd * Number(p.steamUsdRateUzs || 0);
   })();
   const expiryValue = activeMarketOrder?.payment?.expiresAt || activeMarketOrder?.order?.expiresAt || activeMarketOrder?.order?.expires_at;
-  const expiryMs = expiryValue ? Date.parse(String(expiryValue).replace(' ', 'T') + 'Z') : 0;
+  const expiryText = expiryValue ? String(expiryValue).trim().replace(' ', 'T') : '';
+  const expiryMs = expiryText ? Date.parse(/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(expiryText) ? expiryText : expiryText + 'Z') : 0;
   const secondsLeft = expiryMs ? Math.max(0, Math.floor((expiryMs - marketNow) / 1000)) : 0;
   const marketplaceStatusLabel = (status: string) => ({
     awaiting_payment: 'Ожидает оплаты',
