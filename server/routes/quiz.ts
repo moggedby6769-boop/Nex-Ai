@@ -259,10 +259,10 @@ function getOfflineVocabulary(level: string, existing: Set<string>) {
 
 async function generateVocabulary(req: AuthenticatedRequest, res: any) {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
-  const incomingExisting = Array.isArray(req.body?.existingWords)
+  const incomingExisting: string[] = Array.isArray(req.body?.existingWords)
     ? req.body.existingWords.map((w: any) => String(w || '').trim().toLowerCase()).filter(Boolean)
     : [];
-  const existingSet = new Set(incomingExisting);
+  const existingSet = new Set<string>(incomingExisting);
 
   // Serve unseen Gemini-generated words from cache before spending API quota
   const cachedRows = db
