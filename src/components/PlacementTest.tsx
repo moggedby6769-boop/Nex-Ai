@@ -48,7 +48,7 @@ export function PlacementTest({ onClose, onStartLevel }: { onClose: () => void; 
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch { return null; }
   });
   const current = QUESTIONS[index];
-  const progress = useMemo(() => Math.round((answers.length / QUESTIONS.length) * 100), [answers.length]);
+  const progress = useMemo(() => Math.round(((answers.length + (selected !== null ? 1 : 0)) / QUESTIONS.length) * 100), [answers.length, selected]);
 
   const finish = (finalAnswers: number[]) => {
     const bands = BANDS.reduce((acc, band) => {
