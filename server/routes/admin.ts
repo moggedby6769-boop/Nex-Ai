@@ -993,6 +993,7 @@ adminRouter.delete('/marketplace/:listingId', requireSeniorAdmin, (req: Authenti
 
 // Admin Economy Management
 adminRouter.get('/economy', (_req, res) => {
+  db.prepare("UPDATE marketplace_orders SET status = 'expired', updated_at = datetime('now') WHERE status = 'awaiting_payment' AND datetime(expires_at) <= datetime('now')").run();
   const packages = db.prepare(`SELECT * FROM stars_packages ORDER BY stars_amount ASC`).all();
   const plans = db.prepare(`SELECT * FROM premium_plans ORDER BY duration_days ASC`).all() as any[];
   const payments = db
