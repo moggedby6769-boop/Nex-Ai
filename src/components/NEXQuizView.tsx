@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
+import { LearningBoostPanel } from './LearningBoostPanel';
+import { NEX_BOOST_FLAGS, consumeBoostFreezeIfNeeded, recordBoostAnswer, recordBoostLesson } from '../lib/learningBoost';
 import { nexAudio } from '../lib/audioSynth';
 import { ArrowLeft, BookOpen, BookOpenText, Brain, Check, ChevronRight, Crown, Flame, GraduationCap, Headphones, HelpCircle, Home, Languages, Link2, Lock, MessageSquare, PenLine, Sparkles, Star, Trophy, UserRound, X, Zap } from 'lucide-react';
 
@@ -214,6 +216,8 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     trackEvent('lesson_complete', { detail: score + '/' + total + ' correct' });
     const bonus = score === total ? 30 : score / total >= 0.8 ? 15 : 0;
     const today = new Date().toISOString().slice(0, 10);
+    const protectedStreak = NEX_BOOST_FLAGS.streakFreeze && consumeBoostFreezeIfNeeded(data.lastDay, today);
+    recordBoostLesson();
     setLastResult({ score, total, label });
     setData(prev => {
       const key = LEVELS[levelIndex].name + ':' + label;
@@ -228,7 +232,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       const now = new Date();
       const yesterdayDate = new Date(now); yesterdayDate.setDate(now.getDate() - 1);
       const yesterday = [yesterdayDate.getFullYear(), String(yesterdayDate.getMonth() + 1).padStart(2, '0'), String(yesterdayDate.getDate()).padStart(2, '0')].join('-');
-      const streak = prev.lastDay === today ? prev.streak : prev.lastDay === yesterday ? prev.streak + 1 : 1;
+      const streak = prev.lastDay === today ? prev.streak : prev.lastDay === yesterday ? prev.streak + 1 : protectedStreak ? prev.streak : 1;
       const activityDays = [...new Set([...(prev.activityDays || []), today])].slice(-365);
       return { ...prev, activityDays, xp: prev.xp + score * 20 + 10 + bonus, completed: prev.completed + 1, streak, lastDay: today, unlocked: nextUnlocked, done, achievements: [...achievements], correct: prev.correct + score, total: prev.total + total };
     });
@@ -239,7 +243,9 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     lessonStartedRef.current = true;
     setPicked(idx);
     const correct = idx === question.answer;
-    if (correct) nexAudio.playChime('gift'); else nexAudio.playReceiveSound();
+    recordBoostAnswer(question.word ? { word: question.word, translation: question.translation || '', level: activeLevel.name } : undefined, correct);
+    if (NEX_BOOST_FLAGS.haptics && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(correct ? 18 : [12, 30, 12]);
+    if (NEX_BOOST_FLAGS.answerSounds) { if (correct) nexAudio.playChime('gift'); else nexAudio.playReceiveSound(); }
     trackEvent('answer', { question: question.prompt, selectedAnswer: question.options[idx], correctAnswer: question.options[question.answer], correct, detail: question.word ? question.word + ' — ' + (question.translation || '') : '' });
     const next = [...lessonAnswers, correct];
     setLessonAnswers(next);
@@ -349,6 +355,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       </div>
     </section>
     <section className="relative overflow-hidden rounded-[24px] border border-orange-300/20 bg-gradient-to-br from-[#382014] via-[#24182a] to-[#17172b] p-4"><div className="flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-orange-200/20 bg-orange-300/10 text-3xl">🔥</div><div className="min-w-0 flex-1"><div className="text-[10px] font-bold uppercase tracking-[.2em] text-orange-200/70">DAILY STREAK</div><div className="mt-0.5 text-2xl font-black">{data.streak} {data.streak === 1 ? 'день' : 'дней'} подряд</div><div className="text-[11px] text-white/50">Занимайся каждый день, чтобы сохранить серию</div></div><div className="text-right"><div className="text-xl font-black text-orange-200">{(data.activityDays || []).length}</div><div className="text-[9px] text-white/35">дней всего</div></div></div><div className="mt-4 grid grid-cols-7 gap-2">{weekActivity.map(day=><div key={day.key} className="text-center"><div className={'mx-auto grid h-8 w-8 place-items-center rounded-xl border text-sm ' + (day.active ? 'border-orange-200/40 bg-orange-300/20 text-orange-100' : 'border-white/10 bg-white/[0.04] text-white/25')}>{day.active?'🔥':'·'}</div><div className="mt-1 text-[9px] text-white/40">{day.label}</div></div>)}</div></section>
+    <LearningBoostPanel streak={data.streak} achievements={data.achievements} words={data.words} onReviewed={(word, knewIt) => setData(p => ({ ...p, missed: knewIt ? p.missed.filter(x => x !== word) : (p.missed.includes(word) ? p.missed : [...p.missed, word]) }))} />
     <button onClick={() => setTab('premium')} className="group relative flex w-full items-center gap-3 overflow-hidden rounded-[22px] border border-amber-200/20 bg-gradient-to-r from-[#302313] via-[#211e31] to-[#111d2c] p-4 text-left shadow-[0_12px_32px_rgba(245,158,11,.08)] transition duration-300 active:scale-[.985]"><span className="absolute -right-8 -top-10 h-28 w-28 rounded-full bg-amber-300/10 blur-2xl"/><span className="relative grid h-12 w-12 place-items-center rounded-2xl border border-amber-100/15 bg-gradient-to-br from-amber-200/25 to-orange-400/10 text-amber-100"><Crown size={23}/></span><span className="relative min-w-0 flex-1"><strong className="block text-sm">NEX Premium</strong><span className="mt-1 block text-[11px] text-white/55">Больше AI и расширенные занятия</span></span><span className="relative text-right"><span className="block text-[11px] font-black text-amber-100">от 29 000</span><span className="text-[9px] text-white/40">сум / мес</span></span><ChevronRight size={18} className="relative text-white/45 transition-transform group-hover:translate-x-1"/></button>
     <button onClick={() => beginLesson(LEVELS[data.unlocked].categories[0], data.unlocked)} className="group flex w-full items-center justify-between rounded-2xl bg-gradient-to-r from-violet-600 via-indigo-500 to-cyan-500 p-4 text-left shadow-[0_12px_35px_rgba(91,74,220,.25)] transition-all duration-300 hover:scale-[1.01] active:scale-[.98]"><span className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-xl bg-white/15 text-white"><GraduationCap size={25}/></span><span><strong className="block text-base">Начать первый урок</strong><span className="mt-0.5 block text-xs text-white/75">Пошагово · с переводом · с ИИ-помощью</span></span></span><ChevronRight className="transition-transform group-hover:translate-x-1"/></button>
     <section className="rounded-[24px] border border-cyan-300/15 bg-gradient-to-br from-[#102b3b] to-[#17182d] p-4">
