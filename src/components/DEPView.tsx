@@ -15,7 +15,7 @@ export function DEPView({ currentUser, onOpenStore, onOpenProfile }: DEPViewProp
   const [currency, setCurrency] = useState<'UZS' | 'USD' | 'RUB'>('UZS');
   const stars = Number(currentUser.stars_balance || 0);
   return (
-    <section className="nex-dep min-h-0 flex-1 overflow-y-auto text-white">
+    <section className="nex-dep nex-dep-screen min-h-0 flex-1 overflow-y-auto text-white">
       <div className="nex-dep-stars" aria-hidden="true" />
       <div className="relative z-10 mx-auto max-w-5xl space-y-6 p-4 pb-8 md:p-7">
         <header className="flex items-start justify-between gap-3">
