@@ -53,7 +53,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 }) => {
   const [section, setSection] = useState<
     'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups'
-  >('stars');
+  >(initialSection || 'stars');
 
   const [store, setStore] = useState<any>(null);
   const [ledger, setLedger] = useState<any[]>([]);
