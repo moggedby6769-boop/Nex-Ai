@@ -38,7 +38,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [showAdminCode, setShowAdminCode] = useState(false);
 
   // Register
-  const [regPhone, setRegPhone] = useState('+998');
+  const [regPhone, setRegPhone] = useState('');
   const [regName, setRegName] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
@@ -114,7 +114,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          phone: `+998${regPhone.replace(/\D/g, '').replace(/^998/, '')}`,
+          phone: `+998${regPhone.replace(/\D/g, '').slice(0, 9)}`,
           fullName: regName.trim(),
           username: regUsername.trim(),
           password: regPassword,
@@ -432,42 +432,35 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'phoneLabel')}</label>
                 <div className="relative">
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    value={(() => {
-                      const digits = regPhone.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
-                      return `+998 ${digits.slice(0, 2)}${digits.length > 2 ? ` ${digits.slice(2, 5)}` : ''}${digits.length > 5 ? ` ${digits.slice(5, 7)}` : ''}${digits.length > 7 ? ` ${digits.slice(7, 9)}` : ''}`;
-                    })()}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
-                      setRegPhone(`+998${digits}`);
-                    }}
-                    onKeyDown={(e) => {
-                      const input = e.currentTarget;
-                      if ((e.key === 'Backspace' && input.selectionStart !== null && input.selectionStart <= 5) ||
-                          (e.key === 'Delete' && input.selectionStart !== null && input.selectionStart < 5)) e.preventDefault();
-                    }}
-                    placeholder="+998 12 345 67 89"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white font-mono-nums focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
-                    required
-                  />
-                  {regPhone && regPhone !== '+998' && (
-                    <button
-                      type="button"
-                      onClick={() => setRegPhone('+998')}
-                      aria-label="Reset phone"
-                      className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
+                  <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25">
+                    <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      aria-label="Uzbekistan phone number, 9 digits"
+                      value={(() => {
+                        const digits = regPhone.slice(0, 9);
+                        return `${digits.slice(0, 2)}${digits.length > 2 ? ` ${digits.slice(2, 5)}` : ''}${digits.length > 5 ? ` ${digits.slice(5, 7)}` : ''}${digits.length > 7 ? ` ${digits.slice(7, 9)}` : ''}`;
+                      })()}
+                      onChange={(e) => setRegPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                      placeholder="12 345 67 89"
+                      maxLength={12}
+                      pattern="[0-9]{2} [0-9]{3} [0-9]{2} [0-9]{2}|[0-9]{9}"
+                      className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
+                      required
+                    />
+                    {regPhone && (
+                      <button type="button" onClick={() => setRegPhone('')} aria-label="Clear phone digits" className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-slate-400 hover:text-white">
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
               {regStep === 1 ? (
-                <button type="button" onClick={() => { if (/^\+998\d{9}$/.test(regPhone.replace(/\D/g, '').replace(/^998/, '+998'))) { setError(''); setRegStep(2); } else setError('Введите полный узбекский номер: +998 12 345 67 89.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
+                <button type="button" onClick={() => { if (/^\d{9}$/.test(regPhone)) { setError(''); setRegStep(2); } else setError('Введите полный узбекский номер: +998 12 345 67 89.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
               ) : <>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'fullName')}</label>
