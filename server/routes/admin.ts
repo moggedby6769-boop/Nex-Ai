@@ -334,6 +334,7 @@ adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest,
         `UPDATE users
          SET phone = ?, username = ?, full_name = 'Deleted account',
              bio = '', avatar_url = '', password_hash = ?,
+             is_premium = 0, is_verified = 0, premium_expires_at = NULL,
              status = 'rejected', suspended_until = NULL,
              suspension_reason = 'deleted_by_admin', updated_at = datetime('now')
          WHERE id = ?`
