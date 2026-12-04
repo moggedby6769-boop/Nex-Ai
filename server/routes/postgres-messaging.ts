@@ -405,6 +405,212 @@ export function createPostgresMessagingRouter(pool: Pool) {
     } catch { return res.status(503).json({ error: 'Could not join using this invite link.' }); }
   });
 
+
+  router.patch('/chats/:id/preferences', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    const body = req.body || {};
+    try {
+      const member = await pool.query('SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2 AND is_banned = 0', [chatId, userId]);
+      if (!member.rows[0]) return res.status(404).json({ error: 'Chat not found.' });
+      const allowed = ['is_pinned', 'is_archived', 'is_muted', 'marked_unread'] as const;
+      const updates: string[] = [];
+      const values: any[] = [];
+      for (const field of allowed) {
+        if (typeof body[field] === 'boolean') {
+          values.push(body[field] ? 1 : 0);
+          updates.push(`${field} = ${values.length}`);
+        }
+      }
+      if (typeof body.draft_text === 'string') {
+        values.push(body.draft_text.slice(0, 2000));
+        updates.push(`draft_text = ${values.length}`);
+      }
+      if (updates.length) {
+        values.push(chatId, userId);
+        await pool.query(`UPDATE chat_members SET ${updates.join(', ')} WHERE chat_id = ${values.length - 1} AND user_id = ${values.length}`, values);
+      }
+      return res.json({ success: true });
+    } catch { return res.status(503).json({ error: 'Chat preferences could not be saved.' }); }
+  });
+
+  router.patch('/chats/:id/customization', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    const body = req.body || {};
+    try {
+      const member = await pool.query('SELECT chat_theme_json FROM chat_members WHERE chat_id = $1 AND user_id = $2 AND is_banned = 0', [chatId, userId]);
+      if (!member.rows[0]) return res.status(404).json({ error: 'Chat not found.' });
+      if (body.reset) {
+        await pool.query("UPDATE chat_members SET chat_theme_json = '{}' WHERE chat_id = $1 AND user_id = $2", [chatId, userId]);
+        return res.json({ success: true, chat_theme: null });
+      }
+      const previous = parsePostgresChatTheme(member.rows[0].chat_theme_json) || {};
+      const next: Record<string, any> = { ...previous };
+      if (typeof body.presetName === 'string') next.presetName = body.presetName.slice(0, 40);
+      if (typeof body.wallpaperPreset === 'string') next.wallpaperPreset = body.wallpaperPreset.slice(0, 60);
+      if (typeof body.customWallpaperUrl === 'string') {
+        const url = body.customWallpaperUrl.trim();
+        if (!url || url.startsWith('/api/media/') || url.startsWith('/src/assets/')) next.customWallpaperUrl = url;
+      }
+      for (const field of ['outgoingColor', 'incomingColor', 'accentColor']) {
+        if (typeof body[field] === 'string' && /^#[0-9a-fA-F]{6}$/.test(body[field])) next[field] = body[field];
+        else if (body[field] === '') delete next[field];
+      }
+      if (typeof body.bubbleStyle === 'string' && ['rounded', 'sharp', 'minimal', 'glass'].includes(body.bubbleStyle)) next.bubbleStyle = body.bubbleStyle;
+      const bounded: Record<string, [number, number]> = {
+        textSize: [12, 20], wallpaperBlur: [0, 24], wallpaperBrightness: [30, 140],
+        wallpaperScale: [100, 250], wallpaperOffsetX: [-100, 100], wallpaperOffsetY: [-100, 100],
+      };
+      for (const [field, [min, max]] of Object.entries(bounded)) {
+        if (typeof body[field] === 'number' && Number.isFinite(body[field])) next[field] = Math.max(min, Math.min(max, Math.round(body[field])));
+      }
+      if (typeof body.wallpaperParallax === 'boolean') next.wallpaperParallax = body.wallpaperParallax;
+      await pool.query('UPDATE chat_members SET chat_theme_json = $1 WHERE chat_id = $2 AND user_id = $3', [JSON.stringify(next), chatId, userId]);
+      return res.json({ success: true, chat_theme: next });
+    } catch { return res.status(503).json({ error: 'Chat customization could not be saved.' }); }
+  });
+
+  router.delete('/chats/:id', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    try {
+      const chatResult = await pool.query('SELECT type FROM chats WHERE id = $1 LIMIT 1', [chatId]);
+      const chat = chatResult.rows[0];
+      if (!chat) return res.status(404).json({ error: 'Chat not found.' });
+      if (chat.type === 'saved') return res.status(400).json({ error: 'Saved Messages cannot be deleted.' });
+      const member = await pool.query('SELECT role FROM chat_members WHERE chat_id = $1 AND user_id = $2 LIMIT 1', [chatId, userId]);
+      if (!member.rows[0]) return res.status(404).json({ error: 'Chat not found.' });
+      if (chat.type === 'private') {
+        await withPostgresTransaction(pool, async client => {
+          await client.query(
+            'INSERT INTO message_deletions (message_id, user_id) SELECT id, $2 FROM messages WHERE chat_id = $1 ON CONFLICT (message_id, user_id) DO NOTHING',
+            [chatId, userId],
+          );
+          await client.query('UPDATE chat_members SET is_archived = 1 WHERE chat_id = $1 AND user_id = $2', [chatId, userId]);
+        });
+        return res.json({ success: true });
+      }
+      if (member.rows[0].role === 'owner') await pool.query('DELETE FROM chats WHERE id = $1', [chatId]);
+      else await pool.query('DELETE FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userId]);
+      return res.json({ success: true });
+    } catch { return res.status(503).json({ error: 'Chat could not be deleted.' }); }
+  });
+
+  router.get('/chats/:id/details', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    try {
+      const member = await pool.query('SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2 AND is_banned = 0', [chatId, userId]);
+      if (!member.rows[0]) return res.status(403).json({ error: 'Access denied.' });
+      const [chat, members, media] = await Promise.all([
+        pool.query('SELECT * FROM chats WHERE id = $1', [chatId]),
+        pool.query(
+          `SELECT cm.user_id, cm.role, cm.can_post, cm.can_delete, cm.can_ban, cm.can_invite, cm.is_banned, cm.joined_at,
+                  u.full_name, u.username, u.avatar_url, u.is_verified, u.is_premium
+           FROM chat_members cm JOIN users u ON u.id = cm.user_id
+           WHERE cm.chat_id = $1
+           ORDER BY CASE cm.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, u.full_name ASC`,
+          [chatId],
+        ),
+        pool.query(
+          `SELECT id, type, media_url, media_name, media_size, created_at FROM messages
+           WHERE chat_id = $1 AND deleted_for_all = 0 AND type IN ('image', 'video', 'document', 'audio', 'voice', 'video_note')
+             AND NOT EXISTS (SELECT 1 FROM message_deletions md WHERE md.message_id = messages.id AND md.user_id = $2)
+           ORDER BY created_at DESC LIMIT 60`,
+          [chatId, userId],
+        ),
+      ]);
+      return res.json({
+        chat: chat.rows[0],
+        members: members.rows.map(row => ({
+          ...row, user_id: Number(row.user_id), is_verified: Boolean(row.is_verified),
+          is_premium: Boolean(row.is_premium), online: false,
+        })),
+        media: media.rows.map(row => ({ ...row, id: Number(row.id), media_size: Number(row.media_size || 0) })),
+      });
+    } catch { return res.status(503).json({ error: 'Chat details are temporarily unavailable.' }); }
+  });
+
+  router.patch('/chats/:id', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    const body = req.body || {};
+    try {
+      const member = await pool.query('SELECT role FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userId]);
+      if (!member.rows[0] || !['owner', 'admin'].includes(member.rows[0].role)) {
+        return res.status(403).json({ error: 'Only group or channel admins can edit settings.' });
+      }
+      const updates: string[] = [];
+      const values: any[] = [];
+      const add = (column: string, value: any) => { values.push(value); updates.push(`${column} = ${values.length}`); };
+      if (typeof body.title === 'string' && body.title.trim().length >= 2) add('title', body.title.trim().slice(0, 80));
+      if (typeof body.description === 'string') add('description', body.description.trim().slice(0, 300));
+      if (typeof body.avatar_url === 'string') add('avatar_url', body.avatar_url.trim());
+      if (typeof body.is_public === 'boolean') add('is_public', body.is_public ? 1 : 0);
+      if (typeof body.comments_enabled === 'boolean') add('comments_enabled', body.comments_enabled ? 1 : 0);
+      if (updates.length) {
+        values.push(chatId);
+        await pool.query(`UPDATE chats SET ${updates.join(', ')}, updated_at = NOW()::text WHERE id = ${values.length}`, values);
+      }
+      return res.json({ success: true });
+    } catch { return res.status(503).json({ error: 'Chat settings could not be updated.' }); }
+  });
+
+  router.post('/chats/:id/members', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    const targetUserId = Number(req.body?.userId);
+    try {
+      const actor = await pool.query('SELECT role, can_invite FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userId]);
+      if (!actor.rows[0] || (!actor.rows[0].can_invite && !['owner', 'admin'].includes(actor.rows[0].role))) {
+        return res.status(403).json({ error: 'You do not have permission to invite members.' });
+      }
+      const chatResult = await pool.query("SELECT type, title FROM chats WHERE id = $1", [chatId]);
+      const chat = chatResult.rows[0];
+      if (!chat || !['group', 'channel'].includes(chat.type)) return res.status(400).json({ error: 'Can only add members to groups or channels.' });
+      const target = await pool.query("SELECT id FROM users WHERE id = $1 AND status = 'approved'", [targetUserId]);
+      if (!target.rows[0]) return res.status(404).json({ error: 'User not found.' });
+      const role = chat.type === 'channel' ? 'subscriber' : 'member';
+      const canPost = chat.type === 'channel' ? 0 : 1;
+      await pool.query(
+        `INSERT INTO chat_members (chat_id, user_id, role, can_post, is_banned) VALUES ($1, $2, $3, $4, 0)
+         ON CONFLICT (chat_id, user_id) DO UPDATE SET is_banned = 0`,
+        [chatId, targetUserId, role, canPost],
+      );
+      return res.json({ success: true });
+    } catch { return res.status(503).json({ error: 'Member could not be added.' }); }
+  });
+
+  router.patch('/chats/:id/members/:targetId', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    const targetId = Number(req.params.targetId);
+    const body = req.body || {};
+    try {
+      const actor = await pool.query('SELECT role, can_ban FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userId]);
+      if (!actor.rows[0] || (actor.rows[0].role !== 'owner' && actor.rows[0].role !== 'admin' && !actor.rows[0].can_ban)) {
+        return res.status(403).json({ error: 'Insufficient permissions.' });
+      }
+      const target = await pool.query('SELECT role FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, targetId]);
+      if (!target.rows[0] || target.rows[0].role === 'owner') return res.status(400).json({ error: 'Cannot modify chat owner.' });
+      if (body.remove) {
+        await pool.query('DELETE FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, targetId]);
+        return res.json({ success: true });
+      }
+      if (typeof body.role === 'string' && ['admin', 'member', 'subscriber'].includes(body.role) && actor.rows[0].role === 'owner') {
+        const admin = body.role === 'admin' ? 1 : 0;
+        await pool.query(
+          'UPDATE chat_members SET role = $1, can_post = $2, can_delete = $3, can_ban = $4, can_invite = 1 WHERE chat_id = $5 AND user_id = $6',
+          [body.role, admin, admin, admin, chatId, targetId],
+        );
+      }
+      if (typeof body.is_banned === 'boolean') await pool.query('UPDATE chat_members SET is_banned = $1 WHERE chat_id = $2 AND user_id = $3', [body.is_banned ? 1 : 0, chatId, targetId]);
+      if (typeof body.can_post === 'boolean') await pool.query('UPDATE chat_members SET can_post = $1 WHERE chat_id = $2 AND user_id = $3', [body.can_post ? 1 : 0, chatId, targetId]);
+      return res.json({ success: true });
+    } catch { return res.status(503).json({ error: 'Member permissions could not be updated.' }); }
+  });
+
   router.get('/chats/:id/messages', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
     const chatId = Number(req.params.id);
