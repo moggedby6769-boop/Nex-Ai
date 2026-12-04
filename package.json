@@ -10,7 +10,8 @@
     "preview": "npm run build && NODE_ENV=production tsx server.ts",
     "clean": "rm -rf dist server.js",
     "db:export-sqlite": "tsx scripts/export-sqlite.ts",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "db:verify-sqlite-export": "tsx scripts/verify-sqlite-export.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
