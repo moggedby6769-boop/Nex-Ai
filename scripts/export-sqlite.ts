@@ -19,6 +19,9 @@ const db = new Database(sourcePath, { readonly: true, fileMustExist: true });
 db.pragma('query_only = ON');
 
 try {
+  // Start one read transaction before integrity checks so validation and export
+  // observe the exact same SQLite snapshot, even if another process is writing.
+  db.exec('BEGIN');
   const integrity = db.pragma('integrity_check') as Array<{ integrity_check: string }>;
   if (integrity.length !== 1 || integrity[0]?.integrity_check !== 'ok') {
     throw new Error('SQLite integrity_check failed; export stopped.');
@@ -31,8 +34,7 @@ try {
     throw new Error(`Foreign-key integrity check failed (${foreignKeyIssues.length} issue(s)); export stopped.`);
   }
 
-  // Keep rows and schema metadata on one consistent read snapshot.
-  db.exec('BEGIN');
+  // Keep rows and schema metadata on the validated read snapshot.
   const schemaObjects = db.prepare(`
     SELECT type, name, tbl_name, sql
     FROM sqlite_master
