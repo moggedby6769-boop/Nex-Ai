@@ -671,6 +671,16 @@ try {
   assert.equal(storyFeed.status, 200, 'story feed should load');
   assert.ok((await storyFeed.json() as any).feeds.some((feed: any) => feed.stories.some((story: any) => story.id === storyId)));
 
+  await pool.query("UPDATE users SET avatar_url='/private-ci-avatar.png',privacy_photo='nobody' WHERE id=$1",[firstLogin.user.id]);
+  const privatePhotoFeed = await request(base, '/api/stories', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(privatePhotoFeed.status, 200);
+  const privatePhotoOwner = (await privatePhotoFeed.json() as any).feeds.find((feed: any) => feed.user.id === firstLogin.user.id);
+  assert.ok(privatePhotoOwner, 'public story should remain visible');
+  assert.equal(privatePhotoOwner.user.avatar_url, '', 'story feed must respect hidden profile photo');
+  await pool.query("UPDATE users SET avatar_url='',privacy_photo='everyone' WHERE id=$1",[firstLogin.user.id]);
+
   const storyView = await request(base, `/api/stories/${storyId}/view`, {
     method: 'POST',
     headers: { authorization: `Bearer ${secondLogin.token}` },
