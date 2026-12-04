@@ -1,4 +1,5 @@
 import {createRoot} from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 import './nex-polish.css';
@@ -10,3 +11,19 @@ import './nex-placement-test.css';
 import './nex-premium.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+
+// Check for deployed app updates while the installed PWA is open.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_swUrl, registration) {
+    if (!registration) return;
+    const checkForUpdate = () => {
+      if (document.visibilityState === 'visible') void registration.update();
+    };
+    checkForUpdate();
+    window.setInterval(checkForUpdate, 60_000);
+    window.addEventListener('pageshow', checkForUpdate);
+    document.addEventListener('visibilitychange', checkForUpdate);
+  },
+});
