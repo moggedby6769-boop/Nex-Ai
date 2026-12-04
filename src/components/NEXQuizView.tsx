@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../lib/api';
-import { LearningBoostPanel } from './LearningBoostPanel';
 import { PlacementTest } from './PlacementTest';
 import { NEX_PLACEMENT_TEST_ENABLED } from '../lib/featureFlags';
 import { NEX_BOOST_FLAGS, consumeBoostFreezeIfNeeded, recordBoostAnswer, recordBoostLesson } from '../lib/learningBoost';
@@ -102,7 +101,6 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const [picked, setPicked] = useState<number | null>(null);
   const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
   
-  const [taskDismissed, setTaskDismissed] = useState(false);
   const [syncReady, setSyncReady] = useState(false);
   const [teacherMessages, setTeacherMessages] = useState<any[]>([]);
   const [showTeacherInbox, setShowTeacherInbox] = useState(false);
@@ -337,9 +335,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     else if (downward) exitQuiz('down');
     setTouchStart(null);
   };
-  const homeworkCategory = data.missed.length ? 'Vocabulary' : (LEVELS[data.unlocked].categories.find(c => c.toLowerCase().includes('grammar')) || LEVELS[data.unlocked].categories[0]);
   const nav = [{ id: 'home' as Tab, label: 'Главная', icon: Home }, { id: 'premium' as Tab, label: 'Premium', icon: Crown }, { id: 'leaderboard' as Tab, label: 'Рейтинг', icon: Trophy }, { id: 'profile' as Tab, label: 'Профиль', icon: UserRound }];
-  const weekActivity = Array.from({ length: 7 }, (_, index) => { const d = new Date(); d.setDate(d.getDate() - (6 - index)); const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); return { key, label: ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][d.getDay()], active: (data.activityDays || []).includes(key) }; });
   const addWord = (word: string, translation: string) => setData(p => p.words.some(w => w.word === word) ? p : { ...p, words: [...p.words, { word, translation, date: new Date().toISOString() }] });
   const renderHome = () => {
     if (introStage === 'test') return <div className="nex-quiz-onboarding min-h-[calc(100dvh-32px)] flex flex-col items-center justify-center text-center px-3"><div className="mb-6 grid h-20 w-20 place-items-center rounded-[26px] border border-white/20 bg-white/[0.06] text-white shadow-[0_0_50px_rgba(255,255,255,.08)]"><GraduationCap size={34}/></div><p className="text-[10px] font-bold tracking-[.28em] text-white/45">NEX ENGLISH</p><h1 className="mt-3 text-3xl font-black tracking-tight">Узнай свой уровень</h1><p className="mt-3 max-w-xs text-sm leading-relaxed text-white/55">Пройди короткий тест. Мы подберём стартовую программу и покажем, как устроено обучение.</p><button onClick={() => setShowPlacementTest(true)} className="mt-8 w-full max-w-xs rounded-2xl border border-white/25 bg-white py-4 text-sm font-black text-black shadow-[0_8px_35px_rgba(255,255,255,.12)] transition active:scale-[.98]">Начать тест <ChevronRight className="ml-1 inline" size={17}/></button></div>;
