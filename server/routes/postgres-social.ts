@@ -3,6 +3,8 @@
  * Not mounted until the full backend migration is verified.
  */
 import { Router, type Request, type Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import type { Pool } from 'pg';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
 import { normalizeUsername, normalizeUzPhone } from '../auth-shared.ts';
@@ -141,6 +143,148 @@ export function createPostgresSocialRouter(pool: Pool) {
     }
   });
 
+
+
+  router.get('/friends/locations', async (req: Request,res: Response) => {
+    const userId=Number((req as any).authUser.id);
+    try {
+      const [own,friends]=await Promise.all([
+        pool.query('SELECT sharing_enabled FROM friend_locations WHERE user_id=$1',[userId]),
+        pool.query(
+          "SELECT u.id,u.full_name,u.username,u.avatar_url,fl.latitude,fl.longitude,fl.accuracy,fl.updated_at "+
+          "FROM contacts mine JOIN contacts mutual ON mutual.user_id=mine.contact_id AND mutual.contact_id=mine.user_id "+
+          "JOIN users u ON u.id=mine.contact_id AND u.status='approved' "+
+          "JOIN friend_locations fl ON fl.user_id=u.id AND fl.sharing_enabled=1 WHERE mine.user_id=$1 ORDER BY fl.updated_at DESC",
+          [userId],
+        ),
+      ]);
+      return res.json({sharingEnabled:Boolean(own.rows[0]?.sharing_enabled),friends:friends.rows.map(row=>({...row,id:Number(row.id)}))});
+    } catch { return res.status(503).json({error:'Friend locations are temporarily unavailable.'}); }
+  });
+
+  router.post('/friends/location', async (req: Request,res: Response) => {
+    const userId=Number((req as any).authUser.id);
+    const enabled=req.body?.enabled===true;
+    try {
+      if(!enabled){
+        await pool.query("UPDATE friend_locations SET sharing_enabled=0,updated_at=NOW()::text WHERE user_id=$1",[userId]);
+        return res.json({ok:true,sharingEnabled:false});
+      }
+      const latitude=Number(req.body?.latitude),longitude=Number(req.body?.longitude),accuracy=Number(req.body?.accuracy||0);
+      if(!Number.isFinite(latitude)||latitude < -90||latitude>90||!Number.isFinite(longitude)||longitude < -180||longitude>180||!Number.isFinite(accuracy)||accuracy<0||accuracy>100000){
+        return res.status(400).json({error:'Valid device coordinates are required.'});
+      }
+      await pool.query(
+        "INSERT INTO friend_locations (user_id,latitude,longitude,accuracy,sharing_enabled,updated_at) VALUES ($1,$2,$3,$4,1,NOW()::text) "+
+        "ON CONFLICT (user_id) DO UPDATE SET latitude=EXCLUDED.latitude,longitude=EXCLUDED.longitude,accuracy=EXCLUDED.accuracy,sharing_enabled=1,updated_at=NOW()::text",
+        [userId,latitude,longitude,accuracy],
+      );
+      return res.json({ok:true,sharingEnabled:true});
+    } catch { return res.status(503).json({error:'Location sharing could not be updated.'}); }
+  });
+
+  router.get('/storage-usage', async (req: Request,res: Response) => {
+    const userId=Number((req as any).authUser.id);
+    try {
+      const [dbSize,stats,setting]=await Promise.all([
+        pool.query('SELECT pg_database_size(current_database())::bigint AS bytes'),
+        pool.query("SELECT COUNT(*)::int AS total_messages,COUNT(*) FILTER (WHERE media_url<>'')::int AS media_messages,COALESCE(SUM(media_size),0)::bigint AS media_bytes FROM messages WHERE sender_id=$1 AND deleted_for_all=0",[userId]),
+        pool.query("SELECT value_json FROM platform_settings WHERE key='stories_max_file_mb' LIMIT 1"),
+      ]);
+      const volume=process.env.RAILWAY_VOLUME_MOUNT_PATH?.trim();
+      const uploadsDir=path.resolve(process.env.NEX_UPLOADS_DIR || (volume ? path.join(volume,'uploads') : path.resolve(process.cwd(),'uploads')));
+      let uploadsCount=0,uploadsBytes=0;
+      try {
+        if(fs.existsSync(uploadsDir)){
+          for(const file of fs.readdirSync(uploadsDir)){
+            try{const stat=fs.statSync(path.join(uploadsDir,file));if(stat.isFile()){uploadsCount++;uploadsBytes+=stat.size;}}catch{}
+          }
+        }
+      } catch {}
+      let maxSetting=50;
+      try{maxSetting=Number(JSON.parse(setting.rows[0]?.value_json||'50'))||50;}catch{}
+      const premium=Boolean((req as any).authUser.is_premium);
+      const maxMb=premium?Math.max(50,maxSetting):Math.min(25,maxSetting);
+      return res.json({storage:{
+        databaseBytes:Number(dbSize.rows[0].bytes),uploadsCount,uploadsBytes,
+        myTotalMessages:Number(stats.rows[0].total_messages),myMediaMessages:Number(stats.rows[0].media_messages),
+        myMediaBytes:Number(stats.rows[0].media_bytes),maxUploadMb:maxMb,
+      }});
+    } catch { return res.status(503).json({error:'Storage usage is temporarily unavailable.'}); }
+  });
+
+  router.get('/calls', async (req: Request,res: Response) => {
+    const userId=Number((req as any).authUser.id);
+    try {
+      const calls=await pool.query(
+        "SELECT cl.*,c1.full_name AS caller_name,c1.username AS caller_username,c1.avatar_url AS caller_avatar,"+
+        "c2.full_name AS callee_name,c2.username AS callee_username,c2.avatar_url AS callee_avatar "+
+        "FROM calls cl JOIN users c1 ON c1.id=cl.caller_id JOIN users c2 ON c2.id=cl.callee_id "+
+        "WHERE cl.caller_id=$1 OR cl.callee_id=$1 ORDER BY cl.started_at DESC LIMIT 40",
+        [userId],
+      );
+      return res.json({calls:calls.rows.map(row=>({...row,id:Number(row.id),caller_id:Number(row.caller_id),callee_id:Number(row.callee_id)}))});
+    } catch { return res.status(503).json({error:'Call history is temporarily unavailable.'}); }
+  });
+
+  router.get('/discover', async (req: Request,res: Response) => {
+    const viewerId=Number((req as any).authUser.id);
+    try {
+      const setting=await pool.query("SELECT value_json FROM platform_settings WHERE key='discovery_enabled' LIMIT 1");
+      let enabled=true;
+      if(setting.rows[0]){try{enabled=JSON.parse(setting.rows[0].value_json)!==false;}catch{}}
+      if(!enabled)return res.json({enabled:false,suggestedUsers:[],publicCommunities:[]});
+      const [users,communities]=await Promise.all([
+        pool.query(
+          "SELECT u.*,EXISTS(SELECT 1 FROM contact_requests cr WHERE cr.from_user_id=$1 AND cr.to_user_id=u.id AND cr.status='pending') AS pending_outgoing "+
+          "FROM users u WHERE u.id<>$1 AND u.status='approved' "+
+          "AND NOT EXISTS(SELECT 1 FROM contacts ct WHERE ct.user_id=$1 AND ct.contact_id=u.id) "+
+          "AND NOT EXISTS(SELECT 1 FROM blocked_users bu WHERE (bu.user_id=$1 AND bu.blocked_id=u.id) OR (bu.user_id=u.id AND bu.blocked_id=$1)) "+
+          "ORDER BY u.is_verified DESC,u.is_premium DESC,u.last_seen_at DESC LIMIT 24",
+          [viewerId],
+        ),
+        pool.query(
+          "SELECT c.id,c.type,c.title,c.description,c.avatar_url,c.username,c.invite_code,"+
+          "(SELECT COUNT(*)::int FROM chat_members cm WHERE cm.chat_id=c.id AND cm.is_banned=0) AS member_count,"+
+          "EXISTS(SELECT 1 FROM chat_members cm WHERE cm.chat_id=c.id AND cm.user_id=$1 AND cm.is_banned=0) AS is_member "+
+          "FROM chats c WHERE c.is_public=1 AND c.type IN ('channel','group') ORDER BY member_count DESC LIMIT 30",
+          [viewerId],
+        ),
+      ]);
+      const suggested=await Promise.all(users.rows.map(async user=>{
+        const mutual=await pool.query('SELECT COUNT(*)::int AS count FROM contacts a JOIN contacts b ON b.contact_id=a.contact_id WHERE a.user_id=$1 AND b.user_id=$2',[viewerId,user.id]);
+        return {...publicPostgresUser(user,viewerId,false),online:false,is_contact:false,pending_outgoing:Boolean(user.pending_outgoing),mutual_contacts_count:Number(mutual.rows[0]?.count||0)};
+      }));
+      suggested.sort((a,b)=>b.mutual_contacts_count-a.mutual_contacts_count);
+      return res.json({enabled:true,suggestedUsers:suggested,publicCommunities:communities.rows.map(row=>({...row,id:Number(row.id),member_count:Number(row.member_count),is_member:Boolean(row.is_member)}))});
+    } catch { return res.status(503).json({error:'Discovery is temporarily unavailable.'}); }
+  });
+
+  router.post('/reports', async (req: Request,res: Response) => {
+    const reporterId=Number((req as any).authUser.id);
+    const targetType=String(req.body?.targetType||'');
+    const targetId=Number(req.body?.targetId);
+    const reason=String(req.body?.reason||'').trim().slice(0,120);
+    const details=String(req.body?.details||'').trim().slice(0,1000);
+    if(!['user','message','group','channel'].includes(targetType)||!Number.isSafeInteger(targetId)||targetId<1||!reason){
+      return res.status(400).json({error:'Report target type, ID, and reason are required.'});
+    }
+    try {
+      const inserted=await pool.query(
+        'INSERT INTO reports (reporter_id,target_type,target_id,reason,details) VALUES ($1,$2,$3,$4,$5) RETURNING id',
+        [reporterId,targetType,String(targetId),reason,details],
+      );
+      const reportId=Number(inserted.rows[0].id);
+      const admins=await pool.query("SELECT id FROM users WHERE role IN ('moderator','admin','super_admin') AND status='approved'");
+      for(const admin of admins.rows){
+        await pool.query(
+          "INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'moderation','New Moderation Report',$2,$3)",
+          [admin.id,String((req as any).authUser.full_name||'A user')+' reported a '+targetType+' ('+reason+').',JSON.stringify({reportId,targetType,targetId})],
+        );
+      }
+      return res.status(201).json({success:true,reportId});
+    } catch { return res.status(503).json({error:'Report could not be submitted.'}); }
+  });
 
   router.get('/search', async (req: Request, res: Response) => {
     const viewerId = Number((req as any).authUser.id);
