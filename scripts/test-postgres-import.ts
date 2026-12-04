@@ -86,7 +86,7 @@ async function main() {
       chat_members: 2,
       messages: 2,
       reply_content: 'Reply fixture message',
-      reply_to_id: '1001',
+      reply_to_id: 1001,
     });
 
     const nextUser = await pool.query(
