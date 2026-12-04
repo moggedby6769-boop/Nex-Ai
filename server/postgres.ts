@@ -67,8 +67,8 @@ export async function initializePostgresSchema(pool: Pool): Promise<void> {
       UPDATE stars_packages SET is_enabled=0 WHERE stars_amount NOT IN (100,250,1000);
 
       UPDATE premium_plans SET name='NEX Premium · 1 Month',price_uzs=29000,price_stars=300,is_enabled=1 WHERE duration_days=30;
-      UPDATE premium_plans SET name='NEX Premium · 3 Months',price_uzs=79000,price_stars=0,is_enabled=1 WHERE duration_days=90;
-      UPDATE premium_plans SET name='NEX Premium · 6 Months',price_uzs=139000,price_stars=0,is_enabled=1 WHERE duration_days=180;
+      UPDATE premium_plans SET name='NEX Premium · 3 Months',price_uzs=79000,price_stars=0,benefits_json='[\"Verified Premium profile badge\",\"Exclusive avatar rings & profile themes\",\"50 MB media & document upload limit\",\"48-hour & 72-hour story lifetimes\",\"Exclusive animated stickers & reactions\"]',is_enabled=1 WHERE duration_days=90;
+      UPDATE premium_plans SET name='NEX Premium · 6 Months',price_uzs=139000,price_stars=0,benefits_json='[\"Verified Premium profile badge\",\"Exclusive avatar rings & profile themes\",\"50 MB media & document upload limit\",\"48-hour & 72-hour story lifetimes\",\"Exclusive animated stickers & reactions\"]',is_enabled=1 WHERE duration_days=180;
       UPDATE premium_plans SET name='NEX Premium · 1 Year',price_uzs=249000,price_stars=2800,is_enabled=1 WHERE duration_days=365;
       INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,is_enabled)
         SELECT 'NEX Premium · 1 Month',30,29000,300,1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=30);
