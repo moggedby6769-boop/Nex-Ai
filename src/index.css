@@ -5712,3 +5712,8 @@ body { position:relative; overflow:hidden; }
 /* The app shell is edge-to-edge; each screen header owns its top safe area. */
 .nex-contacts-screen > header { padding-top:max(12px,env(safe-area-inset-top,0px)) !important; }
 .nex-admin-screen .nex-admin-sidebar { padding-top:max(10px,env(safe-area-inset-top,0px)) !important; }
+
+/* Keep optional Admin tab in the same single-row dock. */
+.nex-app-shell > nav.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(6)) {
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+}
