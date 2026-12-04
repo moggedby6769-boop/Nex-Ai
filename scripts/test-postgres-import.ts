@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createPostgresPool } from '../server/postgres.ts';
+import { SQLITE_SOURCE_TABLES } from '../server/postgres-schema.ts';
 
 const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nex-postgres-import-'));
 const pool = createPostgresPool();
@@ -50,15 +51,19 @@ const tables = [
 
 async function main() {
   try {
+    const rowsByTable = new Map(tables.map(table => [table.name, table.rows]));
     const manifest = {
       format: 'nex-sqlite-json-v2',
       exportedAt: new Date().toISOString(),
       sourceDatabase: 'fixture.db',
-      tables: tables.map(({ name, rows }) => ({ name, rows: rows.length, file: name + '.json' })),
+      tables: SQLITE_SOURCE_TABLES.map(name => {
+        const rows = rowsByTable.get(name) || [];
+        return { name, rows: rows.length, file: name + '.json' };
+      }),
     };
     fs.writeFileSync(path.join(exportDir, 'manifest.json'), JSON.stringify(manifest));
-    for (const table of tables) {
-      fs.writeFileSync(path.join(exportDir, table.name + '.json'), JSON.stringify(table.rows));
+    for (const name of SQLITE_SOURCE_TABLES) {
+      fs.writeFileSync(path.join(exportDir, name + '.json'), JSON.stringify(rowsByTable.get(name) || []));
     }
 
     const dryRun = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], { encoding: 'utf8' });
