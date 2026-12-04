@@ -1624,7 +1624,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         </div>
 
         {/* Bottom Caption & Actions */}
-        <div className="relative z-30 p-4 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-3">
+        <div className="nex-story-viewer-footer relative z-30 p-4 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-3">
           {story.caption && <p className="text-sm text-white text-center">{story.caption}</p>}
 
           {isOwner ? (
