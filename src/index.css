@@ -6694,6 +6694,10 @@ body { position:fixed; inset:0; }
   top: var(--nex-shell-top-inset) !important;
   height: calc(100dvh - var(--nex-shell-top-inset)) !important;
 }
+.nex-app-shell .nex-store-fullscreen {
+  top: var(--nex-shell-top-inset) !important;
+  height: calc(100dvh - var(--nex-shell-top-inset)) !important;
+}
 .nex-app-shell .nex-profile-modal-hero,
 .nex-app-shell .nex-story-viewer-header,
 .nex-app-shell .nex-store-header { padding-top: 16px !important; }
