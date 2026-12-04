@@ -353,13 +353,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25">
                   <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
                   <input
-                    type="tel"
+                    type="text"
                     inputMode="numeric"
-                    autoComplete="tel-national"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
                     aria-label="Uzbekistan phone number, 9 digits"
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                    placeholder="901234567"
+                    placeholder="xxxxxxxxx"
                     maxLength={9}
                     pattern="[0-9]{9}"
                     className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
@@ -435,13 +438,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25">
                     <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
                     <input
-                      type="tel"
+                      type="text"
                       inputMode="numeric"
-                      autoComplete="tel-national"
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
                       aria-label="Uzbekistan phone number, 9 digits"
                       value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                      placeholder="901234567"
+                      placeholder="xxxxxxxxx"
                       maxLength={9}
                       pattern="[0-9]{9}"
                       className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
