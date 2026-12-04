@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   X,
   MessageCircle,
@@ -319,8 +320,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     if (!profile) return '';
     if (profile.online) return 'online';
     if (!profile.last_seen_at) return 'last seen recently';
-    const d = new Date(profile.last_seen_at.endsWith('Z') ? profile.last_seen_at : profile.last_seen_at + 'Z');
-    return `last seen ${d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    const lastSeen = formatNexDateTime(profile.last_seen_at);
+    return lastSeen ? `last seen ${lastSeen}` : 'last seen recently';
   }, [profile]);
 
   const pm: ProfileMusic | null = profile?.profile_music || null;
