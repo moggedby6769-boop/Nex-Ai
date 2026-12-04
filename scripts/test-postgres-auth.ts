@@ -6,6 +6,7 @@ import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
 import { createPostgresMessagingRouter } from '../server/routes/postgres-messaging.ts';
 import { createPostgresSocialRouter } from '../server/routes/postgres-social.ts';
 import { createPostgresStoriesRouter } from '../server/routes/postgres-stories.ts';
+import { createPostgresEconomyRouter } from '../server/routes/postgres-economy.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
@@ -23,6 +24,7 @@ app.use('/api/auth', createPostgresAuthRouter(pool));
 app.use('/api', createPostgresMessagingRouter(pool));
 app.use('/api', createPostgresSocialRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
+app.use('/api', createPostgresEconomyRouter(pool));
 const server = createServer(app);
 
 function cookieFrom(response: Response): string {
@@ -162,6 +164,47 @@ try {
   const secondLogin = await login2.json() as any;
   const sharedCookie = cookieFrom(login2) || firstCookie;
   assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
+
+  process.env.NEX_MARKETPLACE_BETA_ENABLED = 'true';
+  process.env.NEX_MARKETPLACE_CARD_NUMBER = '8600000000000000';
+  process.env.NEX_MARKETPLACE_CARD_HOLDER = 'NEX CI TEST';
+  process.env.NEX_MARKETPLACE_STARS_PER_100_UZS = '1000';
+  process.env.NEX_MARKETPLACE_PREMIUM_3_MONTH_UZS = '25000';
+  process.env.NEX_MARKETPLACE_PREMIUM_6_MONTH_UZS = '45000';
+  process.env.NEX_MARKETPLACE_PREMIUM_12_MONTH_UZS = '80000';
+  process.env.NEX_MARKETPLACE_STEAM_USD_RATE_UZS = '13000';
+
+  const marketplaceConfig = await request(base, '/api/marketplace/config', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(marketplaceConfig.status, 200);
+  assert.equal((await marketplaceConfig.json() as any).enabled, true);
+
+  const marketplaceOrderResponse = await request(base, '/api/marketplace/orders', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({
+      service: 'telegram_stars', quantity: 100, telegramUsername: '@nex_ci_user',
+      email: 'nex-ci@example.test', idempotencyKey: `market-${suffix}`,
+    }),
+  });
+  assert.equal(marketplaceOrderResponse.status, 201, 'marketplace order should be created');
+  const marketplaceOrder = await marketplaceOrderResponse.json() as any;
+  const paidOrder = await request(base, `/api/marketplace/orders/${marketplaceOrder.order.id}/paid`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(paidOrder.status, 200, 'paid marker should move order to admin verification');
+  assert.equal((await paidOrder.json() as any).status, 'awaiting_verification');
+
+  const myOrders = await request(base, '/api/marketplace/orders/mine', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.ok((await myOrders.json() as any).orders.some((order: any) => order.id === marketplaceOrder.order.id));
+  const walletTransactions = await request(base, '/api/wallet/transactions', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(walletTransactions.status, 200);
 
   const profileResponse = await request(base, '/api/me', {
     method: 'PATCH',
