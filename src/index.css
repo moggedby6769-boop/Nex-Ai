@@ -676,3 +676,58 @@ body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
 }
+
+
+/* NEX app-wide full-screen surfaces and responsive admin workspace */
+html, body, #root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+body {
+  background: #0B0D12;
+}
+#root {
+  min-height: 100dvh;
+}
+.nex-admin-screen {
+  width: 100%;
+  min-height: 0;
+  background: #0B0D12 !important;
+}
+.nex-admin-sidebar {
+  background: #111318 !important;
+  color: #F5F7FA;
+}
+.nex-admin-nav-item {
+  min-width: 0;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.nex-admin-nav-item svg {
+  flex: 0 0 auto;
+}
+.nex-auth-screen {
+  min-height: 100svh;
+  min-height: 100dvh;
+  justify-content: center;
+}
+.nex-auth-screen > main {
+  width: min(100%, 520px);
+}
+@media (max-width: 639px) {
+  .nex-admin-sidebar {
+    width: 76px;
+  }
+  .nex-admin-nav-item {
+    min-height: 58px;
+    padding: 8px 3px;
+    font-size: 9px;
+    letter-spacing: -0.01em;
+  }
+  .nex-admin-sidebar h1,
+  .nex-admin-sidebar p {
+    display: none;
+  }
+}
