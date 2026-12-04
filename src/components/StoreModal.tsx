@@ -531,7 +531,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="nex-store-shell w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
+        className={`nex-store-shell nex-store-section-${section} w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe`}
       >
         {/* Cosmic Starlight Header matching IMG_5916 aesthetic */}
         <header
@@ -553,10 +553,10 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
             <div className="text-center min-w-0">
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight truncate">
-                {preselectedRecipientId ? 'Send a 3D Collectible' : 'NEX Collectibles Studio'}
+                {preselectedRecipientId ? 'Send a 3D Collectible' : section === 'premium' ? 'NEX Premium' : section === 'stars' ? 'NEX Stars' : 'NEX Collectibles Studio'}
               </h2>
               <p className="text-[11px] text-slate-400 font-mono-nums truncate">
-                {(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections
+                {section === 'premium' ? 'Membership & benefits' : section === 'stars' ? 'Stars balance & packages' : `${(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections`}
               </p>
             </div>
 
