@@ -658,6 +658,28 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             </div>
           )}
 
+          {/* Instagram-style vertical creator tools */}
+          {(mediaType === 'image' || mediaType === 'video') && mediaUrl && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-2">
+              {[
+                { id: 'sticker', icon: Smile, label: 'Emoji' },
+                { id: 'draw', icon: PenTool, label: 'Draw' },
+                { id: 'text', icon: Type, label: 'Text' },
+                { id: 'music', icon: Music, label: 'Music' },
+              ].map((tool) => {
+                const ToolIcon = tool.icon;
+                const active = activeTool === tool.id;
+                return (
+                  <button key={tool.id} type="button" onClick={() => setActiveTool(active ? 'none' : tool.id as any)}
+                    className={`w-11 h-11 rounded-full border flex items-center justify-center backdrop-blur-xl shadow-lg ${active ? 'bg-white text-black border-white' : 'bg-black/45 text-white border-white/35'}`}
+                    aria-label={tool.label} title={tool.label}>
+                    <ToolIcon className="w-5 h-5" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Top Toolbar */}
           <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
             {mediaType === 'image' && mediaUrl && (
