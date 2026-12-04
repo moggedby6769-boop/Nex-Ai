@@ -1350,7 +1350,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="space-y-2.5 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
             <p className="font-semibold text-sm text-slate-900 dark:text-white">NEX Messenger</p>
             <p>
-              Real-time private chats, groups, channels, 3D collectible gifts, stories, WebRTC audio/video calls, and custom chat themes.
+              Real-time private chats, groups, channels, stories, audio/video calls, and custom chat themes.
             </p>
             <p>
               External integrations: licensed music catalog search uses <code className="font-mono">MUSIC_API_KEY</code> when configured (otherwise built-in NEX Studio Audio &amp; uploaded MP3/M4A files are used). Live card payments require configured Click/Payme credentials.
