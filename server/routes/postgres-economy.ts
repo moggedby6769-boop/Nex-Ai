@@ -82,7 +82,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(result.kind==='missing')return res.status(404).json({error:'Payment transaction not found.'});
       if(result.kind==='item')return res.status(404).json({error:'Payment item no longer exists.'});
       if(result.kind==='failed')return res.json({success:true,status:'failed'});
-      if(result.notification)sendPostgresToUser(result.userId,'notification:new',result.notification);
+      if((result as any).notification)sendPostgresToUser(Number((result as any).userId),'notification:new',(result as any).notification);
       return res.json({success:true,status:'verified',idempotent:Boolean(result.idempotent)});
     }catch{return res.status(503).json({error:'Payment webhook could not be processed.'});}
   });
@@ -445,7 +445,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(out.kind==='missing')return res.status(404).json({error:'Marketplace listing no longer available.'});
       if(out.kind==='own')return res.status(400).json({error:'You cannot buy your own listing.'});
       if(out.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
-      sendPostgresToUser(out.sellerId,'notification:new',{type:'gift',title:'Collectible Sold on Marketplace'});
+      sendPostgresToUser(Number(out.sellerId),'notification:new',{type:'gift',title:'Collectible Sold on Marketplace'});
       return res.json({success:true,balance:out.balance,inventoryId:out.inventoryId});
     }catch{return res.status(503).json({error:'Marketplace purchase failed.'});}
   });
@@ -600,7 +600,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(result.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
       if(result.kind==='chat')return res.status(403).json({error:'Target chat is not available.'});
       if(result.notification)sendPostgresToUser(recipientId,'notification:new',result.notification);
-      if(result.chatId&&result.msgId)await sendPostgresToChatMembers(pool,result.chatId,'message:new',{chatId:result.chatId,message:{id:result.msgId,chat_id:result.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+result.gift.name),metadata:result.giftMeta,reactions:[],created_at:new Date().toISOString()}});
+      if(result.chatId&&result.msgId)await sendPostgresToChatMembers(pool,Number(result.chatId),'message:new',{chatId:result.chatId,message:{id:result.msgId,chat_id:result.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+result.gift.name),metadata:result.giftMeta,reactions:[],created_at:new Date().toISOString()}});
       return res.status(201).json({success:true,balance:result.balance,inventoryId:result.inventoryId,serialNumber:result.serial,chatId:result.chatId});
     }catch(error:any){if(error?.code==='OUT_OF_STOCK')return res.status(409).json({error:'Limited edition gift is sold out.'});if(error?.code==='TARGET_CHAT_INVALID')return res.status(403).json({error:'Target chat is not available.'});return res.status(503).json({error:'Gift purchase failed.'});}
   });
@@ -629,7 +629,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(out.kind==='recipient')return res.status(404).json({error:'Recipient not found.'});
       if(out.kind==='missing')return res.status(404).json({error:'Gift not found in your inventory.'});
       sendPostgresToUser(recipientId,'notification:new',out.notification);
-      await sendPostgresToChatMembers(pool,out.chatId,'message:new',{chatId:out.chatId,message:{id:out.msgId,chat_id:out.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+out.name),metadata:out.giftMeta,reactions:[],created_at:new Date().toISOString()}});
+      await sendPostgresToChatMembers(pool,Number(out.chatId),'message:new',{chatId:out.chatId,message:{id:out.msgId,chat_id:out.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+out.name),metadata:out.giftMeta,reactions:[],created_at:new Date().toISOString()}});
       return res.json({success:true});
     }catch{return res.status(503).json({error:'Gift transfer failed.'});}
   });
@@ -690,7 +690,8 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(result.kind==='missing')return res.status(404).json({error:'Selected package or plan not found.'});
       const tx=result.tx;
       if(result.kind==='existing')return res.status(200).json({transactionId:Number(tx.id),status:tx.status,provider:tx.provider,amountUzs:Number(tx.amount_uzs),reused:true});
-      if(!result.info.configured)return res.status(424).json({transactionId:Number(tx.id),status:'awaiting_provider_credentials',provider,amountUzs:Number(tx.amount_uzs),missingCredentials:result.info.missing,error:tx.error_message});
+      const providerInfo=(result as any).info;
+      if(!providerInfo.configured)return res.status(424).json({transactionId:Number(tx.id),status:'awaiting_provider_credentials',provider,amountUzs:Number(tx.amount_uzs),missingCredentials:providerInfo.missing,error:tx.error_message});
       let checkoutUrl='';
       if(provider==='click')checkoutUrl='https://my.click.uz/services/pay?service_id='+encodeURIComponent(process.env.CLICK_SERVICE_ID!)+'&merchant_id='+encodeURIComponent(process.env.CLICK_MERCHANT_ID!)+'&amount='+Number(tx.amount_uzs)+'&transaction_param='+Number(tx.id);
       else if(provider==='payme')checkoutUrl='https://checkout.paycom.uz/'+Buffer.from('m='+process.env.PAYME_MERCHANT_ID+';ac.order_id='+Number(tx.id)+';a='+Number(tx.amount_uzs)*100).toString('base64');
