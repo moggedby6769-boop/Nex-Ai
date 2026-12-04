@@ -254,3 +254,97 @@ export async function revokePostgresSession(
     return false;
   });
 }
+
+
+export type ResolvedPostgresSession = {
+  user: Record<string, any>;
+  sessionId: number;
+  vaultId?: string;
+};
+
+async function resolvePostgresSessionRow(
+  pool: Pool,
+  tokenHash?: string,
+  vaultId?: string
+): Promise<any | null> {
+  if (tokenHash) {
+    const byToken = await pool.query(
+      `SELECT s.id AS session_id, da.vault_id, u.*
+       FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       LEFT JOIN device_accounts da ON da.session_id = s.id
+       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       LIMIT 1`,
+      [tokenHash]
+    );
+    if (byToken.rows[0]) return byToken.rows[0];
+  }
+  if (vaultId) {
+    const byVault = await pool.query(
+      `SELECT s.id AS session_id, da.vault_id, u.*
+       FROM device_accounts da
+       JOIN sessions s ON s.id = da.session_id
+       JOIN users u ON u.id = da.user_id
+       WHERE da.vault_id = $1 AND da.is_active = 1
+         AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       LIMIT 1`,
+      [vaultId]
+    );
+    if (byVault.rows[0]) return byVault.rows[0];
+  }
+  return null;
+}
+
+/**
+ * Resolve a bearer token or active device-vault session and refresh activity.
+ * Returns only approved accounts, matching the current SQLite middleware.
+ */
+export async function resolvePostgresSession(
+  pool: Pool,
+  options: { bearerTokenHash?: string; vaultId?: string }
+): Promise<ResolvedPostgresSession | null> {
+  const row = await resolvePostgresSessionRow(pool, options.bearerTokenHash, options.vaultId);
+  if (!row) return null;
+
+  if (row.status === 'suspended' && row.suspended_until) {
+    const expiry = Date.parse(String(row.suspended_until));
+    if (!Number.isNaN(expiry) && expiry <= Date.now()) {
+      await pool.query(
+        "UPDATE users SET status = 'approved', suspended_until = NULL, suspension_reason = '' WHERE id = $1",
+        [row.id]
+      );
+      row.status = 'approved';
+      row.suspended_until = null;
+      row.suspension_reason = '';
+    }
+  }
+  if (row.status !== 'approved') return null;
+
+  await touchPostgresSession(pool, Number(row.session_id), Number(row.id));
+  if (row.is_premium && row.premium_expires_at) {
+    const premiumExpiry = Date.parse(String(row.premium_expires_at));
+    if (!Number.isNaN(premiumExpiry) && premiumExpiry < Date.now()) {
+      await pool.query('UPDATE users SET is_premium = 0 WHERE id = $1', [row.id]);
+      row.is_premium = 0;
+    }
+  }
+
+  const { session_id, vault_id, ...user } = row;
+  return {
+    user,
+    sessionId: Number(session_id),
+    vaultId: vault_id ? String(vault_id) : undefined,
+  };
+}
+
+export async function isPostgresAdminClaimNeeded(
+  pool: Pool,
+  superAdminPhone: string
+): Promise<boolean> {
+  if ((process.env.NEX_ADMIN_PASSWORD || '').trim()) return false;
+  const result = await pool.query(
+    'SELECT password_hash FROM users WHERE phone = $1 LIMIT 1',
+    [superAdminPhone]
+  );
+  return !result.rows[0]?.password_hash;
+}
