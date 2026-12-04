@@ -152,3 +152,10 @@ The auth repository now includes:
 A further timestamp audit fixed session-token rotation to cast the stored TEXT expiry to `timestamptz` before comparing it with `NOW()`.
 
 The credential helper commit passed GitHub Actions TypeScript check and production build. The latest timestamp-fix commit is running CI. None of these helpers are connected to the live auth router yet; registration, login, and persistence still require route integration and real PostgreSQL integration tests.
+
+
+## Async PostgreSQL authentication middleware
+
+Added `server/postgres-security.ts` with PostgreSQL-backed async equivalents for authenticated, administrator, and senior-administrator route guards. The middleware resolves bearer-token or device-vault sessions through the PostgreSQL session repository, preserves the existing CSRF check and vault cookie behavior, and returns a temporary service error if the database lookup fails.
+
+The middleware is deliberately separate from `security.ts`; no existing route or live SQLite middleware has been replaced. It must be exercised against a PostgreSQL test database before any route is switched.
