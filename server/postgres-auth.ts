@@ -8,6 +8,7 @@
 import crypto from 'crypto';
 import type { Pool } from 'pg';
 import { withPostgresTransaction } from './postgres.ts';
+import { verifyPassword as verifyPostgresPassword } from './password.ts';
 
 export type RegistrationInput = {
   phone: string;
@@ -350,18 +351,6 @@ export async function isPostgresAdminClaimNeeded(
 }
 
 
-export function verifyPostgresPassword(password: string, storedHash: string): boolean {
-  if (!storedHash || !storedHash.includes(':')) return false;
-  const [salt, keyHex] = storedHash.split(':');
-  if (!salt || !keyHex) return false;
-  try {
-    const expected = Buffer.from(keyHex, 'hex');
-    const actual = crypto.scryptSync(password, salt, 64);
-    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
-  } catch {
-    return false;
-  }
-}
 
 export async function getPostgresUserForLogin(
   pool: Pool,
