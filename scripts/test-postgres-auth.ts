@@ -9,7 +9,6 @@ import { createPostgresStoriesRouter } from '../server/routes/postgres-stories.t
 import { createPostgresEconomyRouter } from '../server/routes/postgres-economy.ts';
 import { createPostgresQuizRouter } from '../server/routes/postgres-quiz.ts';
 import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
-import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
