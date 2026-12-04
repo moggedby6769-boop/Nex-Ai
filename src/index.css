@@ -1574,3 +1574,220 @@ body { overflow: hidden !important; }
 .nex-admin-screen [role="button"]:active { transform: scale(.975); }
 .nex-app-shell input, .nex-app-shell textarea, .nex-admin-screen input,
 .nex-admin-screen textarea { border-radius: 14px !important; }
+
+
+
+/* NEX unified mobile system — full viewport, safe areas, starfield and accent tokens */
+:root {
+  --nex-accent: #6c5cff !important;
+  --nex-accent-hover: #3d8bff !important;
+  --nex-accent-soft: rgba(108,92,255,.18) !important;
+  --nex-ui-bg: #05060a !important;
+  --nex-ui-surface: #15161c !important;
+  --nex-ui-surface-raised: #20212a !important;
+  --nex-ui-surface-glass: rgba(18,19,26,.92) !important;
+  --nex-ui-text: #fff !important;
+  --nex-ui-muted: rgba(255,255,255,.66) !important;
+  --nex-ui-line: rgba(255,255,255,.12) !important;
+  --nex-ui-accent: #6c5cff !important;
+  --nex-ui-accent-soft: rgba(108,92,255,.18) !important;
+  --nex-ui-radius-sm: 12px;
+  --nex-ui-radius-md: 16px;
+  --nex-ui-radius-lg: 22px;
+  --nex-ui-radius-xl: 26px;
+  color-scheme: dark;
+}
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #05060a !important;
+}
+body { min-height: 100dvh; }
+#root { min-height: 100dvh; }
+.nex-app-shell {
+  position: relative !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow: hidden !important;
+  background: #05060a !important;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  isolation: isolate;
+}
+.nex-app-shell::before, .nex-admin-screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 17%,rgba(255,255,255,.7) 45%,transparent 100%),
+    radial-gradient(1px 1px at 23% 64%,rgba(255,255,255,.42) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 51% 29%,rgba(255,255,255,.5) 45%,transparent 100%),
+    radial-gradient(1px 1px at 77% 12%,rgba(255,255,255,.45) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 91% 79%,rgba(255,255,255,.38) 45%,transparent 100%);
+  animation: nex-star-twinkle 7s ease-in-out infinite alternate;
+}
+@keyframes nex-star-twinkle { 0%,100%{opacity:.48} 50%{opacity:1} }
+.nex-app-shell > .relative.z-10.flex-1,
+.nex-app-shell > .relative.z-10.flex.flex-1 { min-height:0 !important; }
+.nex-app-shell main { min-width:0; }
+.nex-contacts-screen, .nex-admin-screen { background:transparent !important; }
+.nex-contacts-screen > header { background:rgba(12,13,18,.94) !important; border-color:var(--nex-ui-line) !important; }
+.nex-contacts-screen :is(button,[role="button"]) { border-radius:16px; }
+.nex-contacts-screen :is(input,textarea) { background:#171820 !important; color:#fff !important; border:1px solid var(--nex-ui-line) !important; }
+.nex-contacts-screen [class*="bg-[#007AFF"], .nex-contacts-screen [class*="bg-blue-"] {
+  background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; color:#fff !important;
+}
+.nex-bottom-nav-dock {
+  position: fixed !important;
+  z-index: 80 !important;
+  left: 50% !important;
+  bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 32px) !important;
+  max-width: 520px !important;
+  padding: 6px !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 28px !important;
+  background: rgba(10,11,17,.94) !important;
+  box-shadow: 0 12px 42px rgba(0,0,0,.6),0 0 28px rgba(108,92,255,.08) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+}
+.nex-app-shell > div:has(> .nex-bottom-nav-dock) { min-height:0; }
+.nex-bottom-nav-item { min-height:58px !important; border-radius:22px !important; }
+.nex-bottom-nav-item.is-active {
+  color:#fff !important;
+  background:linear-gradient(135deg,rgba(108,92,255,.30),rgba(61,139,255,.22)) !important;
+  box-shadow:inset 0 0 0 1px rgba(130,118,255,.35),0 0 18px rgba(108,92,255,.18) !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active svg { color:#a99fff !important; }
+.nex-app-shell .nex-bottom-nav-dock + * { padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
+.nex-quiz-view {
+  width:100vw !important; height:100dvh !important; min-height:100dvh !important;
+  padding-top:env(safe-area-inset-top,0px) !important;
+  padding-bottom:env(safe-area-inset-bottom,0px) !important;
+  background:#05060a !important;
+}
+.nex-quiz-view > header { padding-top:10px !important; }
+.nex-quiz-view > div:last-child { min-width:0; }
+.nex-quiz-view button:active:not(:disabled),
+.nex-app-shell button:active:not(:disabled),
+.nex-admin-screen button:active:not(:disabled) {
+  transform:scale(.96) !important;
+  box-shadow:0 0 0 2px rgba(108,92,255,.22),0 0 18px rgba(108,92,255,.18);
+}
+.nex-app-shell :is(input,textarea,select), .nex-admin-screen :is(input,textarea,select) {
+  min-width:0; max-width:100%; border-radius:15px !important; font-size:16px !important;
+}
+.nex-admin-screen {
+  flex-direction:column !important;
+  width:100% !important; max-width:100% !important;
+  min-height:0 !important; overflow:hidden !important;
+  background:transparent !important;
+}
+.nex-admin-sidebar {
+  width:100% !important; height:auto !important; max-height:none !important;
+  flex:0 0 auto !important; overflow:visible !important;
+  padding:10px 12px 8px !important; gap:8px !important;
+  border-right:0 !important; border-bottom:1px solid var(--nex-ui-line) !important;
+  background:rgba(8,9,14,.97) !important;
+}
+.nex-admin-sidebar > div:first-child { min-height:40px; }
+.nex-admin-sidebar > div:first-child > div:first-child { display:block !important; }
+.nex-admin-nav {
+  display:flex !important; flex-direction:row !important; flex:0 0 auto !important;
+  width:100% !important; min-height:0 !important; max-height:none !important;
+  overflow-x:auto !important; overflow-y:hidden !important;
+  gap:8px !important; padding:2px 2px 8px !important;
+  scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch;
+}
+.nex-admin-nav-item {
+  flex:0 0 auto !important; min-width:max-content !important;
+  min-height:42px !important; padding:9px 14px !important;
+  display:flex !important; flex-direction:row !important;
+  justify-content:center !important; gap:8px !important;
+  border:1px solid var(--nex-ui-line) !important; border-radius:15px !important;
+  scroll-snap-align:start; white-space:nowrap;
+  background:#171820 !important; color:rgba(255,255,255,.76) !important;
+}
+.nex-admin-nav-item[class*="bg-[#007AFF"], .nex-admin-nav-item[class*="bg-[#5856D6"] {
+  background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; color:#fff !important;
+}
+.nex-admin-screen > main {
+  width:100% !important; min-width:0 !important; min-height:0 !important;
+  height:auto !important; flex:1 1 auto !important;
+  overflow-x:hidden !important; overflow-y:auto !important;
+  overscroll-behavior:contain; -webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(100px + env(safe-area-inset-bottom)) !important;
+}
+.nex-admin-screen > main > * { min-width:0; max-width:100%; }
+.nex-admin-screen table { max-width:100%; }
+.nex-admin-screen :is(.overflow-hidden:has(table), .overflow-x-auto) { max-width:100%; }
+.nex-admin-screen .overflow-hidden:has(table) { overflow-x:auto !important; }
+.nex-admin-screen textarea { min-height:130px; resize:vertical; }
+.nex-admin-screen section, .nex-admin-screen article,
+.nex-admin-screen main > div > div { min-width:0; }
+.nex-admin-screen [class*="bg-[#007AFF"], .nex-admin-screen [class*="bg-violet-"],
+.nex-admin-screen [class*="bg-[#5856D6"] {
+  background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; color:#fff !important;
+}
+.nex-admin-screen [class*="text-[#007AFF"], .nex-admin-screen [class*="text-violet-"],
+.nex-admin-screen [class*="text-[#5856D6"] { color:#a99fff !important; }
+.nex-admin-screen [class*="bg-emerald-"], .nex-admin-screen [class*="bg-rose-"],
+.nex-admin-screen [class*="bg-amber-"], .nex-admin-screen [class*="bg-orange-"] {
+  background:rgba(255,255,255,.08) !important; color:rgba(255,255,255,.82) !important;
+}
+.nex-app-shell [class*="bg-[#007AFF"], .nex-app-shell [class*="bg-blue-"] {
+  background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; color:#fff !important;
+}
+.nex-app-shell [class*="text-[#007AFF"], .nex-app-shell [class*="text-blue-"] { color:#a99fff !important; }
+.nex-app-shell [class*="bg-[#FF"], .nex-app-shell [class*="bg-[#F"], .nex-app-shell [class*="bg-amber-"],
+.nex-app-shell [class*="bg-rose-"], .nex-app-shell [class*="bg-pink-"], .nex-app-shell [class*="bg-purple-"] {
+  background:#20212a !important; color:#fff !important;
+}
+.nex-app-shell [class*="text-amber-"], .nex-app-shell [class*="text-rose-"],
+.nex-app-shell [class*="text-pink-"], .nex-app-shell [class*="text-purple-"],
+.nex-app-shell [class*="text-orange-"], .nex-app-shell [class*="text-emerald-"] { color:rgba(255,255,255,.78) !important; }
+.nex-app-shell [class*="border-amber-"], .nex-app-shell [class*="border-rose-"],
+.nex-app-shell [class*="border-pink-"], .nex-app-shell [class*="border-purple-"] { border-color:var(--nex-ui-line) !important; }
+.nex-auth-screen {
+  height:100dvh !important; min-height:100dvh !important;
+  padding-top:max(14px,env(safe-area-inset-top)) !important;
+  padding-bottom:max(14px,env(safe-area-inset-bottom)) !important;
+  background-color:#05060a !important;
+}
+.nex-auth-screen::before {
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 17%,rgba(255,255,255,.72) 45%,transparent 100%),
+    radial-gradient(1px 1px at 23% 64%,rgba(255,255,255,.45) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 51% 29%,rgba(255,255,255,.56) 45%,transparent 100%),
+    radial-gradient(1px 1px at 77% 12%,rgba(255,255,255,.48) 45%,transparent 100%),
+    linear-gradient(180deg,#090a0f,#030407);
+  animation:nex-star-twinkle 7s ease-in-out infinite alternate;
+}
+.nex-auth-screen > div.fixed.inset-0 { display:none !important; }
+.nex-auth-screen > main { width:min(100%,460px) !important; min-width:0; }
+.nex-auth-screen .nex-glass-floating { border-radius:24px !important; background:rgba(20,21,28,.94) !important; border:1px solid var(--nex-ui-line) !important; }
+.nex-auth-screen button { border-radius:16px !important; transition:transform .22s ease,box-shadow .22s ease,background .22s ease !important; }
+.nex-auth-screen button:active:not(:disabled) { transform:scale(.96) !important; box-shadow:0 0 18px rgba(108,92,255,.22) !important; }
+.nex-auth-screen input { border-radius:15px !important; min-height:48px; font-size:16px !important; background:#101118 !important; border-color:rgba(255,255,255,.16) !important; }
+.nex-auth-screen input:focus { border-color:#8174ff !important; box-shadow:0 0 0 3px rgba(108,92,255,.16) !important; }
+.nex-auth-screen form button[type="submit"] { background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; color:#fff !important; }
+@media (min-width:768px) {
+  .nex-admin-screen { flex-direction:row !important; }
+  .nex-admin-sidebar { width:224px !important; height:100% !important; flex:0 0 224px !important; overflow:hidden !important; border-right:1px solid var(--nex-ui-line) !important; border-bottom:0 !important; }
+  .nex-admin-nav { flex-direction:column !important; overflow-x:hidden !important; overflow-y:auto !important; }
+  .nex-admin-nav-item { min-width:0 !important; justify-content:flex-start !important; }
+  .nex-admin-screen > main { height:100% !important; padding:24px !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
