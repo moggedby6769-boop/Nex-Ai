@@ -61,15 +61,18 @@ export function createPostgresStoriesRouter(pool: Pool) {
         if (!(await canView(row, viewerId))) continue;
         const ownerId = Number(row.user_id);
         const contact = await pool.query('SELECT 1 FROM contacts WHERE user_id = $1 AND contact_id = $2', [viewerId, ownerId]);
-        if (!byUser.has(ownerId)) byUser.set(ownerId, {
-          user: {
-            id: ownerId, full_name: row.full_name, username: row.username, avatar_url: row.avatar_url,
-            is_verified: Boolean(row.is_verified), is_premium: Boolean(row.is_premium),
-            avatar_decoration: row.avatar_decoration, privacy_photo: row.privacy_photo,
-            privacy_online: row.privacy_online, privacy_last_seen: row.privacy_last_seen, privacy_phone: row.privacy_phone,
-          },
-          stories: [], hasUnseen: false,
-        });
+        if (!byUser.has(ownerId)) {
+          const canSeePhoto = ownerId === viewerId || row.privacy_photo === 'everyone' || (row.privacy_photo === 'contacts' && Boolean(contact.rowCount));
+          byUser.set(ownerId, {
+            user: {
+              id: ownerId, full_name: row.full_name, username: row.username,
+              avatar_url: canSeePhoto ? row.avatar_url || '' : '',
+              is_verified: Boolean(row.is_verified), is_premium: Boolean(row.is_premium),
+              avatar_decoration: row.avatar_decoration || 'none',
+            },
+            stories: [], hasUnseen: false,
+          });
+        }
         const group = byUser.get(ownerId);
         const viewed = Boolean(row.viewed_by_me);
         if (!viewed) group.hasUnseen = true;
