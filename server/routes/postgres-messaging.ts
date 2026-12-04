@@ -106,9 +106,152 @@ async function hydratePostgresMessage(pool: Pool, messageId: number, viewerId: n
   };
 }
 
+
+function parsePostgresChatTheme(raw?: string) {
+  if (!raw || raw === '{}') return null;
+  try { const parsed = JSON.parse(raw); return Object.keys(parsed).length ? parsed : null; }
+  catch { return null; }
+}
+function sanitizePostgresPublicUser(user: any, viewerId: number, isContact: boolean) {
+  const own = Number(user.id) === viewerId;
+  const canSeePhone = own || user.privacy_phone === 'everyone' || (user.privacy_phone === 'contacts' && isContact);
+  const canSeePhoto = own || user.privacy_photo === 'everyone' || (user.privacy_photo === 'contacts' && isContact);
+  const canSeeLastSeen = own || user.privacy_last_seen === 'everyone' || (user.privacy_last_seen === 'contacts' && isContact);
+  const canSeeOnline = own || user.privacy_online === 'everyone' || (user.privacy_online === 'contacts' && isContact);
+  let profileMusic: any = null;
+  try { const parsed = JSON.parse(user.profile_music_json || '{}'); if (parsed?.title) profileMusic = parsed; } catch { profileMusic = null; }
+  return {
+    id: Number(user.id), username: user.username, full_name: user.full_name, bio: user.bio || '',
+    avatar_url: canSeePhoto ? user.avatar_url || '' : '', phone: canSeePhone ? user.phone : null,
+    role: user.role, status: user.status, is_verified: Boolean(user.is_verified), is_premium: Boolean(user.is_premium),
+    avatar_decoration: user.avatar_decoration || 'none', profile_theme: user.profile_theme || 'graphite',
+    emoji_status: user.emoji_status || '', profile_color: user.profile_color || 'bronze',
+    profile_music: profileMusic, last_seen_at: canSeeLastSeen ? user.last_seen_at : null, can_see_online: canSeeOnline,
+  };
+}
+async function buildPostgresChatSummary(pool: Pool, row: any, viewerId: number) {
+  let title = row.title;
+  let avatarUrl = row.avatar_url || '';
+  let peer: any = null;
+  if (row.type === 'private') {
+    const peerResult = await pool.query(
+      `SELECT u.*, EXISTS(SELECT 1 FROM contacts ct WHERE ct.user_id = $1 AND ct.contact_id = u.id) AS is_contact
+       FROM chat_members cm JOIN users u ON u.id = cm.user_id
+       WHERE cm.chat_id = $2 AND cm.user_id <> $1 LIMIT 1`,
+      [viewerId, row.id],
+    );
+    if (peerResult.rows[0]) {
+      const peerRow = peerResult.rows[0];
+      peer = { ...sanitizePostgresPublicUser(peerRow, viewerId, Boolean(peerRow.is_contact)), online: false };
+      title = peer.full_name;
+      avatarUrl = peer.avatar_url;
+    }
+  }
+  const [lastResult, unreadResult, memberResult, pinnedResult] = await Promise.all([
+    pool.query(
+      `SELECT m.*, u.full_name AS sender_name FROM messages m JOIN users u ON u.id = m.sender_id
+       WHERE m.chat_id = $1 AND m.scheduled_for IS NULL
+         AND NOT EXISTS (SELECT 1 FROM message_deletions md WHERE md.message_id = m.id AND md.user_id = $2)
+       ORDER BY m.created_at DESC, m.id DESC LIMIT 1`,
+      [row.id, viewerId],
+    ),
+    pool.query(
+      `SELECT COUNT(*)::int AS count FROM messages m
+       WHERE m.chat_id = $1 AND m.sender_id <> $2 AND m.scheduled_for IS NULL AND m.deleted_for_all = 0
+         AND m.id > $3 AND NOT EXISTS (SELECT 1 FROM message_deletions md WHERE md.message_id = m.id AND md.user_id = $2)`,
+      [row.id, viewerId, row.last_read_message_id || 0],
+    ),
+    pool.query('SELECT COUNT(*)::int AS count FROM chat_members WHERE chat_id = $1 AND is_banned = 0', [row.id]),
+    pool.query('SELECT id, content, type FROM messages WHERE chat_id = $1 AND is_pinned = 1 AND deleted_for_all = 0 ORDER BY id DESC LIMIT 1', [row.id]),
+  ]);
+  const last = lastResult.rows[0];
+  let lastRead = false;
+  if (last && Number(last.sender_id) === viewerId) {
+    const read = await pool.query('SELECT 1 FROM message_reads WHERE message_id = $1 AND user_id <> $2 LIMIT 1', [last.id, viewerId]);
+    lastRead = Boolean(read.rows[0]);
+  }
+  const unreadCount = Number(unreadResult.rows[0]?.count || 0);
+  return {
+    id: Number(row.id), type: row.type, title, description: row.description || '', avatar_url: avatarUrl,
+    username: row.username || null, is_public: Boolean(row.is_public), invite_code: row.invite_code || null,
+    my_role: row.my_role, can_post: Boolean(row.can_post), can_delete: Boolean(row.can_delete),
+    can_ban: Boolean(row.can_ban), can_invite: Boolean(row.can_invite), is_pinned: Boolean(row.is_pinned),
+    is_archived: Boolean(row.is_archived), is_muted: Boolean(row.is_muted), marked_unread: Boolean(row.marked_unread),
+    draft_text: row.draft_text || '', chat_theme: parsePostgresChatTheme(row.chat_theme_json),
+    last_read_message_id: Number(row.last_read_message_id || 0),
+    unread_count: row.marked_unread && unreadCount === 0 ? 1 : unreadCount,
+    member_count: Number(memberResult.rows[0]?.count || 0), comments_enabled: Boolean(row.comments_enabled), peer,
+    pinned_message: pinnedResult.rows[0] || null,
+    last_message: last ? {
+      id: Number(last.id), type: last.type, content: last.deleted_for_all ? 'Message deleted' : last.content,
+      sender_id: Number(last.sender_id), sender_name: last.sender_name, created_at: last.created_at, is_read: lastRead,
+    } : null,
+    updated_at: last?.created_at || row.updated_at,
+  };
+}
+const POSTGRES_CHAT_SELECT = `
+  c.*, cm.role AS my_role, cm.can_post, cm.can_delete, cm.can_ban, cm.can_invite,
+  cm.is_pinned, cm.is_archived, cm.is_muted, cm.marked_unread, cm.draft_text,
+  cm.chat_theme_json, cm.last_read_message_id
+`;
+
 export function createPostgresMessagingRouter(pool: Pool) {
   const router = Router();
   router.use(createPostgresRequireAuth(pool));
+
+
+  router.get('/chats', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    try {
+      const result = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE cm.user_id = $1 AND cm.is_banned = 0`, [userId]);
+      const chats = await Promise.all(result.rows.map(row => buildPostgresChatSummary(pool, row, userId)));
+      chats.sort((a, b) => a.is_pinned !== b.is_pinned ? (a.is_pinned ? -1 : 1) : String(b.updated_at).localeCompare(String(a.updated_at)));
+      return res.json({ chats });
+    } catch {
+      console.error('NEX PostgreSQL chat list failed.');
+      return res.status(503).json({ error: 'Chat list is temporarily unavailable.' });
+    }
+  });
+
+  router.get('/chats/saved', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    try {
+      const result = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE c.type = 'saved' AND cm.user_id = $1 LIMIT 1`, [userId]);
+      if (!result.rows[0]) return res.status(404).json({ error: 'Saved Messages not found.' });
+      return res.json({ chat: await buildPostgresChatSummary(pool, result.rows[0], userId) });
+    } catch { return res.status(503).json({ error: 'Saved Messages are temporarily unavailable.' }); }
+  });
+
+  router.post('/chats/private', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const targetUserId = Number(req.body?.userId);
+    if (!Number.isSafeInteger(targetUserId) || targetUserId < 1 || targetUserId === userId) return res.status(400).json({ error: 'Invalid recipient user ID.' });
+    try {
+      const target = await pool.query('SELECT id, status FROM users WHERE id = $1 LIMIT 1', [targetUserId]);
+      if (!target.rows[0] || target.rows[0].status !== 'approved') return res.status(404).json({ error: 'User not found.' });
+      const existing = await pool.query(
+        `SELECT c.id FROM chats c
+         JOIN chat_members cm1 ON cm1.chat_id = c.id AND cm1.user_id = $1
+         JOIN chat_members cm2 ON cm2.chat_id = c.id AND cm2.user_id = $2
+         WHERE c.type = 'private' LIMIT 1`,
+        [userId, targetUserId],
+      );
+      let chatId = existing.rows[0] ? Number(existing.rows[0].id) : 0;
+      if (!chatId) {
+        chatId = await withPostgresTransaction(pool, async client => {
+          const created = await client.query("INSERT INTO chats (type, title, created_by) VALUES ('private', '', $1) RETURNING id", [userId]);
+          const id = Number(created.rows[0].id);
+          await client.query("INSERT INTO chat_members (chat_id, user_id, role, can_post, can_delete) VALUES ($1, $2, 'member', 1, 1), ($1, $3, 'member', 1, 1)", [id, userId, targetUserId]);
+          return id;
+        });
+      }
+      const row = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE c.id = $1 AND cm.user_id = $2 LIMIT 1`, [chatId, userId]);
+      return res.json({ chat: await buildPostgresChatSummary(pool, row.rows[0], userId) });
+    } catch {
+      console.error('NEX PostgreSQL private chat creation failed.');
+      return res.status(503).json({ error: 'Private chat could not be created.' });
+    }
+  });
 
   router.get('/chats/:id/messages', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
