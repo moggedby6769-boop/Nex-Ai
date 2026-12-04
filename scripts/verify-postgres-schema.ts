@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   POSTGRES_SCHEMA_SQL,
   POSTGRES_SCHEMA_TABLES,
@@ -36,5 +38,76 @@ for (const match of sql.matchAll(/CREATE TABLE IF NOT EXISTS\s+([a-z_]+)\s*\(([\
     }
   }
 }
+
+
+function extractTableColumns(source: string): Map<string, Set<string>> {
+  const result = new Map<string, Set<string>>();
+  const pattern = /CREATE TABLE(?: IF NOT EXISTS)?\\s+["`]?([a-z_][a-z0-9_]*)["`]?\\s*\\(/gi;
+  for (const match of source.matchAll(pattern)) {
+    const table = match[1];
+    const open = match.index! + match[0].lastIndexOf('(');
+    let depth = 1;
+    let cursor = open + 1;
+    for (; cursor < source.length && depth > 0; cursor++) {
+      if (source[cursor] === '(') depth++;
+      else if (source[cursor] === ')') depth--;
+    }
+    assert(depth === 0, `Unclosed CREATE TABLE declaration for ${table}`);
+    const body = source.slice(open + 1, cursor - 1);
+    const parts: string[] = [];
+    let start = 0;
+    let nested = 0;
+    for (let index = 0; index < body.length; index++) {
+      if (body[index] === '(') nested++;
+      else if (body[index] === ')') nested--;
+      else if (body[index] === ',' && nested === 0) {
+        parts.push(body.slice(start, index));
+        start = index + 1;
+      }
+    }
+    parts.push(body.slice(start));
+    const columns = new Set<string>();
+    for (const part of parts) {
+      const name = part.trim().match(/^["`]?([a-z_][a-z0-9_]*)["`]?\\s+/i)?.[1];
+      if (name && !['PRIMARY', 'FOREIGN', 'UNIQUE', 'CHECK', 'CONSTRAINT'].includes(name.toUpperCase())) {
+        columns.add(name);
+      }
+    }
+    result.set(table, columns);
+  }
+  return result;
+}
+
+const projectRoot = process.cwd();
+const sqliteSource = fs.readFileSync(path.join(projectRoot, 'server/db.ts'), 'utf8');
+const postgresRuntime = fs.readFileSync(path.join(projectRoot, 'server/postgres.ts'), 'utf8');
+const sqliteColumns = extractTableColumns(sqliteSource);
+const postgresColumns = extractTableColumns(POSTGRES_SCHEMA_SQL);
+
+for (const match of sqliteSource.matchAll(/ensureColumn\\(\\s*['"]([^'"]+)['"]\\s*,\\s*['"]([^'"]+)['"]/gi)) {
+  sqliteColumns.get(match[1])?.add(match[2]);
+}
+for (const match of POSTGRES_SCHEMA_SQL.matchAll(/ALTER TABLE\\s+([a-z_][a-z0-9_]*)[\\s\\S]*?;/gi)) {
+  for (const column of match[0].matchAll(/ADD COLUMN(?: IF NOT EXISTS)?\\s+([a-z_][a-z0-9_]*)/gi)) {
+    postgresColumns.get(match[1])?.add(column[1]);
+  }
+}
+for (const match of postgresRuntime.matchAll(/ALTER TABLE\\s+([a-z_][a-z0-9_]*)([\\s\\S]*?);/gi)) {
+  for (const column of match[2].matchAll(/ADD COLUMN(?: IF NOT EXISTS)?\\s+([a-z_][a-z0-9_]*)/gi)) {
+    postgresColumns.get(match[1])?.add(column[1]);
+  }
+}
+
+assert.deepEqual(
+  [...sqliteColumns.keys()].sort(),
+  [...SQLITE_SOURCE_TABLES].sort(),
+  'SQLite source table registry does not match server/db.ts',
+);
+for (const table of SQLITE_SOURCE_TABLES) {
+  const source = [...(sqliteColumns.get(table) || [])].sort();
+  const target = [...(postgresColumns.get(table) || [])].sort();
+  assert.deepEqual(target, source, `SQLite/PostgreSQL column mismatch in ${table}`);
+}
+console.log(`SQLite/PostgreSQL column parity verified for ${SQLITE_SOURCE_TABLES.length} source tables.`);
 
 console.log(`PostgreSQL schema verified: ${declaredTables.length} tables, ${declaredIndexes.length} indexes, ${referencedTables.length} foreign keys.`);
