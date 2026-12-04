@@ -682,6 +682,21 @@ try {
     body: JSON.stringify({ emoji: '🔥' }),
   });
   assert.equal(storyReaction.status, 200, 'story reaction should be saved');
+
+  const storyReply = await request(base, `/api/stories/${storyId}/reply`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ text: 'Replying to the PostgreSQL story' }),
+  });
+  assert.equal(storyReply.status, 201, 'story reply should create a private chat message');
+  const storyReplyBody = await storyReply.json() as any;
+  assert.ok(storyReplyBody.chatId);
+  assert.equal(storyReplyBody.message.metadata.storyReply.storyId, storyId);
+  const storyReplyMessage = await pool.query('SELECT content,metadata_json FROM messages WHERE id=$1',[storyReplyBody.message.id]);
+  assert.equal(storyReplyMessage.rows[0].content,'Replying to the PostgreSQL story');
+  assert.equal(JSON.parse(storyReplyMessage.rows[0].metadata_json).storyReply.storyId,storyId);
+  const storyReplyNotification = await pool.query("SELECT id FROM notifications WHERE user_id=$1 AND type='message' AND data_json LIKE $2",[firstLogin.user.id,`%\\"storyId\\":${storyId}%`]);
+  assert.ok(storyReplyNotification.rowCount, 'story owner should receive a notification');
   const storyViewers = await request(base, `/api/stories/${storyId}/viewers`, {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
