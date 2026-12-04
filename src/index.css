@@ -1460,3 +1460,117 @@ body { overflow: hidden !important; }
   .nex-admin-screen > main { padding: 12px 12px calc(20px + env(safe-area-inset-bottom,0px)) !important; }
   .nex-bottom-nav-dock { border-radius: 22px !important; }
 }
+
+
+
+/* Auth screens use the same NEX starfield and monochrome glass language. */
+.nex-auth-screen {
+  position: relative !important;
+  isolation: isolate;
+  min-height: 100dvh !important;
+  width: 100% !important;
+  padding-top: max(14px,env(safe-area-inset-top,0px)) !important;
+  padding-bottom: max(14px,env(safe-area-inset-bottom,0px)) !important;
+  color: #f5f5f7 !important;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 17%,rgba(255,255,255,.8) 45%,transparent 100%),
+    radial-gradient(1px 1px at 23% 64%,rgba(255,255,255,.5) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 51% 29%,rgba(255,255,255,.58) 45%,transparent 100%),
+    radial-gradient(1px 1px at 77% 12%,rgba(255,255,255,.55) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 91% 79%,rgba(255,255,255,.48) 45%,transparent 100%),
+    linear-gradient(180deg,#090a0d 0%,#030405 68%,#0a0b0e 100%) !important;
+}
+.nex-auth-screen > div.fixed.inset-0 { display: none !important; }
+.nex-auth-screen > header,
+.nex-auth-screen > main,
+.nex-auth-screen > footer { position: relative !important; z-index: 2 !important; }
+.nex-auth-screen > main {
+  width: min(100%, 460px) !important;
+  padding: 18px 0 !important;
+}
+.nex-auth-screen .nex-glass-floating {
+  border: 1px solid rgba(255,255,255,.15) !important;
+  border-radius: 30px !important;
+  background: linear-gradient(145deg,rgba(25,26,30,.94),rgba(10,11,14,.94)) !important;
+  box-shadow: 0 22px 70px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07) !important;
+  backdrop-filter: blur(22px) saturate(115%);
+  -webkit-backdrop-filter: blur(22px) saturate(115%);
+}
+.nex-auth-screen button {
+  border-radius: 16px;
+  transition: transform .18s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-auth-screen button:active:not(:disabled) { transform: scale(.975) !important; }
+.nex-auth-screen button:disabled { cursor: not-allowed; }
+.nex-auth-screen input {
+  min-width: 0;
+  min-height: 48px;
+  border-radius: 15px !important;
+  color: #fff !important;
+  background: rgba(5,6,8,.78) !important;
+  border: 1px solid rgba(255,255,255,.15) !important;
+  font-size: 16px !important;
+  caret-color: #fff;
+}
+.nex-auth-screen input::placeholder { color: #777c86 !important; opacity: 1; }
+.nex-auth-screen input:focus {
+  outline: none !important;
+  border-color: rgba(255,255,255,.58) !important;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.075) !important;
+}
+.nex-auth-screen form button[type="submit"] {
+  min-height: 50px !important;
+  border: 1px solid rgba(255,255,255,.22) !important;
+  border-radius: 17px !important;
+  color: #090a0c !important;
+  background: linear-gradient(180deg,#f4f5f7,#c9cdd3) !important;
+  box-shadow: 0 8px 24px rgba(255,255,255,.1) !important;
+  font-weight: 750 !important;
+}
+.nex-auth-screen form button[type="submit"]:active:not(:disabled) {
+  box-shadow: 0 3px 12px rgba(255,255,255,.08) !important;
+}
+.nex-auth-screen button[class*="bg-violet-"],
+.nex-auth-screen button[class*="bg-cyan-"],
+.nex-auth-screen button[class*="bg-amber-"],
+.nex-auth-screen button[class*="bg-emerald-"] {
+  color: #f5f5f7 !important;
+  background: #27292e !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  box-shadow: none !important;
+}
+.nex-auth-screen [class*="text-violet-"],
+.nex-auth-screen [class*="text-cyan-"],
+.nex-auth-screen [class*="text-amber-"],
+.nex-auth-screen [class*="text-emerald-"] { color: #d6d9df !important; }
+.nex-auth-screen [class*="border-violet-"],
+.nex-auth-screen [class*="border-cyan-"],
+.nex-auth-screen [class*="border-amber-"],
+.nex-auth-screen [class*="border-emerald-"] { border-color: rgba(255,255,255,.18) !important; }
+.nex-auth-screen [class*="bg-violet-"],
+.nex-auth-screen [class*="bg-cyan-"],
+.nex-auth-screen [class*="bg-amber-"],
+.nex-auth-screen [class*="bg-emerald-"] { background-color: rgba(255,255,255,.08) !important; }
+.nex-auth-screen .grid button { min-height: 46px; }
+@media (max-width: 420px) {
+  .nex-auth-screen { padding-left: 14px !important; padding-right: 14px !important; }
+  .nex-auth-screen > main { padding-top: 12px !important; padding-bottom: 12px !important; }
+  .nex-auth-screen .nex-glass-floating { padding: 18px !important; border-radius: 26px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-auth-screen button { transition: none !important; }
+  .nex-auth-screen button:active:not(:disabled) { transform: none !important; }
+}
+
+/* Consistent tactile feedback across the entire NEX interface. */
+.nex-app-shell button, .nex-admin-screen button, .nex-quiz-view button,
+.nex-app-shell [role="button"], .nex-admin-screen [role="button"] {
+  transition: transform .16s ease,background-color .2s ease,border-color .2s ease,box-shadow .2s ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-app-shell button:active:not(:disabled), .nex-admin-screen button:active:not(:disabled),
+.nex-quiz-view button:active:not(:disabled), .nex-app-shell [role="button"]:active,
+.nex-admin-screen [role="button"]:active { transform: scale(.975); }
+.nex-app-shell input, .nex-app-shell textarea, .nex-admin-screen input,
+.nex-admin-screen textarea { border-radius: 14px !important; }
