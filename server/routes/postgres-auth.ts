@@ -126,7 +126,7 @@ export function createPostgresAuthRouter(pool: Pool) {
       return res.status(201).json({
         status: result.status,
         message: result.status === 'pending'
-          ? 'Registration submitted. An administrator must approve your account before you can sign in.'
+          ? 'Registration submitted. Your account will be automatically approved in about 15 seconds. Then return to sign in.'
           : 'Registration successful. You can now sign in.',
       });
     } catch (error: any) {
