@@ -441,6 +441,8 @@ export function createPostgresEconomyRouter(pool: Pool) {
     if(!Number.isSafeInteger(itemId)||itemId<1)return res.status(400).json({error:'Invalid item ID.'});
     try{
       const out=await withPostgresTransaction(pool,async client=>{
+        const duplicate=await client.query('SELECT id FROM stars_ledger WHERE idempotency_key=$1',[key]);
+        if(duplicate.rowCount)return {kind:'duplicate'};
         const itemResult=await client.query('SELECT * FROM store_items WHERE id=$1 AND is_enabled=1 FOR UPDATE',[itemId]);
         const item=itemResult.rows[0];if(!item)return {kind:'missing'};
         if(Number(item.is_premium_only)&&!req.authUser!.is_premium)return {kind:'premium'};
@@ -452,6 +454,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
         await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'store_buy',$4,$5,$6,$1)",[userId,-Number(item.price_stars),Number(debit.rows[0].balance),'item:'+itemId,key,'Unlocked "'+item.name+'"']);
         return {kind:'ok',balance:Number(debit.rows[0].balance)};
       });
+      if(out.kind==='duplicate')return res.status(409).json({error:'Duplicate transaction blocked.'});
       if(out.kind==='missing')return res.status(404).json({error:'Store item not found.'});
       if(out.kind==='premium')return res.status(403).json({error:'Requires active NEX Premium subscription.'});
       if(out.kind==='owned')return res.status(409).json({error:'You already own this item.'});
