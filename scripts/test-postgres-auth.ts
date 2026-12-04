@@ -29,7 +29,6 @@ app.use('/api', createPostgresStoriesRouter(pool));
 app.use('/api', createPostgresEconomyRouter(pool));
 app.use('/api/quiz', createPostgresQuizRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
-app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
 const server = createServer(app);
 
 function cookieFrom(response: Response): string {
