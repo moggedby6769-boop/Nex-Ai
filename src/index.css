@@ -731,3 +731,102 @@ body {
     display: none;
   }
 }
+
+
+/* NEX mobile viewport and touch polish */
+html, body, #root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  height: 100%;
+  margin: 0;
+}
+body { overflow: hidden; }
+.nex-app-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  min-width: 0;
+}
+button, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button:not(:disabled) {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease,
+    transform 180ms cubic-bezier(.22,1,.36,1);
+}
+button:active:not(:disabled) { transform: scale(.985); }
+.nex-screen-transition {
+  transition: opacity 220ms ease, transform 260ms cubic-bezier(.22,1,.36,1);
+  will-change: opacity, transform;
+}
+.nex-admin-screen > main {
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+@media (max-width: 639px) {
+  .nex-admin-screen {
+    flex-direction: column !important;
+    min-width: 0;
+  }
+  .nex-admin-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 132px;
+    flex: 0 0 auto;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px !important;
+    gap: 8px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    overflow: hidden !important;
+  }
+  .nex-admin-sidebar > div:first-child { min-height: 28px; }
+  .nex-admin-nav {
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: row !important;
+    gap: 7px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 0 0 3px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nex-admin-nav::-webkit-scrollbar { display: none; }
+  .nex-admin-nav-item {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    min-height: 38px !important;
+    padding: 8px 12px !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    border-radius: 14px !important;
+    white-space: nowrap;
+    font-size: 12px !important;
+    text-align: left !important;
+  }
+  .nex-admin-nav-item svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  .nex-admin-screen > main {
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    padding: 12px 12px calc(6.5rem + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled), .nex-screen-transition {
+    transition-duration: .01ms !important;
+  }
+}
