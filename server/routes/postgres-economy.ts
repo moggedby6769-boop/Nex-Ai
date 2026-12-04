@@ -7,6 +7,7 @@ import type { Pool } from 'pg';
 import crypto from 'crypto';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
 import { withPostgresTransaction } from '../postgres.ts';
+import { sendPostgresToUser, sendPostgresToChatMembers } from '../postgres-realtime.ts';
 
 type AuthReq = Request & { authUser?: any };
 
@@ -366,6 +367,121 @@ export function createPostgresEconomyRouter(pool: Pool) {
       else await pool.query('UPDATE notifications SET is_read=1 WHERE user_id=$1',[userId]);
       return res.json({success:true});
     }catch{return res.status(503).json({error:'Notifications could not be marked as read.'});}
+  });
+
+
+  router.post('/gifts/marketplace/:listingId/buy', async (req: AuthReq,res: Response) => {
+    const buyerId=Number(req.authUser!.id),listingId=Number(req.params.listingId),key=String(req.body?.idempotencyKey||crypto.randomUUID()).slice(0,128);
+    if(!Number.isSafeInteger(listingId)||listingId<1)return res.status(400).json({error:'Invalid listing ID.'});
+    try{
+      const out=await withPostgresTransaction(pool,async client=>{
+        const duplicate=await client.query('SELECT id FROM stars_ledger WHERE idempotency_key=$1',[key]);
+        if(duplicate.rowCount)return {kind:'duplicate'};
+        const found=await client.query("SELECT ml.*,gi.serial_number,gi.gift_id,g.name AS gift_name FROM gift_marketplace_listings ml JOIN gift_inventory gi ON gi.id=ml.inventory_id JOIN gifts g ON g.id=gi.gift_id WHERE ml.id=$1 AND ml.status='active' FOR UPDATE OF ml,gi",[listingId]);
+        const listing=found.rows[0];
+        if(!listing)return {kind:'missing'};
+        const sellerId=Number(listing.seller_id);
+        if(sellerId===buyerId)return {kind:'own'};
+        const price=Number(listing.price_stars);
+        const debit=await client.query("UPDATE stars_wallets SET balance=balance-$1,total_spent=total_spent+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 AND balance >= $1 RETURNING balance",[price,buyerId]);
+        if(!debit.rowCount)return {kind:'funds'};
+        await client.query('INSERT INTO stars_wallets (user_id,balance,total_earned,total_spent) VALUES ($1,0,0,0) ON CONFLICT (user_id) DO NOTHING',[sellerId]);
+        const credit=await client.query("UPDATE stars_wallets SET balance=balance+$1,total_earned=total_earned+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 RETURNING balance",[price,sellerId]);
+        const buyerBalance=Number(debit.rows[0].balance);
+        await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'gift_buy',$4,$5,$6,$1)",[buyerId,-price,buyerBalance,'resale:'+listingId,key,'Bought '+listing.gift_name+' ('+listing.serial_number+') on Marketplace']);
+        await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'reward',$4,$5,$6,$7)",[sellerId,price,Number(credit.rows[0].balance),'resale_sale:'+listingId,'sale_'+key,'Sold '+listing.gift_name+' ('+listing.serial_number+') on Marketplace',buyerId]);
+        await client.query("UPDATE gift_inventory SET owner_id=$1,sender_id=$2,is_opened=1,is_pinned=0,is_displayed_on_profile=1,sent_at=CURRENT_TIMESTAMP::text WHERE id=$3",[buyerId,sellerId,Number(listing.inventory_id)]);
+        await client.query("UPDATE gift_marketplace_listings SET status='sold',sold_at=CURRENT_TIMESTAMP::text WHERE id=$1",[listingId]);
+        await client.query("INSERT INTO gift_ownership_history (inventory_id,from_user_id,to_user_id,event_type,price_stars,note) VALUES ($1,$2,$3,'resale',$4,'Marketplace resale purchase')",[Number(listing.inventory_id),sellerId,buyerId,price]);
+        await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'gift','Collectible Sold on Marketplace',$2,$3)",[sellerId,listing.gift_name+' ('+listing.serial_number+') sold for '+price+' ★!',JSON.stringify({inventoryId:Number(listing.inventory_id)})]);
+        return {kind:'ok',balance:buyerBalance,inventoryId:Number(listing.inventory_id),sellerId};
+      });
+      if(out.kind==='duplicate')return res.status(409).json({error:'Duplicate transaction blocked.'});
+      if(out.kind==='missing')return res.status(404).json({error:'Marketplace listing no longer available.'});
+      if(out.kind==='own')return res.status(400).json({error:'You cannot buy your own listing.'});
+      if(out.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
+      sendPostgresToUser(out.sellerId,'notification:new',{type:'gift',title:'Collectible Sold on Marketplace'});
+      return res.json({success:true,balance:out.balance,inventoryId:out.inventoryId});
+    }catch{return res.status(503).json({error:'Marketplace purchase failed.'});}
+  });
+
+  router.post('/gifts/inventory/:id/upgrade', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),id=Number(req.params.id),key=String(req.body?.idempotencyKey||crypto.randomUUID()).slice(0,128);
+    const customBackdrop=String(req.body?.backdrop||'').trim().slice(0,40),customFinish=String(req.body?.finish||'').trim().slice(0,40);
+    const costs=[50,120,250],labels=['Tier I · Prismatic Polish','Tier II · Astral Holo','Tier III · Sovereign Mythic'];
+    try{
+      const out=await withPostgresTransaction(pool,async client=>{
+        const duplicate=await client.query('SELECT id FROM stars_ledger WHERE idempotency_key=$1',[key]);
+        if(duplicate.rowCount)return {kind:'duplicate'};
+        const found=await client.query('SELECT gi.*,g.name AS gift_name FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id WHERE gi.id=$1 AND gi.owner_id=$2 FOR UPDATE OF gi',[id,userId]);
+        const inv=found.rows[0];if(!inv)return {kind:'missing'};
+        const level=Number(inv.upgrade_level||0);if(level>=3)return {kind:'max'};
+        const cost=costs[level],next=level+1;
+        const debit=await client.query('UPDATE stars_wallets SET balance=balance-$1,total_spent=total_spent+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 AND balance >= $1 RETURNING balance',[cost,userId]);
+        if(!debit.rowCount)return {kind:'funds'};
+        const attrs=parseJson(inv.attributes_json,{});
+        const finish=customFinish||(next===3?'Sovereign Holo Diamond':next===2?'Iridescent Chrome':'Sapphire Crystal');
+        const backdrop=customBackdrop||(next===3?'prismatic-halo':next===2?'golden-vault':'cyan-aurora');
+        attrs.upgradeTier=labels[level];attrs.finish=finish;attrs.backdrop=backdrop;
+        await client.query('UPDATE gift_inventory SET upgrade_level=$1,custom_finish=$2,custom_backdrop=$3,attributes_json=$4 WHERE id=$5',[next,finish,backdrop,JSON.stringify(attrs),id]);
+        await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'store_buy',$4,$5,$6,$1)",[userId,-cost,Number(debit.rows[0].balance),'upgrade:'+id,key,'Upgraded '+inv.gift_name+' ('+inv.serial_number+') to Tier '+next]);
+        await client.query("INSERT INTO gift_ownership_history (inventory_id,from_user_id,to_user_id,event_type,price_stars,note) VALUES ($1,$2,$2,'upgrade',$3,$4)",[id,userId,cost,'Upgraded to '+labels[level]]);
+        return {kind:'ok',upgradeLevel:next,balance:Number(debit.rows[0].balance)};
+      });
+      if(out.kind==='duplicate')return res.status(409).json({error:'Duplicate transaction blocked.'});
+      if(out.kind==='missing')return res.status(404).json({error:'Collectible not found in your inventory.'});
+      if(out.kind==='max')return res.status(400).json({error:'Collectible is already at maximum Sovereign Tier III.'});
+      if(out.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance for upgrade.'});
+      return res.json({success:true,upgradeLevel:out.upgradeLevel,balance:out.balance});
+    }catch{return res.status(503).json({error:'Upgrade failed.'});}
+  });
+
+  router.post('/store/buy-item', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),itemId=Number(req.body?.itemId),key=String(req.body?.idempotencyKey||crypto.randomUUID()).slice(0,128);
+    if(!Number.isSafeInteger(itemId)||itemId<1)return res.status(400).json({error:'Invalid item ID.'});
+    try{
+      const out=await withPostgresTransaction(pool,async client=>{
+        const itemResult=await client.query('SELECT * FROM store_items WHERE id=$1 AND is_enabled=1 FOR UPDATE',[itemId]);
+        const item=itemResult.rows[0];if(!item)return {kind:'missing'};
+        if(Number(item.is_premium_only)&&!req.authUser!.is_premium)return {kind:'premium'};
+        const owned=await client.query('SELECT 1 FROM user_purchases WHERE user_id=$1 AND item_id=$2',[userId,itemId]);
+        if(owned.rowCount)return {kind:'owned'};
+        const debit=await client.query('UPDATE stars_wallets SET balance=balance-$1,total_spent=total_spent+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 AND balance >= $1 RETURNING balance',[Number(item.price_stars),userId]);
+        if(!debit.rowCount)return {kind:'funds'};
+        await client.query('INSERT INTO user_purchases (user_id,item_id) VALUES ($1,$2)',[userId,itemId]);
+        await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'store_buy',$4,$5,$6,$1)",[userId,-Number(item.price_stars),Number(debit.rows[0].balance),'item:'+itemId,key,'Unlocked "'+item.name+'"']);
+        return {kind:'ok',balance:Number(debit.rows[0].balance)};
+      });
+      if(out.kind==='missing')return res.status(404).json({error:'Store item not found.'});
+      if(out.kind==='premium')return res.status(403).json({error:'Requires active NEX Premium subscription.'});
+      if(out.kind==='owned')return res.status(409).json({error:'You already own this item.'});
+      if(out.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
+      return res.json({success:true,balance:out.balance});
+    }catch{return res.status(503).json({error:'Purchase failed.'});}
+  });
+
+  router.post('/premium/activate-with-stars', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),planId=Number(req.body?.planId),key=String(req.body?.idempotencyKey||crypto.randomUUID()).slice(0,128);
+    try{
+      const out=await withPostgresTransaction(pool,async client=>{
+        const duplicate=await client.query('SELECT id FROM stars_ledger WHERE idempotency_key=$1',[key]);
+        if(duplicate.rowCount)return {kind:'duplicate'};
+        const found=await client.query('SELECT * FROM premium_plans WHERE id=$1 AND is_enabled=1 FOR UPDATE',[planId]);
+        const plan=found.rows[0];if(!plan||!Number(plan.price_stars))return {kind:'plan'};
+        const debit=await client.query('UPDATE stars_wallets SET balance=balance-$1,total_spent=total_spent+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 AND balance >= $1 RETURNING balance',[Number(plan.price_stars),userId]);
+        if(!debit.rowCount)return {kind:'funds'};
+        await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'store_buy',$4,$5,$6,$1)",[userId,-Number(plan.price_stars),Number(debit.rows[0].balance),'plan:'+plan.id,key,'Activated '+plan.name]);
+        await client.query("INSERT INTO payment_transactions (user_id,provider,item_type,item_id,amount_uzs,status,provider_tx_id,idempotency_key) VALUES ($1,'stars_internal','premium_plan',$2,0,'verified',$3,$4)",[userId,Number(plan.id),'stars_'+key,'stars_plan_'+key]);
+        const updated=await client.query("UPDATE users SET is_premium=1,premium_plan_id=$1,premium_expires_at=(GREATEST(COALESCE(premium_expires_at::timestamptz,NOW()),NOW()) + ($2::bigint * INTERVAL '1 day'))::text,updated_at=CURRENT_TIMESTAMP::text WHERE id=$3 RETURNING premium_expires_at",[Number(plan.id),Number(plan.duration_days),userId]);
+        await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'premium','NEX Premium Activated','Your NEX Premium subscription is now active.','{}')",[userId]);
+        return {kind:'ok',balance:Number(debit.rows[0].balance),expires:updated.rows[0].premium_expires_at};
+      });
+      if(out.kind==='duplicate')return res.status(409).json({error:'Duplicate transaction blocked.'});
+      if(out.kind==='plan')return res.status(404).json({error:'Premium plan not found.'});
+      if(out.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
+      sendPostgresToUser(userId,'notification:new',{type:'premium',title:'NEX Premium Activated'});
+      return res.json({success:true,balance:out.balance,premium_expires_at:out.expires});
+    }catch{return res.status(503).json({error:'Activation failed.'});}
   });
 
   return router;
