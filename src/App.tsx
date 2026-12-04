@@ -1230,7 +1230,7 @@ export default function App() {
       </div>
 
       {/* Shared full-width NEX bottom navigation */}
-      {!hideMobileBottomNav && (
+      {!hideMobileBottomNav && createPortal(
         <nav
           aria-label="Primary Navigation"
           className="nex-bottom-nav-dock"
@@ -1264,7 +1264,8 @@ export default function App() {
               </button>
             );
           })}
-        </nav>
+        </nav>,
+        document.body
       )}
 
       {/* Telegram-Style Centered Blurred Contextual Chat Menu (Long-Press or Right-Click) */}
