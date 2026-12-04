@@ -43,6 +43,10 @@ jobs:
           bun-version: latest
       - name: Install dependencies
         run: bun install
+      - name: PostgreSQL schema verification
+        run: bun run db:verify-postgres-schema
+      - name: PostgreSQL schema initialization
+        run: bun run db:init-postgres
       - name: TypeScript check
         run: bun run lint
       - name: Production build
