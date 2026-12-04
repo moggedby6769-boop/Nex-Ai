@@ -546,6 +546,14 @@ try {
   assert.equal(privateChat.chat.type, 'private');
   assert.equal(privateChat.chat.peer.id, secondLogin.user.id);
 
+  const publicProfile = await request(base, `/api/users/${secondLogin.user.id}`, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(publicProfile.status, 200, 'public user profile should load');
+  const publicProfileBody = await publicProfile.json() as any;
+  assert.equal(publicProfileBody.profile.is_contact, true);
+  assert.equal(publicProfileBody.profile.private_chat_id, privateChat.chat.id);
+
   const chatsResponse = await request(base, '/api/chats', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
