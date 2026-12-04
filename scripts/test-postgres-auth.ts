@@ -10,6 +10,7 @@ import { createPostgresEconomyRouter } from '../server/routes/postgres-economy.t
 import { createPostgresQuizRouter } from '../server/routes/postgres-quiz.ts';
 import { createPostgresAdminRouter } from '../server/routes/postgres-admin.ts';
 import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
+import { createPostgresMediaRouter } from '../server/routes/postgres-media.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
@@ -25,6 +26,7 @@ const app = express();
 app.use(express.json());
 app.use('/api/auth', createPostgresAuthRouter(pool));
 app.use('/api', createPostgresMessagingRouter(pool));
+app.use('/api', createPostgresMediaRouter(pool));
 app.use('/api', createPostgresSocialRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
 app.use('/api', createPostgresEconomyRouter(pool));
@@ -57,6 +59,13 @@ try {
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Test server did not bind to a TCP port.');
   const base = `http://127.0.0.1:${address.port}`;
+  const unauthenticatedUpload = await request(base, '/api/upload', { method: 'POST' });
+  assert.equal(unauthenticatedUpload.status, 401, 'private media upload must require PostgreSQL authentication');
+  const avatarUploadWithoutFile = await request(base, '/api/upload-avatar', { method: 'POST' });
+  assert.equal(avatarUploadWithoutFile.status, 400, 'avatar upload should reject missing files');
+  const missingMedia = await request(base, '/api/media/nex-ci-missing.pdf');
+  assert.equal(missingMedia.status, 404, 'media route should safely report missing files');
+
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const phone1 = `+99890${suffix.slice(-7).padStart(7, '0')}`;
   const phone2 = `+99891${suffix.slice(-7).padStart(7, '0')}`;
