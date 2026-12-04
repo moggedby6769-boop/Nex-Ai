@@ -378,5 +378,218 @@ export function createPostgresAdminRouter(pool: Pool) {
     } catch { return res.status(503).json({error:'Announcement could not be sent.'}); }
   });
 
+
+  // Password reset queue: only senior administrators can approve or reject.
+  router.get('/password-resets', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT pr.id,pr.user_id,pr.status,pr.reason,pr.created_at,u.full_name,u.username,u.phone FROM password_resets pr JOIN users u ON u.id=pr.user_id ORDER BY CASE pr.status WHEN 'pending' THEN 0 ELSE 1 END,pr.created_at DESC LIMIT 50");
+      return res.json({resets:result.rows});
+    } catch { return res.status(503).json({error:'Password reset requests are unavailable.'}); }
+  });
+
+  router.post('/password-resets/:id/resolve', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id),action=req.body?.action==='approve'?'approve':'reject',adminId=Number(req.authUser!.id);
+    if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid reset request.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const row=await client.query("SELECT * FROM password_resets WHERE id=$1 AND status='pending' FOR UPDATE",[id]);
+        if(!row.rows[0])return false;
+        const reset=row.rows[0];
+        if(action==='approve'){
+          if(!reset.new_password_hash)return 'invalid';
+          await client.query('UPDATE users SET password_hash=$1,updated_at=NOW()::text WHERE id=$2',[reset.new_password_hash,Number(reset.user_id)]);
+          await client.query("UPDATE sessions SET revoked_at=NOW()::text WHERE user_id=$1 AND revoked_at IS NULL",[Number(reset.user_id)]);
+          await client.query("UPDATE password_resets SET status='completed',reviewed_by=$1,updated_at=NOW()::text WHERE id=$2",[adminId,id]);
+        } else {
+          await client.query("UPDATE password_resets SET status='rejected',reviewed_by=$1,updated_at=NOW()::text WHERE id=$2",[adminId,id]);
+        }
+        await audit(client,adminId,'password_reset_'+action,'user',Number(reset.user_id),{resetId:id},req.ip||'');
+        return true;
+      });
+      if(result===false)return res.status(404).json({error:'Pending reset request not found.'});
+      if(result==='invalid')return res.status(409).json({error:'Reset request has no valid password hash.'});
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Password reset request could not be resolved.'}); }
+  });
+
+  router.get('/email-verifications', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT ev.id,ev.user_id,ev.email,ev.status,ev.created_at,ev.updated_at,u.full_name,u.username FROM email_verifications ev JOIN users u ON u.id=ev.user_id ORDER BY CASE ev.status WHEN 'pending' THEN 0 ELSE 1 END,ev.updated_at DESC LIMIT 200");
+      return res.json({requests:result.rows});
+    } catch { return res.status(503).json({error:'Email verification requests are unavailable.'}); }
+  });
+
+  router.post('/email-verifications/:id/prepare', async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id);
+    if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'Invalid request.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const row=await client.query("SELECT ev.*,u.full_name FROM email_verifications ev JOIN users u ON u.id=ev.user_id WHERE ev.id=$1 FOR UPDATE",[id]);
+        const item=row.rows[0];
+        if(!item||item.status==='verified')return null;
+        const {randomInt,createHash}=await import('node:crypto');
+        const code=String(randomInt(0,1000000)).padStart(6,'0');
+        const codeHash=createHash('sha256').update(code).digest('hex');
+        await client.query("UPDATE email_verifications SET status='code_sent',code_hash=$1,code_expires_at=(NOW()+INTERVAL '10 minutes')::text,attempts=0,updated_at=NOW()::text WHERE id=$2",[codeHash,id]);
+        await audit(client,Number(req.authUser!.id),'email_verification_code_prepared','email_verification',id,{userId:Number(item.user_id)},req.ip||'');
+        const subject='Your NEX email verification code';
+        const body='Hello '+item.full_name+',\n\nYour NEX verification code is: '+code+'\n\nThis code expires in 10 minutes and can only be used once.';
+        return {email:item.email,gmailUrl:'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(item.email)+'&su='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body),gmailAppUrl:'googlegmail://co?to='+encodeURIComponent(item.email)+'&subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)};
+      });
+      if(!result)return res.status(404).json({error:'Pending email request not found.'});
+      return res.json({success:true,...result,expiresInMinutes:10});
+    } catch { return res.status(503).json({error:'Verification code could not be prepared.'}); }
+  });
+
+  router.get('/users/:id/gifts', async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id);
+    if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid user ID.'});
+    try {
+      const result=await pool.query("SELECT gi.*,g.name,g.rarity,g.price_stars,g.collection_name,g.model_type,g.accent_color,s.username AS sender_username FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id LEFT JOIN users s ON s.id=gi.sender_id WHERE gi.owner_id=$1 ORDER BY gi.purchased_at DESC",[id]);
+      return res.json({gifts:result.rows});
+    } catch { return res.status(503).json({error:'User gifts are unavailable.'}); }
+  });
+
+  router.get('/gifts', async (req: AdminReq,res: Response) => {
+    const q=String(req.query.q||'').trim().slice(0,100),collection=String(req.query.collection||'all'),rarity=String(req.query.rarity||'all');
+    const adminOnly=req.query.adminOnly==='true'||req.query.adminOnly==='1',page=Math.max(1,Number(req.query.page)||1),limit=Math.max(10,Math.min(60,Number(req.query.limit)||30)),offset=(page-1)*limit;
+    const where:string[]=['1=1'],values:any[]=[];
+    if(collection!=='all'){values.push(collection);where.push('g.collection_name=
++values.length);}
+    if(rarity!=='all'){values.push(rarity);where.push('g.rarity=
++values.length);}
+    if(adminOnly)where.push('g.is_admin_only=1');
+    if(q){values.push('%'+q+'%');const n=values.length;where.push('(g.name ILIKE 
++n+' OR g.collection_name ILIKE 
++n+' OR g.item_code ILIKE 
++n+')');}
+    const sql=where.join(' AND ');
+    try {
+      const [count,gifts,collections,recent,market]=await Promise.all([
+        pool.query('SELECT COUNT(*)::int AS c FROM gifts g WHERE '+sql,values),
+        pool.query('SELECT g.*,(SELECT COUNT(*)::int FROM gift_inventory gi WHERE gi.gift_id=g.id) AS purchased_count FROM gifts g WHERE '+sql+' ORDER BY g.is_admin_only DESC,g.is_featured DESC,g.id DESC LIMIT 
++(values.length+1)+' OFFSET 
++(values.length+2),[...values,limit,offset]),
+        pool.query('SELECT collection_name AS name,COUNT(*)::int AS count FROM gifts GROUP BY collection_name ORDER BY collection_name'),
+        pool.query("SELECT gh.id,gh.event_type,gh.price_stars,gh.note,gh.created_at,gi.id AS inventory_id,gi.serial_number,g.name AS gift_name,g.collection_name,fu.username AS from_username,tu.username AS to_username FROM gift_ownership_history gh JOIN gift_inventory gi ON gi.id=gh.inventory_id JOIN gifts g ON g.id=gi.gift_id LEFT JOIN users fu ON fu.id=gh.from_user_id JOIN users tu ON tu.id=gh.to_user_id ORDER BY gh.created_at DESC,gh.id DESC LIMIT 60"),
+        pool.query("SELECT ml.id AS listing_id,ml.inventory_id,ml.price_stars,ml.created_at,gi.serial_number,g.name AS gift_name,g.collection_name,g.rarity,u.username AS seller_username,u.full_name AS seller_name FROM gift_marketplace_listings ml JOIN gift_inventory gi ON gi.id=ml.inventory_id JOIN gifts g ON g.id=gi.gift_id JOIN users u ON u.id=ml.seller_id WHERE ml.status='active' ORDER BY ml.created_at DESC LIMIT 60")
+      ]);
+      const total=Number(count.rows[0].c);
+      return res.json({gifts:gifts.rows,total,page,totalPages:Math.max(1,Math.ceil(total/limit)),collections:collections.rows,recentTransactions:recent.rows,marketplaceListings:market.rows});
+    } catch { return res.status(503).json({error:'Gift catalog is temporarily unavailable.'}); }
+  });
+
+  router.post('/users/:id/gift', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const userId=Number(req.params.id),giftId=Number(req.body?.giftId),message=String(req.body?.message||'Granted by NEX Administration').trim().slice(0,240)||'Granted by NEX Administration',adminId=Number(req.authUser!.id);
+    if(!Number.isInteger(userId)||userId<=0||!Number.isInteger(giftId)||giftId<=0)return res.status(400).json({error:'Target user and gift selection are required.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const target=await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[userId]);if(!target.rows[0])return 'user_missing';
+        const giftResult=await client.query('SELECT * FROM gifts WHERE id=$1 FOR UPDATE',[giftId]);const gift=giftResult.rows[0];if(!gift)return 'gift_missing';
+        if(gift.remaining_supply!==null&&Number(gift.remaining_supply)<=0)return 'out_of_stock';
+        if(gift.remaining_supply!==null)await client.query('UPDATE gifts SET remaining_supply=remaining_supply-1 WHERE id=$1 AND remaining_supply>0',[giftId]);
+        const {randomBytes}=await import('node:crypto');
+        const serial='NX-'+giftId+'-'+randomBytes(5).toString('hex').toUpperCase();
+        const inventory=await client.query("INSERT INTO gift_inventory (gift_id,owner_id,sender_id,message,serial_number,is_opened,attributes_json,is_displayed_on_profile,is_anonymous,sent_at) VALUES ($1,$2,$3,$4,$5,0,$6,1,0,NOW()::text) RETURNING id",[giftId,userId,adminId,message,serial,JSON.stringify({collection:gift.collection_name||'Exclusive',model:gift.model_type||'prism',finish:gift.material_finish||'Official Admin Grant Edition',backdrop:gift.backdrop_style||'violet-nebula',animation:gift.animation_type||'spin',pattern:gift.pattern_type||'faceted',accentColor:gift.accent_color||'#A855F7',secondaryColor:gift.secondary_color||'#22D3EE'})]);
+        const inventoryId=Number(inventory.rows[0].id);
+        await client.query("INSERT INTO gift_ownership_history (inventory_id,from_user_id,to_user_id,event_type,price_stars,note) VALUES ($1,$2,$3,'admin_grant',0,$4)",[inventoryId,adminId,userId,message]);
+        await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'gift','Official Gift Received',$2,$3)",[userId,'NEX Administration granted you '+gift.name+' ('+serial+')!',JSON.stringify({giftId,inventoryId,serialNumber:serial})]);
+        await audit(client,adminId,'admin_gift_granted','user',userId,{giftId,giftName:gift.name,serialNumber:serial,inventoryId,reason:message},req.ip||'');
+        return {inventoryId,serialNumber:serial};
+      });
+      if(result==='user_missing')return res.status(404).json({error:'Recipient user not found.'});
+      if(result==='gift_missing')return res.status(404).json({error:'Gift not found.'});
+      if(result==='out_of_stock')return res.status(409).json({error:'Gift supply exhausted.'});
+      return res.status(201).json({success:true,...result});
+    } catch { return res.status(503).json({error:'Failed to grant gift.'}); }
+  });
+
+  router.delete('/marketplace/:listingId', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.listingId);if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid listing ID.'});
+    try {
+      const result=await pool.query("UPDATE gift_marketplace_listings SET status='cancelled' WHERE id=$1 AND status='active' RETURNING id",[id]);
+      if(!result.rowCount)return res.status(404).json({error:'Active marketplace listing not found.'});
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'marketplace_listing_cancelled','marketplace',$2,'{}',$3)",[Number(req.authUser!.id),String(id),req.ip||'']);
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Listing could not be cancelled.'}); }
+  });
+
+  router.get('/giveaways', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT gw.*,u.username AS creator_username,u.full_name AS creator_name,g.name AS gift_name,g.rarity AS gift_rarity,g.collection_name AS gift_collection FROM giveaways gw LEFT JOIN users u ON u.id=gw.created_by LEFT JOIN gifts g ON g.id=gw.gift_id ORDER BY gw.created_at DESC,gw.id DESC LIMIT 40");
+      const giveaways=await Promise.all(result.rows.map(async gw=>{
+        const winners=await pool.query("SELECT ge.id,ge.user_id,ge.prize_description AS prize_summary,ge.stars_awarded,ge.gift_inventory_id,ge.created_at AS won_at,u.full_name,u.username,u.avatar_url FROM giveaway_entries ge JOIN users u ON u.id=ge.user_id WHERE ge.giveaway_id=$1 ORDER BY ge.id ASC",[Number(gw.id)]);
+        return {...gw,winners:winners.rows};
+      }));
+      return res.json({giveaways});
+    } catch { return res.status(503).json({error:'Giveaways are temporarily unavailable.'}); }
+  });
+
+  router.post('/giveaways', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const body=req.body||{},adminId=Number(req.authUser!.id),title=String(body.title||'').trim().slice(0,120);
+    const prizeType=['stars','gift','both'].includes(body.prizeType)?body.prizeType:'stars';
+    const starsAmount=prizeType==='stars'||prizeType==='both'?Math.max(0,Math.floor(Number(body.starsAmount)||0)):0;
+    const giftId=prizeType==='gift'||prizeType==='both'?Number(body.giftId)||null:null;
+    const eligibility=['all','premium','selected'].includes(body.eligibility)?body.eligibility:'all';
+    const selectedIds=Array.isArray(body.selectedUserIds)?body.selectedUserIds.map(Number).filter((id:number)=>Number.isInteger(id)&&id>0):[];
+    const quantity=Math.max(1,Math.min(100,Math.floor(Number(body.quantity)||1)));
+    if(title.length<2)return res.status(400).json({error:'Giveaway title is required (min 2 characters).'});
+    if((prizeType==='stars'||prizeType==='both')&&starsAmount<=0)return res.status(400).json({error:'Stars prize amount must be greater than 0.'});
+    if((prizeType==='gift'||prizeType==='both')&&!giftId)return res.status(400).json({error:'Please select a collectible gift prize.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const eligible=eligibility==='all'
+          ? await client.query("SELECT id,full_name,username FROM users WHERE status='approved'")
+          : eligibility==='premium'
+            ? await client.query("SELECT id,full_name,username FROM users WHERE status='approved' AND is_premium=1")
+            : await client.query("SELECT id,full_name,username FROM users WHERE status='approved' AND id=ANY($1::bigint[])",[selectedIds]);
+        const candidates=eligible.rows;
+        if(!candidates.length)return {error:'no_winners'} as const;
+        for(let i=candidates.length-1;i>0;i--){const {randomInt}=await import('node:crypto');const j=randomInt(i+1);[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+        const winners=candidates.slice(0,Math.min(quantity,candidates.length));
+        const giftResult=giftId?await client.query('SELECT * FROM gifts WHERE id=$1 FOR UPDATE',[giftId]):null;
+        const gift=giftResult?.rows[0];
+        if(giftId&&!gift)return {error:'gift_missing'} as const;
+        if(gift&&gift.remaining_supply!==null&&Number(gift.remaining_supply)<winners.length)return {error:'insufficient_supply'} as const;
+        const created=await client.query("INSERT INTO giveaways (title,prize_type,stars_amount,gift_id,eligibility,quantity,status,created_by,selected_user_ids_json) VALUES ($1,$2,$3,$4,$5,$6,'completed',$7,$8) RETURNING id",[title,prizeType,starsAmount,giftId,eligibility,winners.length,adminId,JSON.stringify(selectedIds)]);
+        const giveawayId=Number(created.rows[0].id),awarded:any[]=[];
+        for(const winner of winners){
+          const parts:string[]=[];let inventoryId:number|null=null;
+          if(starsAmount>0){
+            await client.query('INSERT INTO stars_wallets (user_id,balance,total_earned,total_spent) VALUES ($1,0,0,0) ON CONFLICT (user_id) DO NOTHING',[Number(winner.id)]);
+            const wallet=await client.query('SELECT balance FROM stars_wallets WHERE user_id=$1 FOR UPDATE',[Number(winner.id)]);
+            const after=Number(wallet.rows[0].balance)+starsAmount;
+            await client.query('UPDATE stars_wallets SET balance=balance+$1,total_earned=total_earned+$1,updated_at=NOW()::text WHERE user_id=$2',[starsAmount,Number(winner.id)]);
+            await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'reward',$4,$5,$6,$7)",[Number(winner.id),starsAmount,after,'giveaway:'+giveawayId,'gw_'+giveawayId+'_'+winner.id,'Giveaway: '+title,adminId]);
+            parts.push(starsAmount+' Stars');
+          }
+          if(gift){
+            if(gift.remaining_supply!==null)await client.query('UPDATE gifts SET remaining_supply=remaining_supply-1 WHERE id=$1 AND remaining_supply>0',[Number(gift.id)]);
+            const {randomBytes}=await import('node:crypto');
+            const serial='NX-'+gift.id+'-'+randomBytes(5).toString('hex').toUpperCase();
+            const attributes={collection:gift.collection_name||'Exclusive',model:gift.model_type||'prism',finish:gift.material_finish||'Giveaway Winner Edition',backdrop:gift.backdrop_style||'violet-nebula',animation:gift.animation_type||'spin',pattern:gift.pattern_type||'faceted',accentColor:gift.accent_color||'#A855F7',secondaryColor:gift.secondary_color||'#22D3EE'};
+            const inv=await client.query("INSERT INTO gift_inventory (gift_id,owner_id,sender_id,message,serial_number,is_opened,attributes_json,is_displayed_on_profile,is_anonymous,sent_at) VALUES ($1,$2,$3,$4,$5,0,$6,1,0,NOW()::text) RETURNING id",[Number(gift.id),Number(winner.id),adminId,'Won in giveaway: '+title,serial,JSON.stringify(attributes)]);
+            inventoryId=Number(inv.rows[0].id);
+            await client.query("INSERT INTO gift_ownership_history (inventory_id,from_user_id,to_user_id,event_type,price_stars,note) VALUES ($1,$2,$3,'admin_grant',0,$4)",[inventoryId,adminId,Number(winner.id),'Giveaway winner: '+title]);
+            parts.push(gift.name+' ('+serial+')');
+          }
+          const prize=parts.join(' + ');
+          await client.query('INSERT INTO giveaway_entries (giveaway_id,user_id,prize_description,stars_awarded,gift_inventory_id) VALUES ($1,$2,$3,$4,$5)',[giveawayId,Number(winner.id),prize,starsAmount,inventoryId]);
+          await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'giveaway','Giveaway Winner!',$2,$3)",[Number(winner.id),'Congratulations! You won '+prize+' in "'+title+'".',JSON.stringify({giveawayId})]);
+          awarded.push({user_id:Number(winner.id),full_name:winner.full_name,username:winner.username,prize_summary:prize});
+        }
+        await audit(client,adminId,'giveaway_executed','giveaway',giveawayId,{title,prizeType,starsAmount,giftId,eligibility,winnersCount:winners.length},req.ip||'');
+        return {giveawayId,awarded};
+      });
+      if('error' in result){
+        if(result.error==='no_winners')return res.status(400).json({error:'No eligible approved users match the selected criteria.'});
+        if(result.error==='gift_missing')return res.status(404).json({error:'Selected gift not found.'});
+        if(result.error==='insufficient_supply')return res.status(409).json({error:'Not enough remaining gift supply for all giveaway winners.'});
+      }
+      const created=await pool.query("SELECT gw.*,u.username AS creator_username,g.name AS gift_name FROM giveaways gw LEFT JOIN users u ON u.id=gw.created_by LEFT JOIN gifts g ON g.id=gw.gift_id WHERE gw.id=$1",[result.giveawayId]);
+      return res.status(201).json({giveaway:{...created.rows[0],winners:result.awarded}});
+    } catch { return res.status(503).json({error:'Failed to execute giveaway.'}); }
+  });
+
   return router;
 }
