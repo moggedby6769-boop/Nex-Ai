@@ -6683,12 +6683,16 @@ body { position:fixed; inset:0; }
 }
 
 
-/* Final cascade guard: nested screens never add their own top inset. */
+/* Nested screens start inside App Shell's already inset content box. */
 .nex-app-shell .nex-quiz-view {
   position: absolute !important;
-  top: var(--nex-shell-top-inset) !important;
+  top: 0 !important;
   bottom: 0 !important;
-  height: calc(100% - var(--nex-shell-top-inset)) !important;
+  height: 100% !important;
+}
+.nex-app-shell .nex-profile-modal-overlay {
+  top: var(--nex-shell-top-inset) !important;
+  height: calc(100dvh - var(--nex-shell-top-inset)) !important;
 }
 .nex-app-shell .nex-profile-modal-hero,
 .nex-app-shell .nex-story-viewer-header,
