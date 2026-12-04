@@ -6661,3 +6661,21 @@ body { position:fixed; inset:0; }
 }
 .nex-store-sheet [class*="text-slate-"],
 .nex-store-sheet [class*="text-gray-"] { color:rgba(255,255,255,.68) !important; }
+
+
+/* Keep the top inset on App Shell only; its child views start below it already. */
+.nex-app-shell.has-active-chat { padding-top: var(--nex-shell-top-inset) !important; }
+.nex-app-shell .nex-quiz-view {
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  height: 100% !important;
+}
+.nex-app-shell .nex-profile-modal-hero,
+.nex-app-shell .nex-story-viewer-header,
+.nex-app-shell .nex-store-header {
+  padding-top: calc(var(--nex-shell-top-inset) + 16px) !important;
+}
+.nex-app-shell .nex-story-creator .nex-story-preview > .absolute.top-4 {
+  top: calc(var(--nex-shell-top-inset) + 12px) !important;
+}
