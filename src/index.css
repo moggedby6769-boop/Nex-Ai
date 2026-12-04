@@ -1615,8 +1615,6 @@ body { min-height: 100dvh; }
   max-height: 100dvh !important;
   overflow: hidden !important;
   background: #05060a !important;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
   isolation: isolate;
 }
 .nex-app-shell::before, .nex-admin-screen::before {
@@ -5781,4 +5779,8 @@ body { position:relative; overflow:hidden; }
 }
 .nex-story-viewer-header {
   padding-top: max(16px, env(safe-area-inset-top, 0px));
+}
+
+.nex-story-viewer-footer {
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
 }
