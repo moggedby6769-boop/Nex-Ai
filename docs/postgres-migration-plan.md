@@ -266,3 +266,21 @@ The importer has not been run against the production SQLite database or Railway 
 - Import is dependency-ordered, preserves explicit IDs, resets identity sequences, and verifies imported row counts before commit.
 - PostgreSQL CI now tests a complete 49-table export fixture in a separate disposable database. Coverage includes dry-run non-mutation, users and sessions, device vault/account relationships, chats and members, messages/replies, identity sequence advancement, and refusal to import into a non-empty target.
 - The import integration test database is created and dropped by the test itself; it does not share data with the auth integration suite.
+
+
+## API route parity audit
+
+A static method/path comparison between the SQLite routers and their PostgreSQL counterparts found matching route declarations across all seven domains:
+
+| Domain | SQLite routes | PostgreSQL routes |
+|---|---:|---:|
+| Authentication | 16 | 16 |
+| Social and contacts | 17 | 17 |
+| Messaging | 27 | 27 |
+| Stories | 13 | 13 |
+| Economy | 26 | 26 |
+| Administration (admin + admin-economy routers) | 47 | 47 |
+| Quiz | 12 | 12 |
+| **Total** | **158** | **158** |
+
+The comparison found no missing or extra method/path declarations and no duplicate declarations after removing a redundant PostgreSQL admin audit-log route. This is a route-surface audit only; it does not prove identical authorization, response shapes, side effects, or full endpoint behavior. Those still require endpoint-level integration coverage and review.
