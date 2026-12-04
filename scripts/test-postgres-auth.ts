@@ -359,6 +359,26 @@ try {
   });
   assert.equal(reports.status, 200, 'admin reports should load');
 
+  const communitySeed = await pool.query(
+    "INSERT INTO chats (type,title,created_by) VALUES ('group','CI Community',$1) RETURNING id",
+    [firstLogin.user.id],
+  );
+  const communityId = Number(communitySeed.rows[0].id);
+  const communities = await request(base, '/api/admin/communities', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(communities.status, 200, 'admin should load communities');
+  assert.ok((await communities.json() as any).communities.some((item: any) => Number(item.id) === communityId));
+  const updateCommunity = await request(base, `/api/admin/communities/${communityId}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ title: 'CI Updated Community', is_public: true }),
+  });
+  assert.equal(updateCommunity.status, 200, 'admin should update community');
+  const deleteCommunity = await request(base, `/api/admin/communities/${communityId}`, {
+    method: 'DELETE', headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(deleteCommunity.status, 200, 'admin should delete community');
+
   const verifyUser = await request(base, `/api/admin/users/${secondLogin.user.id}/verify`, {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ verified: true }),
@@ -466,6 +486,17 @@ try {
   });
   assert.equal(adminGiftCatalog.status, 200, 'admin should load gift catalog');
   assert.ok((await adminGiftCatalog.json() as any).gifts.some((gift: any) => Number(gift.id) === giftId));
+
+  const updateGift = await request(base, `/api/admin/gifts/${giftId}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ price_stars: 75, is_featured: true }),
+  });
+  assert.equal(updateGift.status, 200, 'admin should update a gift');
+  const createGift = await request(base, '/api/admin/gifts', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ name: 'CI Created Gift', price_stars: 35, collection_name: 'CI Collection' }),
+  });
+  assert.equal(createGift.status, 201, 'admin should create a gift');
 
   const grantGift = await request(base, `/api/admin/users/${secondLogin.user.id}/gift`, {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
