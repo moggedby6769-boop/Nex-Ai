@@ -639,6 +639,22 @@ try {
   });
   assert.equal(activatePremiumStars.status, 200, 'user should activate Premium with Stars');
 
+  const mintGiftForFriend = await request(base, '/api/gifts/purchase', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ giftId, recipientId: firstLogin.user.id, message: 'A gift from NEX CI', idempotencyKey: `ci-gift-purchase-${suffix}` }),
+  });
+  assert.equal(mintGiftForFriend.status, 201, 'user should mint and gift a collectible');
+  const mintedInventory = await pool.query('SELECT id,owner_id FROM gift_inventory WHERE owner_id=$1 AND gift_id=$2 ORDER BY id DESC LIMIT 1',[firstLogin.user.id,giftId]);
+  assert.ok(mintedInventory.rows[0], 'gift purchase should create recipient inventory');
+
+  const transferGift = await request(base, '/api/gifts/send', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ inventoryId: Number(mintedInventory.rows[0].id), recipientId: secondLogin.user.id, message: 'Passing the gift along', isAnonymous: false }),
+  });
+  assert.equal(transferGift.status, 200, 'user should transfer a collectible to another user');
+  const transferredOwner = await pool.query('SELECT owner_id FROM gift_inventory WHERE id=$1',[Number(mintedInventory.rows[0].id)]);
+  assert.equal(Number(transferredOwner.rows[0].owner_id),secondLogin.user.id);
+
   const notifications = await request(base, '/api/notifications', {
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
