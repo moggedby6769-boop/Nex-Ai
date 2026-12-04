@@ -155,7 +155,7 @@ try {
 
   const login1 = await request(base, '/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ identifier: username1, password }),
+    body: JSON.stringify({ identifier: phone1, password }),
   });
   assert.equal(login1.status, 200, 'first login should succeed');
   const firstLogin = await login1.json() as any;
@@ -1142,7 +1142,7 @@ try {
 
   const relogin = await request(base, '/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ identifier: username1, password: 'NexTestPassword456' }),
+    body: JSON.stringify({ identifier: phone1, password: 'NexTestPassword456' }),
   });
   assert.equal(relogin.status, 200, 'changed password should work for a new login');
 
