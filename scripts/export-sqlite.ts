@@ -24,6 +24,13 @@ try {
     throw new Error('SQLite integrity_check failed; export stopped.');
   }
 
+  const foreignKeyIssues = db.pragma('foreign_key_check') as Array<Record<string, unknown>>;
+  if (foreignKeyIssues.length > 0) {
+    console.error('SQLite foreign_key_check found violations:');
+    console.error(JSON.stringify(foreignKeyIssues.slice(0, 20), null, 2));
+    throw new Error(`Foreign-key integrity check failed (${foreignKeyIssues.length} issue(s)); export stopped.`);
+  }
+
   // Keep rows and schema metadata on one consistent read snapshot.
   db.exec('BEGIN');
   const schemaObjects = db.prepare(`
