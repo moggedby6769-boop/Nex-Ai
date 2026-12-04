@@ -29,7 +29,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [lang, setLang] = useState<AppLanguage>(initialLang);
   const [mode, setMode] = useState<'login' | 'register' | 'admin' | 'forgot'>('login');
   // Regular Login
-  const [identifier, setIdentifier] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
 
@@ -67,11 +67,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!/^\d{9}$/.test(loginPhone)) {
+      setError('Введите полный номер: +998XXXXXXXXX (9 цифр после +998).');
+      return;
+    }
     setLoading(true);
     try {
       const data = await apiFetch('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ identifier: identifier.trim(), password }),
+        body: JSON.stringify({ identifier: `+998${loginPhone}`, password }),
       });
       if (data.token) setInMemoryToken(data.token);
       onAuthenticated(data.user, data.accounts || []);
@@ -345,28 +349,24 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ) : mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">Phone (+998) or @username</label>
-                <div className="relative">
+                <label className="block text-xs font-medium text-slate-300">Номер телефона</label>
+                <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25">
+                  <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
                   <input
-                    type="text"
-                    inputMode="text"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    autoComplete="username"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="+998901234567 or @username"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    aria-label="Uzbekistan phone number, 9 digits"
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                    placeholder="901234567"
+                    maxLength={9}
+                    pattern="[0-9]{9}"
+                    className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
                     required
                   />
-                  {identifier && (
-                    <button
-                      type="button"
-                      onClick={() => setIdentifier('')}
-                      aria-label="Clear identifier"
-                      className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
+                  {loginPhone && (
+                    <button type="button" onClick={() => setLoginPhone('')} aria-label="Clear phone digits" className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-slate-400 hover:text-white">
                       <X className="w-4 h-4" />
                     </button>
                   )}
@@ -439,14 +439,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       inputMode="numeric"
                       autoComplete="tel-national"
                       aria-label="Uzbekistan phone number, 9 digits"
-                      value={(() => {
-                        const digits = regPhone.slice(0, 9);
-                        return `${digits.slice(0, 2)}${digits.length > 2 ? ` ${digits.slice(2, 5)}` : ''}${digits.length > 5 ? ` ${digits.slice(5, 7)}` : ''}${digits.length > 7 ? ` ${digits.slice(7, 9)}` : ''}`;
-                      })()}
+                      value={regPhone}
                       onChange={(e) => setRegPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
-                      placeholder="12 345 67 89"
-                      maxLength={12}
-                      pattern="[0-9]{2} [0-9]{3} [0-9]{2} [0-9]{2}|[0-9]{9}"
+                      placeholder="901234567"
+                      maxLength={9}
+                      pattern="[0-9]{9}"
                       className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
                       required
                     />
