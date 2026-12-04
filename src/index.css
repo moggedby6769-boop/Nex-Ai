@@ -4934,7 +4934,8 @@ html, body, #root {
 }
 .nex-screen-transition {
   position:relative !important;
-  overflow:hidden !important;
+  overflow-x:hidden !important;
+  overflow-y:visible !important;
   transition:opacity 360ms cubic-bezier(.22,1,.36,1), transform 420ms cubic-bezier(.22,1,.36,1) !important;
 }
 .nex-screen-transition > :not(.nex-quiz-view) {
