@@ -334,6 +334,77 @@ export function createPostgresMessagingRouter(pool: Pool) {
     }
   });
 
+
+  router.get('/channels/discover', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    try {
+      const result = await pool.query(
+        `SELECT c.id, c.type, c.title, c.description, c.avatar_url, c.username, c.invite_code,
+          (SELECT COUNT(*)::int FROM chat_members cm WHERE cm.chat_id = c.id AND cm.is_banned = 0) AS member_count,
+          EXISTS(SELECT 1 FROM chat_members cm WHERE cm.chat_id = c.id AND cm.user_id = $1 AND cm.is_banned = 0) AS is_subscribed
+         FROM chats c WHERE c.is_public = 1 AND c.type IN ('channel', 'group')
+         ORDER BY member_count DESC LIMIT 40`,
+        [userId],
+      );
+      return res.json({ items: result.rows.map(row => ({ ...row, id: Number(row.id), member_count: Number(row.member_count), is_subscribed: Boolean(row.is_subscribed) })) });
+    } catch { return res.status(503).json({ error: 'Community discovery is temporarily unavailable.' }); }
+  });
+
+  router.post('/chats/:id/subscribe', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    if (!Number.isSafeInteger(chatId) || chatId < 1) return res.status(400).json({ error: 'Invalid chat ID.' });
+    try {
+      const found = await pool.query("SELECT * FROM chats WHERE id = $1 AND type IN ('channel', 'group') LIMIT 1", [chatId]);
+      const chat = found.rows[0];
+      if (!chat) return res.status(404).json({ error: 'Channel or group not found.' });
+      const existing = await pool.query('SELECT is_banned FROM chat_members WHERE chat_id = $1 AND user_id = $2 LIMIT 1', [chatId, userId]);
+      if (existing.rows[0]?.is_banned) return res.status(403).json({ error: 'You are banned from this community.' });
+      if (!chat.is_public && !existing.rows[0]) return res.status(403).json({ error: 'Private community requires an invite link.' });
+      const role = chat.type === 'channel' ? 'subscriber' : 'member';
+      const canPost = chat.type === 'channel' ? 0 : 1;
+      await pool.query(
+        'INSERT INTO chat_members (chat_id, user_id, role, can_post) VALUES ($1, $2, $3, $4) ON CONFLICT (chat_id, user_id) DO NOTHING',
+        [chatId, userId, role, canPost],
+      );
+      const row = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE c.id = $1 AND cm.user_id = $2`, [chatId, userId]);
+      return res.json({ chat: await buildPostgresChatSummary(pool, row.rows[0], userId) });
+    } catch { return res.status(503).json({ error: 'Could not join this community.' }); }
+  });
+
+  router.post('/chats/:id/unsubscribe', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const chatId = Number(req.params.id);
+    if (!Number.isSafeInteger(chatId) || chatId < 1) return res.status(400).json({ error: 'Invalid chat ID.' });
+    try {
+      const member = await pool.query('SELECT role FROM chat_members WHERE chat_id = $1 AND user_id = $2 LIMIT 1', [chatId, userId]);
+      if (!member.rows[0]) return res.status(404).json({ error: 'Not a member.' });
+      if (member.rows[0].role === 'owner') return res.status(400).json({ error: 'Owner cannot leave without deleting or transferring ownership.' });
+      await pool.query('DELETE FROM chat_members WHERE chat_id = $1 AND user_id = $2', [chatId, userId]);
+      return res.json({ success: true });
+    } catch { return res.status(503).json({ error: 'Could not leave this community.' }); }
+  });
+
+  router.post('/chats/join/:code', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const code = String(req.params.code || '').trim();
+    try {
+      const found = await pool.query('SELECT * FROM chats WHERE invite_code = $1 LIMIT 1', [code]);
+      const chat = found.rows[0];
+      if (!chat) return res.status(404).json({ error: 'Invalid or expired invite link.' });
+      const existing = await pool.query('SELECT is_banned FROM chat_members WHERE chat_id = $1 AND user_id = $2 LIMIT 1', [chat.id, userId]);
+      if (existing.rows[0]?.is_banned) return res.status(403).json({ error: 'You are banned from this chat.' });
+      const role = chat.type === 'channel' ? 'subscriber' : 'member';
+      const canPost = chat.type === 'channel' ? 0 : 1;
+      await pool.query(
+        'INSERT INTO chat_members (chat_id, user_id, role, can_post) VALUES ($1, $2, $3, $4) ON CONFLICT (chat_id, user_id) DO NOTHING',
+        [chat.id, userId, role, canPost],
+      );
+      const row = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE c.id = $1 AND cm.user_id = $2`, [chat.id, userId]);
+      return res.json({ chat: await buildPostgresChatSummary(pool, row.rows[0], userId) });
+    } catch { return res.status(503).json({ error: 'Could not join using this invite link.' }); }
+  });
+
   router.get('/chats/:id/messages', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
     const chatId = Number(req.params.id);
