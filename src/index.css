@@ -1226,3 +1226,32 @@ body { min-height: 100dvh; }
   }
   .nex-bottom-nav-dock { max-width: none !important; }
 }
+
+/* NEX monochrome starfield: black, white, graphite. */
+:root { color-scheme: dark; --nex-bg:#030405; --nex-panel:#141518; --nex-line:rgba(255,255,255,.14); }
+.nex-app-shell,.nex-auth-screen,.nex-quiz-view,.nex-admin-screen,.nex-settings-screen,.nex-chat-screen {
+ color:#f7f7f7 !important; background-color:#030405 !important;
+ background-image:
+ radial-gradient(1.5px 1.5px at 9% 15%,rgba(255,255,255,.82) 45%,transparent 100%),
+ radial-gradient(1px 1px at 21% 69%,rgba(255,255,255,.58) 45%,transparent 100%),
+ radial-gradient(1.5px 1.5px at 43% 31%,rgba(255,255,255,.48) 45%,transparent 100%),
+ radial-gradient(1px 1px at 67% 13%,rgba(255,255,255,.62) 45%,transparent 100%),
+ radial-gradient(1.5px 1.5px at 83% 74%,rgba(255,255,255,.55) 45%,transparent 100%),
+ radial-gradient(1px 1px at 94% 43%,rgba(255,255,255,.7) 45%,transparent 100%),
+ radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.055),transparent 60%),
+ linear-gradient(180deg,#08090b 0%,#030405 65%,#090a0c 100%) !important;
+}
+.nex-app-shell::before,.nex-quiz-view::before {
+ background-image:radial-gradient(2px 2px at 17% 38%,rgba(255,255,255,.95) 45%,transparent 100%),radial-gradient(2px 2px at 61% 14%,rgba(255,255,255,.8) 45%,transparent 100%),radial-gradient(2px 2px at 82% 76%,rgba(255,255,255,.85) 45%,transparent 100%) !important;
+}
+.nex-app-shell [class*="bg-[#007AFF]"],.nex-admin-screen [class*="bg-[#007AFF]"],.nex-auth-screen [class*="bg-[#007AFF]"] { background-color:#34363a !important; color:#fff !important; }
+.nex-app-shell [class*="text-[#007AFF]"],.nex-admin-screen [class*="text-[#007AFF]"],.nex-auth-screen [class*="text-[#007AFF]"],.nex-app-shell [class*="text-sky-"],.nex-app-shell [class*="text-blue-"],.nex-settings-screen [class*="text-sky-"],.nex-settings-screen [class*="text-blue-"] { color:#e5e7eb !important; }
+.nex-app-shell [class*="bg-white"],.nex-admin-screen [class*="bg-white"],.nex-settings-screen [class*="bg-white"],.nex-chat-screen [class*="bg-white"] { background-color:#151619 !important; }
+.nex-app-shell input,.nex-app-shell textarea,.nex-admin-screen input,.nex-admin-screen textarea,.nex-auth-screen input,.nex-auth-screen textarea { color:#fff !important;background:#17181b !important;border-color:var(--nex-line) !important; }
+.nex-app-shell { display:flex !important;flex-direction:column !important; }
+.nex-app-shell > .relative.z-10.flex-1 { position:relative !important;flex:1 1 0% !important;height:0 !important;min-height:0 !important;overflow:hidden !important;order:2 !important; }
+.nex-app-shell > .relative.z-30 { position:relative !important;inset:auto !important;order:3 !important;flex:0 0 auto !important;width:100% !important;margin-top:auto !important;padding:8px 12px max(8px,env(safe-area-inset-bottom)) !important;z-index:40 !important;background:linear-gradient(180deg,transparent,rgba(3,4,5,.96) 24%) !important; }
+.nex-bottom-nav-dock { width:100% !important;max-width:100% !important;background:rgba(15,16,18,.97) !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:0 10px 34px rgba(0,0,0,.55) !important; }
+.nex-auth-screen { justify-content:center !important; }
+.nex-auth-screen > .relative.z-10 { width:100% !important;max-width:460px !important;margin:auto !important; }
+@media(max-width:639px){.nex-app-shell{height:100dvh !important;min-height:100dvh !important;max-height:100dvh !important}.nex-bottom-nav-dock{border-radius:22px !important}.nex-admin-screen>main{padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important}}
