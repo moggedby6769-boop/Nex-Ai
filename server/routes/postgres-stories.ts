@@ -129,7 +129,7 @@ export function createPostgresStoriesRouter(pool: Pool) {
       };
       const result = await pool.query(
         `INSERT INTO stories (user_id,media_type,media_url,text_content,caption,overlays_json,settings_json,bg_style,music_json,privacy,privacy_user_ids_json,duration_hours,expires_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,(NOW() + ($12::text || ' hours')::interval)::text) RETURNING *`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,(NOW() + ($12::bigint * INTERVAL '1 hour'))::text) RETURNING *`,
         [userId,mediaType,mediaUrl,textContent,caption,JSON.stringify(Array.isArray(body.overlays)?body.overlays.slice(0,30):[]),JSON.stringify(cleanSettings),bgStyle,JSON.stringify(body.music||null),privacy,JSON.stringify(ids),duration],
       );
       const story = result.rows[0];
