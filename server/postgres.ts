@@ -54,6 +54,31 @@ export async function initializePostgresSchema(pool: Pool): Promise<void> {
   await withPostgresTransaction(pool, async (client) => {
     await client.query(POSTGRES_SCHEMA_SQL);
 
+
+    // These columns are added to SQLite users by ensureColumn() in db.ts.
+    // Keep them in PostgreSQL too: auth responses and security checks read them.
+    await client.query(`
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS emoji_status TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS profile_color TEXT NOT NULL DEFAULT 'bronze',
+        ADD COLUMN IF NOT EXISTS profile_music_json TEXT NOT NULL DEFAULT '{}',
+        ADD COLUMN IF NOT EXISTS send_sound BIGINT NOT NULL DEFAULT 1,
+        ADD COLUMN IF NOT EXISTS send_by_enter BIGINT NOT NULL DEFAULT 1,
+        ADD COLUMN IF NOT EXISTS last_login_at TEXT,
+        ADD COLUMN IF NOT EXISTS suspended_until TEXT,
+        ADD COLUMN IF NOT EXISTS suspension_reason TEXT NOT NULL DEFAULT ''
+    `);
+  });
+}
+
+
+/**
+ * Seed/update the public purchase catalogue only for a running application.
+ * Schema initialization remains empty so the SQLite-to-PostgreSQL importer can
+ * safely verify a pristine target database.
+ */
+export async function initializePostgresEconomyCatalog(pool: Pool): Promise<void> {
+  await withPostgresTransaction(pool, async (client) => {
     await client.query(`
       UPDATE stars_packages SET name='100 Stars',price_uzs=18000,bonus_stars=0,is_popular=0,is_enabled=1 WHERE stars_amount=100;
       UPDATE stars_packages SET name='250 Stars',price_uzs=42000,bonus_stars=0,is_popular=0,is_enabled=1 WHERE stars_amount=250;
@@ -79,20 +104,6 @@ export async function initializePostgresSchema(pool: Pool): Promise<void> {
       INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,is_enabled)
         SELECT 'NEX Premium · 1 Year',365,249000,2800,1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=365);
       UPDATE premium_plans SET is_enabled=0 WHERE duration_days NOT IN (30,90,180,365);
-    `);
-
-    // These columns are added to SQLite users by ensureColumn() in db.ts.
-    // Keep them in PostgreSQL too: auth responses and security checks read them.
-    await client.query(`
-      ALTER TABLE users
-        ADD COLUMN IF NOT EXISTS emoji_status TEXT NOT NULL DEFAULT '',
-        ADD COLUMN IF NOT EXISTS profile_color TEXT NOT NULL DEFAULT 'bronze',
-        ADD COLUMN IF NOT EXISTS profile_music_json TEXT NOT NULL DEFAULT '{}',
-        ADD COLUMN IF NOT EXISTS send_sound BIGINT NOT NULL DEFAULT 1,
-        ADD COLUMN IF NOT EXISTS send_by_enter BIGINT NOT NULL DEFAULT 1,
-        ADD COLUMN IF NOT EXISTS last_login_at TEXT,
-        ADD COLUMN IF NOT EXISTS suspended_until TEXT,
-        ADD COLUMN IF NOT EXISTS suspension_reason TEXT NOT NULL DEFAULT ''
     `);
   });
 }
