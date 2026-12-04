@@ -69,7 +69,7 @@ adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) 
 });
 
 adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
-  const totalUsers = (db.prepare(`SELECT COUNT(*) as c FROM users`).get() as { c: number }).c;
+  const totalUsers = (db.prepare(`SELECT COUNT(*) as c FROM users WHERE COALESCE(suspension_reason, '') <> 'deleted_by_admin'`).get() as { c: number }).c;
   const activeUsers = (
     db.prepare(`SELECT COUNT(*) as c FROM users WHERE status = 'approved' AND datetime(last_seen_at) > datetime('now', '-7 days')`).get() as {
       c: number;
@@ -79,7 +79,7 @@ adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
   const bannedUsers = (db.prepare(`SELECT COUNT(*) as c FROM users WHERE status = 'banned'`).get() as { c: number }).c;
   const suspendedUsers = (db.prepare(`SELECT COUNT(*) as c FROM users WHERE status = 'suspended'`).get() as { c: number }).c;
   const newRegistrations24h = (
-    db.prepare(`SELECT COUNT(*) as c FROM users WHERE datetime(created_at) > datetime('now', '-1 day')`).get() as { c: number }
+    db.prepare(`SELECT COUNT(*) as c FROM users WHERE COALESCE(suspension_reason, '') <> 'deleted_by_admin' AND datetime(created_at) > datetime('now', '-1 day')`).get() as { c: number }
   ).c;
   const totalMessages = (db.prepare(`SELECT COUNT(*) as c FROM messages WHERE deleted_for_all = 0`).get() as { c: number }).c;
   const groupsCount = (db.prepare(`SELECT COUNT(*) as c FROM chats WHERE type = 'group'`).get() as { c: number }).c;
@@ -161,7 +161,7 @@ adminRouter.get('/registrations-history', (_req: AuthenticatedRequest, res) => {
             WHERE mh.user_id = u.id
             ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS action_by
     FROM users u
-    WHERE u.role = 'user'
+    WHERE u.role = 'user' AND COALESCE(u.suspension_reason, '') <> 'deleted_by_admin'
     ORDER BY u.created_at DESC
     LIMIT 300
   `).all();
@@ -179,7 +179,7 @@ adminRouter.get('/users', (req: AuthenticatedRequest, res) => {
            (SELECT COUNT(*) FROM gift_inventory gi WHERE gi.owner_id = u.id) as gifts_count
     FROM users u
     LEFT JOIN stars_wallets sw ON sw.user_id = u.id
-    WHERE 1=1
+    WHERE COALESCE(u.suspension_reason, '') <> 'deleted_by_admin'
   `;
   const params: any[] = [];
   if (status && ['pending', 'approved', 'rejected', 'suspended', 'banned'].includes(status)) {
