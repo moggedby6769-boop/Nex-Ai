@@ -107,7 +107,8 @@ export function createPostgresAuthRouter(pool: Pool) {
     const username = normalizeUsername(String(req.body?.username || ''));
     const fullName = String(req.body?.fullName || '').trim();
     const password = String(req.body?.password || '');
-    const avatarUrl = String(req.body?.avatarUrl || '').trim();
+    // Registration intentionally does not accept avatar uploads; users can add a photo later in profile settings.
+    const avatarUrl = '';
 
     if (!phone) return res.status(400).json({ error: 'Enter a valid Uzbekistan phone number (+998XXXXXXXXX).' });
     if (!fullName || fullName.length < 2 || fullName.length > 64) {
@@ -115,10 +116,6 @@ export function createPostgresAuthRouter(pool: Pool) {
     }
     if (!username) return res.status(400).json({ error: 'Username must be 3–24 characters (letters, numbers, underscore).' });
     if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters.' });
-    if (avatarUrl && !avatarUrl.startsWith('/api/media/') && !avatarUrl.startsWith('/src/assets/')) {
-      return res.status(400).json({ error: 'Invalid avatar URL.' });
-    }
-
     try {
       const result = await registerPostgresUser(pool, {
         phone, username, fullName, avatarUrl, passwordHash: hashPassword(password),
