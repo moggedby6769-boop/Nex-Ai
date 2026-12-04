@@ -618,7 +618,7 @@ CREATE INDEX IF NOT EXISTS idx_stories_expires ON stories (expires_at, is_archiv
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, is_read, created_at);
 CREATE INDEX IF NOT EXISTS idx_stars_ledger_user ON stars_ledger (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON sessions (token_hash);
-CREATE INDEX IF NOT EXISTS idx_messages_client_id ON messages (chat_id, sender_id, client_msg_id);
+CREATE INDEX IF NOT EXISTS idx_messages_chat_sender_created ON messages (chat_id, sender_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_moderation_history_user ON moderation_history (user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_giveaway_entries_gid ON giveaway_entries (giveaway_id);
 CREATE INDEX IF NOT EXISTS idx_gifts_catalog ON gifts (is_enabled, is_admin_only, collection_name, rarity, price_stars);
