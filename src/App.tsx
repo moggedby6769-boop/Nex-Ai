@@ -652,7 +652,7 @@ export default function App() {
   }
 
   // Mobile hides bottom nav when viewing an active conversation
-  const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && Boolean(selectedChat));
+  const hideMobileBottomNav = activeTab === 'dep';
 
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
@@ -665,7 +665,7 @@ export default function App() {
   }
 
   return (
-    <div className="nex-app-shell relative w-full flex flex-col bg-black text-white overflow-hidden">
+    <div className={`nex-app-shell relative w-full flex flex-col bg-black text-white overflow-hidden ${activeTab === 'chats' && selectedChat ? 'has-active-chat' : ''}`}>
       <div className="nex-global-stars" aria-hidden="true" />
 
       {!isOnline && (
