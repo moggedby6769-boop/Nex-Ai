@@ -1145,6 +1145,7 @@ try {
     body: JSON.stringify({ identifier: phone1, password: 'NexTestPassword456' }),
   });
   assert.equal(relogin.status, 200, 'changed password should work for a new login');
+  const reloginBody = await relogin.json() as any;
 
   await initializePostgresEconomyCatalog(pool);
   const approvedStars = await pool.query("SELECT stars_amount,price_uzs,bonus_stars FROM stars_packages WHERE is_enabled=1 ORDER BY stars_amount");
@@ -1157,7 +1158,7 @@ try {
   ], 'approved Premium plans should be seeded');
   const deleteAccount = await request(base, `/api/admin/users/${secondLogin.user.id}`, {
     method: 'DELETE',
-    headers: { authorization: `Bearer ${relogin.token}` },
+    headers: { authorization: `Bearer ${reloginBody.token}` },
   });
   assert.equal(deleteAccount.status, 200, 'senior admin should delete a regular account');
   const deletedSessionCheck = await request(base, '/api/auth/me', {
