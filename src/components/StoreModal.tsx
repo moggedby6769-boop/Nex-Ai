@@ -52,8 +52,6 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   onRefreshUser,
   onInspectGift,
 }) => {
-  const premiumSwipeStartX = useRef<number | null>(null);
-  const premiumSwipeStartY = useRef<number | null>(null);
   const [section, setSection] = useState<
     'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups'
   >(initialSection || 'stars');
@@ -467,35 +465,22 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
   if ((section as string) === 'stars') return (
     <div
-      className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md"
+      className="nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={onClose}
-      onTouchStart={(event) => {
-        const touch = event.touches[0];
-        premiumSwipeStartX.current = touch.clientX;
-        premiumSwipeStartY.current = touch.clientY;
-      }}
-      onTouchEnd={(event) => {
-        if (premiumSwipeStartX.current === null || premiumSwipeStartY.current === null) return;
-        const touch = event.changedTouches[0];
-        const dx = touch.clientX - premiumSwipeStartX.current;
-        const dy = touch.clientY - premiumSwipeStartY.current;
-        premiumSwipeStartX.current = null;
-        premiumSwipeStartY.current = null;
-        if (dx > 90 && Math.abs(dx) > Math.abs(dy) * 1.35) onClose();
-      }}
+      role="presentation"
     >
-      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-sheet nex-modal-enter w-full max-w-[420px] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px] border border-white/12 bg-[#101321]/95 p-5 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+      <section onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="NEX Stars" className="nex-store-shell nex-store-sheet nex-store-panel nex-store-stars-panel nex-modal-enter w-full max-w-[440px] min-h-[100dvh] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none border border-white/12 p-5 pb-8 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)] sm:min-h-0 sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
+            <span className="nex-store-mark grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/[.06] text-white"><Star className="h-5 w-5 fill-white" /></span>
             <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
           </div>
           <div className="flex items-center gap-2"><button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button></div>
         </header>
 
-        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
+        <div className="nex-stars-balance mt-4 flex items-center justify-between rounded-2xl border border-white/15 bg-white/[.045] px-4 py-3">
           <span className="text-xs text-slate-300">Текущий баланс</span>
-          <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums text-amber-200"><Star className="h-4 w-4 fill-amber-300" />{(store?.wallet?.balance ?? currentUser.stars_balance ?? 0).toLocaleString()}</span>
+          <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums text-white"><Star className="h-4 w-4 fill-white" />{(store?.wallet?.balance ?? currentUser.stars_balance ?? 0).toLocaleString()}</span>
         </div>
 
         <div className="mt-4 space-y-2.5">
@@ -506,14 +491,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           ) : starsPackages.map((pkg) => {
             const recommended = pkg.id === bestStarsPackageId && Number(pkg.bonus_stars || 0) > 0;
             return (
-              <article key={pkg.id} className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-3.5 transition-all duration-300 ${recommended ? 'border-amber-300/45 bg-gradient-to-r from-amber-300/12 via-violet-500/10 to-cyan-400/10 shadow-lg shadow-amber-950/15' : 'border-white/10 bg-white/[.045] hover:border-white/20'}`}>
+              <article key={pkg.id} className={`nex-stars-offer-card relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-4 transition-all duration-300 ${recommended ? 'nex-stars-offer-card-best border-white/35 bg-white/[.08] shadow-lg' : 'border-white/10 bg-white/[.035] hover:border-white/20'}`}>
                 <div className="min-w-0">
-                  {recommended && <span className="mb-1.5 inline-flex rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#241508]">Выгодное предложение</span>}
-                  <div className="flex items-baseline gap-1.5"><span className="text-xl font-black tabular-nums">{Number(pkg.stars_amount).toLocaleString()}</span><span className="text-xs font-bold text-amber-200">★</span></div>
-                  {Number(pkg.bonus_stars || 0) > 0 && <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">+ {Number(pkg.bonus_stars).toLocaleString()} бонусных звёзд</p>}
-                  <p className="mt-1 text-xs text-slate-400 tabular-nums">{Number(pkg.price_uzs).toLocaleString()} UZS</p>
+                  {recommended && <span className="nex-stars-best-badge mb-2 inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/[.12] px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white">✦ Самое выгодное</span>}
+                  <div className="flex items-baseline gap-1.5"><span className="text-2xl font-black tabular-nums tracking-tight">{Number(pkg.stars_amount).toLocaleString()}</span><span className="text-sm font-bold text-white">★</span></div>
+                  {Number(pkg.bonus_stars || 0) > 0 && <p className="mt-1 text-[11px] font-semibold text-white/85">+ {Number(pkg.bonus_stars).toLocaleString()} бонусных звёзд</p>}
+                  <p className="mt-1 text-sm font-bold text-white/90 tabular-nums">{Number(pkg.price_uzs).toLocaleString()} UZS</p>
                 </div>
-                <button type="button" onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)} disabled={busy} className="nex-pay-button min-h-10 shrink-0 rounded-xl px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="button" onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)} disabled={busy} className="nex-pay-button nex-stars-buy-button min-h-11 shrink-0 rounded-xl px-5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-50">
                   {busy ? '…' : 'Купить'}
                 </button>
               </article>
@@ -525,13 +510,13 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           <div>{feedback.text}</div>
           {feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}
         </div> : null}
-        <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
+        <p className="mt-4 text-center text-[10px] leading-relaxed text-white/50">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
       </section>
     </div>
   );
   if ((section as string) === 'premium') return (
-    <div className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md" onClick={onClose}>
-      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-sheet nex-modal-enter w-full max-w-[440px] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px] border border-white/12 p-5 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+    <div className="nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onClick={onClose} role="presentation">
+      <section onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="NEX Premium" className="nex-store-shell nex-store-sheet nex-store-panel nex-store-premium-panel nex-modal-enter w-full max-w-[440px] min-h-[100dvh] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none border border-white/12 p-5 pb-8 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)] sm:min-h-0 sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-300/25 to-cyan-400/20 text-violet-100 ring-1 ring-violet-200/20"><Sparkles className="h-5 w-5" /></span>
