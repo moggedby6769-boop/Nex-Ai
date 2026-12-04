@@ -21,7 +21,7 @@ if (manifest.format !== 'nex-sqlite-json-v2' || !Array.isArray(manifest.tables))
 }
 
 const sourceTables = new Map(manifest.tables.map(table => [table.name, table]));
-const targetTables = POSTGRES_SCHEMA_TABLES.filter(name => sourceTables.has(name));
+const targetTables: string[] = POSTGRES_SCHEMA_TABLES.filter(name => sourceTables.has(name));
 const skippedSourceTables = manifest.tables.filter(table => !(POSTGRES_SCHEMA_TABLES as readonly string[]).includes(table.name));
 const pool = createPostgresPool();
 
@@ -48,9 +48,9 @@ async function main() {
   const dependencies = await pool.query(
     "SELECT DISTINCT child.relname AS table_name,parent.relname AS referenced_table FROM pg_constraint con JOIN pg_class child ON child.oid=con.conrelid JOIN pg_class parent ON parent.oid=con.confrelid JOIN pg_namespace ns ON ns.oid=child.relnamespace WHERE con.contype='f' AND ns.nspname=current_schema()"
   );
-  const targetSet = new Set(targetTables);
-  const incoming = new Map(targetTables.map(name => [name, 0]));
-  const outgoing = new Map(targetTables.map(name => [name, [] as string[]]));
+  const targetSet = new Set<string>(targetTables);
+  const incoming = new Map<string, number>(targetTables.map(name => [name, 0]));
+  const outgoing = new Map<string, string[]>(targetTables.map(name => [name, []]));
   for (const edge of dependencies.rows) {
     const child = String(edge.table_name), parent = String(edge.referenced_table);
     if (!targetSet.has(child) || !targetSet.has(parent) || child === parent) continue;
