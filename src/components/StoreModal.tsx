@@ -22,7 +22,7 @@ import type { GiftInventoryItem, GiftItem, GiftMarketplaceListing, PublicUser, S
 
 interface StoreModalProps {
   currentUser: SelfUser;
-  initialSection?: 'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
+  initialSection?: 'stars' | 'premium';
   preselectedRecipientId?: number | null;
   onClose: () => void;
   onRefreshUser: () => void;
@@ -46,7 +46,7 @@ const COLLECTION_META: Record<string, { color: string; model: string; tagline: s
 
 export const StoreModal: React.FC<StoreModalProps> = ({
   currentUser,
-  initialSection = 'gifts',
+  initialSection = 'stars',
   preselectedRecipientId = null,
   onClose,
   onRefreshUser,
@@ -104,16 +104,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [marketNow, setMarketNow] = useState(Date.now());
 
   const loadStoreMeta = async () => {
-    const [sData, wData, cData, marketplaceData] = await Promise.all([
+    const [sData, wData, cData] = await Promise.all([
       apiFetch('/api/store'),
       apiFetch('/api/wallet/transactions'),
       apiFetch('/api/contacts'),
-      apiFetch('/api/marketplace/config').catch(() => ({ enabled: false })),
     ]);
     setStore(sData);
     setLedger(wData.ledger || []);
     setContacts(cData.contacts || []);
-    setMarketConfig(marketplaceData);
     if (sData.gifts?.length > 0 && !spotlightGift) {
       setSpotlightGift(sData.gifts.find((g: GiftItem) => g.is_featured) || sData.gifts[0]);
     }
