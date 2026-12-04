@@ -657,7 +657,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       const description=itemType==='stars_package'?(Number(result.item.stars_amount)+' NEX Stars'+(Number(result.item.bonus_stars)?' + '+Number(result.item.bonus_stars)+' bonus':'')):('NEX Premium '+Number(result.item.duration_days)+' days');
       const buyerProfile=await pool.query('SELECT username FROM users WHERE id=$1',[userId]);
       const message='Здравствуйте! Хочу оформить заказ в NEX: '+description+'. Сумма: '+Number(result.item.price_uzs).toLocaleString('en-US')+' UZS. Заказ #'+result.order.id+'. Пользователь: @'+(buyerProfile.rows[0]?.username || 'user')+' (ID: '+userId+').';
-      return res.status(201).json({success:true,orderId:Number(result.order.id),status:result.order.status,telegramUrl:'https://t.me/SkinPort?text='+encodeURIComponent(message)});
+      return res.status(201).json({success:true,orderId:Number(result.order.id),status:result.order.status,telegramUrl:'https://t.me/SkinPorts?text='+encodeURIComponent(message)});
     }catch{return res.status(503).json({error:'Purchase request could not be created.'});}
   });
 
