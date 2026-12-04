@@ -549,7 +549,7 @@ body {
 .nex-admin-screen input,
 .nex-admin-screen select,
 .nex-admin-screen textarea {
-  font: inherit;
+  font-family: inherit;
 }
 .nex-admin-screen button {
   transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease, transform .16s ease;
