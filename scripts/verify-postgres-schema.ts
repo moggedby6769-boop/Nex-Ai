@@ -27,7 +27,9 @@ for (const match of sql.matchAll(/CREATE TABLE IF NOT EXISTS\s+([a-z_]+)\s*\(([\
   const table = match[1];
   for (const refMatch of match[2].matchAll(/REFERENCES\s+([a-z_]+)\s*\(/gi)) {
     const referenced = refMatch[1];
-    assert(positions.get(referenced)! < positions.get(table)!, `Table ${table} is declared before referenced table ${referenced}`);
+    if (referenced !== table) {
+      assert(positions.get(referenced)! < positions.get(table)!, `Table ${table} is declared before referenced table ${referenced}`);
+    }
   }
 }
 
