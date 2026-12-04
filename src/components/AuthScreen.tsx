@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Crown,
   X,
-  Lock,
 } from 'lucide-react';
 import { apiFetch, setInMemoryToken } from '../lib/api';
 import { t } from '../i18n/translations';
