@@ -7129,3 +7129,37 @@ body > .nex-bottom-nav-dock {
   margin: 0 !important;
   transform: translate3d(-50%, 0, 0) !important;
 }
+
+
+/* Final dock lock: viewport edges, fixed 7px spacing, no movement on press or tab changes. */
+body > nav.nex-bottom-nav-dock,
+body > .nex-bottom-nav-dock {
+  position: fixed !important;
+  inset: auto 7px 7px 7px !important;
+  width: auto !important;
+  max-width: none !important;
+  height: 62px !important;
+  min-height: 62px !important;
+  max-height: 62px !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
+  transition: none !important;
+  will-change: auto !important;
+  z-index: 2147483000 !important;
+}
+body > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
+body > .nex-bottom-nav-dock .nex-bottom-nav-item,
+body > nav.nex-bottom-nav-dock .nex-bottom-nav-item:active,
+body > .nex-bottom-nav-dock .nex-bottom-nav-item:active {
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+body > nav.nex-quiz-bottom-nav-dock,
+body > .nex-quiz-bottom-nav-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
