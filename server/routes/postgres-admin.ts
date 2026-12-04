@@ -203,20 +203,52 @@ export function createPostgresAdminRouter(pool: Pool) {
     } catch { return res.status(503).json({error:'Platform settings could not be saved.'}); }
   });
 
+
   router.get('/reports', async (_req: AdminReq,res: Response) => {
     try {
-      const result=await pool.query("SELECT r.*,u.full_name AS reporter_name,u.username AS reporter_username FROM reports r JOIN users u ON u.id=r.reporter_id ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 300");
-      return res.json({reports:result.rows});
+      const result=await pool.query("SELECT r.*,u.full_name AS reporter_name,u.username AS reporter_username,v.username AS resolved_by_username FROM reports r JOIN users u ON u.id=r.reporter_id LEFT JOIN users v ON v.id=r.resolved_by ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 100");
+      const reports=await Promise.all(result.rows.map(async report=>{
+        let targetPreview:any=null;
+        const targetId=Number(report.target_id);
+        if(report.target_type==='user'){
+          const target=await pool.query('SELECT id,full_name,username,status FROM users WHERE id=$1',[targetId]);
+          targetPreview=target.rows[0]||null;
+        }else if(report.target_type==='message'){
+          const target=await pool.query('SELECT m.id,m.content,m.type,m.created_at,u.username AS sender_username FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.id=$1',[targetId]);
+          targetPreview=target.rows[0]||null;
+        }else if(report.target_type==='group'||report.target_type==='channel'){
+          const target=await pool.query('SELECT id,title,username,type FROM chats WHERE id=$1',[targetId]);
+          targetPreview=target.rows[0]||null;
+        }
+        return {...report,targetPreview};
+      }));
+      return res.json({reports});
     } catch { return res.status(503).json({error:'Reports are temporarily unavailable.'}); }
   });
 
   router.post('/reports/:id/resolve', async (req: AdminReq,res: Response) => {
-    const id=Number(req.params.id), action=String(req.body?.action||'resolved');
-    if(!['resolved','dismissed','reviewing'].includes(action))return res.status(400).json({error:'Invalid report action.'});
+    const id=Number(req.params.id),status=['resolved','dismissed','reviewing'].includes(req.body?.status)?req.body.status:['resolved','dismissed','reviewing'].includes(req.body?.action)?req.body.action:'resolved';
+    const note=String(req.body?.note||'').trim().slice(0,400),banTargetUser=Boolean(req.body?.banTargetUser),adminId=Number(req.authUser!.id);
+    if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid report ID.'});
     try {
-      const result=await pool.query('UPDATE reports SET status=$1,resolved_by=$2,resolved_at=NOW()::text WHERE id=$3 RETURNING id',[action,Number(req.authUser!.id),id]);
-      if(!result.rowCount)return res.status(404).json({error:'Report not found.'});
-      return res.json({success:true,status:action});
+      const result=await withPostgresTransaction(pool,async client=>{
+        const reportResult=await client.query('SELECT * FROM reports WHERE id=$1 FOR UPDATE',[id]);
+        const report=reportResult.rows[0];
+        if(!report)return 'missing';
+        if(banTargetUser&&report.target_type==='user'){
+          const target=await client.query('SELECT role FROM users WHERE id=$1 FOR UPDATE',[Number(report.target_id)]);
+          if(target.rows[0]?.role==='super_admin')return 'protected';
+          await client.query("UPDATE users SET status='banned',updated_at=NOW()::text WHERE id=$1",[Number(report.target_id)]);
+          await client.query("UPDATE sessions SET revoked_at=NOW()::text WHERE user_id=$1 AND revoked_at IS NULL",[Number(report.target_id)]);
+          await client.query("INSERT INTO moderation_history (user_id,admin_id,action,reason) VALUES ($1,$2,'banned',$3)",[Number(report.target_id),adminId,note||'Banned after report review']);
+        }
+        await client.query('UPDATE reports SET status=$1,resolution_note=$2,resolved_by=$3,updated_at=NOW()::text WHERE id=$4',[status,note,adminId,id]);
+        await audit(client,adminId,'report_'+status,'report',id,{note,banTargetUser,targetType:report.target_type,targetId:Number(report.target_id)},req.ip||'');
+        return 'ok';
+      });
+      if(result==='missing')return res.status(404).json({error:'Report not found.'});
+      if(result==='protected')return res.status(403).json({error:'Cannot ban a super administrator.'});
+      return res.json({success:true,status});
     } catch { return res.status(503).json({error:'Report could not be updated.'}); }
   });
 
