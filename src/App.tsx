@@ -154,6 +154,12 @@ export default function App() {
         setTypingByChat({});
         setNotifications([]);
         setContactsList([]);
+        setStoryFeeds([]);
+        setArchivedStories([]);
+        setGlobalResults(null);
+        failedPayloadsRef.current.clear();
+        setActiveCall(null);
+        setShowAccountMenu(false);
       } else {
         if (data.user) {
           setAccountDeleted(false);
