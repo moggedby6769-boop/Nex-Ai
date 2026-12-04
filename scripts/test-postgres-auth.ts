@@ -456,6 +456,71 @@ try {
   const premiumCheck = await pool.query('SELECT is_premium FROM users WHERE id = $1', [secondLogin.user.id]);
   assert.equal(Number(premiumCheck.rows[0].is_premium), 1);
 
+  const giftSeed = await pool.query(
+    "INSERT INTO gifts (slug,name,description,price_stars,rarity,collection_name) VALUES ($1,'CI Admin Gift','Test collectible',50,'rare','CI Collection') RETURNING id",
+    [`ci-admin-gift-${suffix}`],
+  );
+  const giftId = Number(giftSeed.rows[0].id);
+  const adminGiftCatalog = await request(base, '/api/admin/gifts?q=CI%20Admin%20Gift', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminGiftCatalog.status, 200, 'admin should load gift catalog');
+  assert.ok((await adminGiftCatalog.json() as any).gifts.some((gift: any) => Number(gift.id) === giftId));
+
+  const grantGift = await request(base, `/api/admin/users/${secondLogin.user.id}/gift`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ giftId, message: 'NEX CI gift grant' }),
+  });
+  assert.equal(grantGift.status, 201, 'admin should grant a collectible gift');
+  const userGifts = await request(base, `/api/admin/users/${secondLogin.user.id}/gifts`, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(userGifts.status, 200);
+  assert.ok((await userGifts.json() as any).gifts.length > 0);
+
+  const giveaway = await request(base, '/api/admin/giveaways', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ title: 'NEX CI giveaway', prizeType: 'stars', starsAmount: 25, eligibility: 'selected', selectedUserIds: [secondLogin.user.id], quantity: 1 }),
+  });
+  assert.equal(giveaway.status, 201, 'admin should execute a giveaway');
+  assert.equal((await giveaway.json() as any).giveaway.winners.length, 1);
+  const giveawayList = await request(base, '/api/admin/giveaways', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(giveawayList.status, 200);
+  assert.ok((await giveawayList.json() as any).giveaways.length > 0);
+
+  const resetSeed = await pool.query(
+    "INSERT INTO password_resets (user_id,status,reason,new_password_hash) VALUES ($1,'pending','CI reset request','unused-test-hash') RETURNING id",
+    [secondLogin.user.id],
+  );
+  const resetQueue = await request(base, '/api/admin/password-resets', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(resetQueue.status, 200);
+  assert.ok((await resetQueue.json() as any).resets.some((item: any) => Number(item.id) === Number(resetSeed.rows[0].id)));
+  const rejectReset = await request(base, `/api/admin/password-resets/${resetSeed.rows[0].id}/resolve`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ action: 'reject' }),
+  });
+  assert.equal(rejectReset.status, 200, 'senior admin should reject a reset request');
+
+  await pool.query(
+    "INSERT INTO email_verifications (user_id,email,status) VALUES ($1,'ci-email@example.test','pending') ON CONFLICT (user_id) DO UPDATE SET email=EXCLUDED.email,status='pending'",
+    [secondLogin.user.id],
+  );
+  const emailQueue = await request(base, '/api/admin/email-verifications', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(emailQueue.status, 200);
+  const emailRequest = (await emailQueue.json() as any).requests.find((item: any) => item.user_id === secondLogin.user.id || Number(item.user_id) === secondLogin.user.id);
+  assert.ok(emailRequest, 'email verification request should be listed');
+  const prepareEmail = await request(base, `/api/admin/email-verifications/${emailRequest.id}/prepare`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(prepareEmail.status, 200, 'admin should prepare email verification draft');
+  assert.ok((await prepareEmail.json() as any).gmailUrl.includes('mail.google.com'));
+
   const profileResponse = await request(base, '/api/me', {
     method: 'PATCH',
     headers: { authorization: `Bearer ${firstLogin.token}` },
