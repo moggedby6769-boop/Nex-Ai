@@ -3,6 +3,7 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
 import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
+import { createPostgresMessagingRouter } from '../server/routes/postgres-messaging.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
@@ -17,6 +18,7 @@ const pool = createPostgresPool(databaseUrl);
 const app = express();
 app.use(express.json());
 app.use('/api/auth', createPostgresAuthRouter(pool));
+app.use('/api/messaging', createPostgresMessagingRouter(pool));
 const server = createServer(app);
 
 function cookieFrom(response: Response): string {
@@ -84,17 +86,42 @@ try {
     [firstLogin.user.id],
   );
   assert.ok(savedChat.rows[0], 'registration should create Saved Messages');
-  const insertedMessage = await pool.query(
-    "INSERT INTO messages (chat_id, sender_id, type, content, client_msg_id) VALUES ($1, $2, 'text', $3, $4) RETURNING id",
-    [savedChat.rows[0].id, firstLogin.user.id, 'NEX PostgreSQL persistence check', `ci-${suffix}`],
-  );
+  const messageBody = {
+    type: 'text',
+    content: 'NEX PostgreSQL persistence check',
+    client_msg_id: `ci-${suffix}`,
+  };
+  const sentMessageResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/messages`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify(messageBody),
+  });
+  assert.equal(sentMessageResponse.status, 201, 'posting a chat message should succeed');
+  const sentMessage = await sentMessageResponse.json() as any;
+  assert.equal(sentMessage.message.content, messageBody.content);
+
+  const duplicateMessageResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/messages`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify(messageBody),
+  });
+  assert.equal(duplicateMessageResponse.status, 200, 'repeated client message ID should be deduplicated');
+  assert.equal((await duplicateMessageResponse.json() as any).message.id, sentMessage.message.id);
+
+  const historyResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/messages`, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(historyResponse.status, 200, 'chat history should load');
+  assert.ok((await historyResponse.json() as any).messages.some((message: any) => message.id === sentMessage.message.id));
+
   const secondPool = createPostgresPool(databaseUrl);
   try {
     const persisted = await secondPool.query(
-      'SELECT content FROM messages WHERE id = $1',
-      [insertedMessage.rows[0].id],
+      'SELECT content, client_msg_id FROM messages WHERE id = $1',
+      [sentMessage.message.id],
     );
-    assert.equal(persisted.rows[0]?.content, 'NEX PostgreSQL persistence check', 'message should persist across independent database connections');
+    assert.equal(persisted.rows[0]?.content, messageBody.content, 'message should persist across independent database connections');
+    assert.equal(persisted.rows[0]?.client_msg_id, messageBody.client_msg_id);
   } finally {
     await secondPool.end();
   }
