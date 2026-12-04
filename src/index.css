@@ -4969,7 +4969,6 @@ html, body, #root {
   min-height:0 !important;
   overflow:hidden !important;
   overscroll-behavior:none !important;
-  contain:layout paint;
 }
 .nex-chat-screen > .nex-chat-header {
   position:relative !important;
