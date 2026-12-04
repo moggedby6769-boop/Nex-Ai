@@ -601,6 +601,44 @@ try {
   });
   assert.equal(cancelListing.status, 200, 'seller should cancel listing');
 
+  const relistGift = await request(base, '/api/gifts/marketplace/list', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ inventoryId, priceStars: 125 }),
+  });
+  assert.equal(relistGift.status, 201);
+  await pool.query("INSERT INTO stars_wallets (user_id,balance,total_earned,total_spent) VALUES ($1,500,500,0) ON CONFLICT (user_id) DO UPDATE SET balance=GREATEST(stars_wallets.balance,500)",[firstLogin.user.id]);
+  const buyGift = await request(base, `/api/gifts/marketplace/${(await relistGift.json() as any).listingId}/buy`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ idempotencyKey: `ci-resale-${suffix}` }),
+  });
+  assert.equal(buyGift.status, 200, 'buyer should purchase a listed collectible');
+  assert.equal(Number((await pool.query('SELECT owner_id FROM gift_inventory WHERE id=$1',[inventoryId])).rows[0].owner_id),firstLogin.user.id);
+
+  const upgradeGift = await request(base, `/api/gifts/inventory/${inventoryId}/upgrade`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ idempotencyKey: `ci-upgrade-${suffix}` }),
+  });
+  assert.equal(upgradeGift.status, 200, 'new owner should upgrade a collectible');
+
+  const storeItemSeed = await pool.query(
+    "INSERT INTO store_items (category,slug,name,description,price_stars) VALUES ('theme',$1,'CI Theme','Test store item',25) RETURNING id",
+    [`ci-theme-${suffix}`],
+  );
+  const buyStoreItem = await request(base, '/api/store/buy-item', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ itemId: Number(storeItemSeed.rows[0].id), idempotencyKey: `ci-store-${suffix}` }),
+  });
+  assert.equal(buyStoreItem.status, 200, 'user should purchase a Stars store item');
+
+  const premiumPlanSeed = await pool.query(
+    "INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,benefits_json) VALUES ('CI Stars Plan',30,10000,100,'[]') RETURNING id",
+  );
+  const activatePremiumStars = await request(base, '/api/premium/activate-with-stars', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ planId: Number(premiumPlanSeed.rows[0].id), idempotencyKey: `ci-premium-stars-${suffix}` }),
+  });
+  assert.equal(activatePremiumStars.status, 200, 'user should activate Premium with Stars');
+
   const notifications = await request(base, '/api/notifications', {
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
