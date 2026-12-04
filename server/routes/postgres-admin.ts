@@ -591,5 +591,91 @@ export function createPostgresAdminRouter(pool: Pool) {
     } catch { return res.status(503).json({error:'Failed to execute giveaway.'}); }
   });
 
+
+  router.post('/gifts', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const b=req.body||{},adminId=Number(req.authUser!.id),name=String(b.name||'').trim().slice(0,80);
+    const description=String(b.description||'').trim().slice(0,260),collection=String(b.collection_name||'Exclusive').trim().slice(0,60)||'Exclusive';
+    const models=['lotus','crown','helmet','rose','prism','trophy','lantern','orb','ring','rocket','crystal_heart','phoenix'];
+    const model=models.includes(b.model_type)?b.model_type:'prism',rarity=['common','rare','epic','legendary','limited'].includes(b.rarity)?b.rarity:'common';
+    const price=Math.max(0,Math.floor(Number(b.price_stars)||50)),supply=b.total_supply?Math.max(1,Math.floor(Number(b.total_supply))):null;
+    const safeUrl=(v:unknown)=>{const s=String(v||'').trim();if(!s)return '';if(s.startsWith('/api/media/')||s.startsWith('/src/assets/'))return s.slice(0,300);try{const u=new URL(s);return u.protocol==='https:'?s.slice(0,300):''}catch{return ''}};
+    if(name.length<2)return res.status(400).json({error:'Gift name is required.'});
+    const color=(v:unknown,fallback:string)=>/^#[0-9a-fA-F]{6}$/.test(String(v||''))?String(v):fallback;
+    try{
+      const {randomBytes}=await import('node:crypto');
+      const slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+randomBytes(3).toString('hex');
+      const itemCode='NX-'+randomBytes(2).toString('hex').toUpperCase()+'-'+String(Math.floor(100+Math.random()*900));
+      const result=await pool.query("INSERT INTO gifts (slug,item_code,name,description,image_url,model_url,emoji_fallback,collection_name,model_type,accent_color,secondary_color,material_finish,backdrop_style,animation_type,pattern_type,price_stars,rarity,total_supply,remaining_supply,is_featured,is_new,is_enabled,is_admin_only,created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$18,$19,1,1,$20,$21) RETURNING id,item_code",
+        [slug,itemCode,name,description,safeUrl(b.image_url),safeUrl(b.model_url),String(b.emoji_fallback||'✦').slice(0,8),collection,model,color(b.accent_color,'#A855F7'),color(b.secondary_color,'#22D3EE'),String(b.material_finish||'Sapphire Crystal').slice(0,48),String(b.backdrop_style||'violet-nebula').slice(0,40),['spin','float','pulse','orbit','shimmer'].includes(b.animation_type)?b.animation_type:'spin',String(b.pattern_type||'faceted').slice(0,40),price,rarity,supply,b.is_featured?1:0,b.is_admin_only?1:0,adminId]);
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'gift_created','gift',$2,$3,$4)",[adminId,String(result.rows[0].id),JSON.stringify({name,collection,model,price,rarity}),req.ip||'']);
+      return res.status(201).json({id:Number(result.rows[0].id),item_code:result.rows[0].item_code});
+    }catch{return res.status(503).json({error:'Gift could not be created.'});}
+  });
+
+  router.patch('/gifts/:id', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id),b=req.body||{};
+    if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid gift ID.'});
+    const allowed:Record<string,(v:any)=>any>={
+      name:v=>String(v).trim().slice(0,80),description:v=>String(v).trim().slice(0,260),
+      image_url:v=>{const s=String(v||'').trim();if(s.startsWith('/api/media/')||s.startsWith('/src/assets/'))return s.slice(0,300);try{return new URL(s).protocol==='https:'?s.slice(0,300):''}catch{return ''}},
+      model_url:v=>{const s=String(v||'').trim();if(s.startsWith('/api/media/')||s.startsWith('/src/assets/'))return s.slice(0,300);try{return new URL(s).protocol==='https:'?s.slice(0,300):''}catch{return ''}},
+      collection_name:v=>String(v).trim().slice(0,60),model_type:v=>['lotus','crown','helmet','rose','prism','trophy','lantern','orb','ring','rocket','crystal_heart','phoenix'].includes(v)?v:'prism',
+      accent_color:v=>/^#[0-9a-fA-F]{6}$/.test(String(v))?v:'#A855F7',secondary_color:v=>/^#[0-9a-fA-F]{6}$/.test(String(v))?v:'#22D3EE',
+      material_finish:v=>String(v).trim().slice(0,48),backdrop_style:v=>String(v).trim().slice(0,40),
+      animation_type:v=>['spin','float','pulse','orbit','shimmer'].includes(v)?v:'spin',price_stars:v=>Math.max(0,Math.floor(Number(v)||0)),
+      rarity:v=>['common','rare','epic','legendary','limited'].includes(v)?v:'common',
+      is_enabled:v=>v?1:0,is_featured:v=>v?1:0,is_admin_only:v=>v?1:0
+    };
+    const sets:string[]=[],values:any[]=[];
+    for(const [key,sanitize] of Object.entries(allowed))if(Object.prototype.hasOwnProperty.call(b,key)){values.push(sanitize(b[key]));sets.push(key+'=
++values.length);}
+    if(!sets.length)return res.json({success:true});
+    values.push(id);
+    try{
+      const result=await pool.query('UPDATE gifts SET '+sets.join(',')+' WHERE id=
++values.length+' RETURNING id',values);
+      if(!result.rowCount)return res.status(404).json({error:'Gift not found.'});
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'gift_updated','gift',$2,$3,$4)",[Number(req.authUser!.id),String(id),JSON.stringify(b),req.ip||'']);
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Gift could not be updated.'});}
+  });
+
+  router.get('/communities', async (_req: AdminReq,res: Response) => {
+    try{
+      const result=await pool.query("SELECT c.id,c.type,c.title,c.description,c.username,c.is_public,c.comments_enabled,c.created_at,u.username AS creator_username,u.full_name AS creator_name,(SELECT COUNT(*)::int FROM chat_members cm WHERE cm.chat_id=c.id AND cm.is_banned=0) AS member_count,(SELECT COUNT(*)::int FROM messages m WHERE m.chat_id=c.id AND m.deleted_for_all=0) AS message_count FROM chats c JOIN users u ON u.id=c.created_by WHERE c.type IN ('group','channel') ORDER BY c.created_at DESC LIMIT 100");
+      return res.json({communities:result.rows.map(c=>({...c,is_public:Boolean(c.is_public),comments_enabled:Boolean(c.comments_enabled)}))});
+    }catch{return res.status(503).json({error:'Communities are temporarily unavailable.'});}
+  });
+
+  router.patch('/communities/:id', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id),b=req.body||{};
+    if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid community ID.'});
+    const sets:string[]=[],values:any[]=[];
+    if(typeof b.is_public==='boolean'){values.push(b.is_public?1:0);sets.push('is_public=
++values.length);}
+    if(typeof b.comments_enabled==='boolean'){values.push(b.comments_enabled?1:0);sets.push('comments_enabled=
++values.length);}
+    if(typeof b.title==='string'&&b.title.trim().length>=2){values.push(b.title.trim().slice(0,80));sets.push('title=
++values.length);}
+    if(!sets.length)return res.json({success:true});
+    sets.push('updated_at=NOW()::text');values.push(id);
+    try{
+      const result=await pool.query("UPDATE chats SET "+sets.join(',')+" WHERE id=$"+values.length+" AND type IN ('group','channel') RETURNING id",values);
+      if(!result.rowCount)return res.status(404).json({error:'Community not found.'});
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'community_updated','chat',$2,$3,$4)",[Number(req.authUser!.id),String(id),JSON.stringify(b),req.ip||'']);
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Community could not be updated.'});}
+  });
+
+  router.delete('/communities/:id', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id);if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid community ID.'});
+    try{
+      const result=await pool.query("DELETE FROM chats WHERE id=$1 AND type IN ('group','channel') RETURNING id",[id]);
+      if(!result.rowCount)return res.status(404).json({error:'Community not found.'});
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'community_deleted','chat',$2,'{}',$3)",[Number(req.authUser!.id),String(id),req.ip||'']);
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Community could not be deleted.'});}
+  });
+
   return router;
 }
