@@ -3790,3 +3790,110 @@ html,body,#root {
   .nex-quiz-view > nav.nex-quiz-bottom-nav-dock *,
   .nex-admin-screen * { animation:none !important; transition:none !important; }
 }
+
+
+/* NEX final alignment: both navigation bars share one floating glass capsule. */
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-quiz-view > nav.nex-bottom-nav-dock,
+.nex-quiz-view > .nex-bottom-nav-dock {
+  position:fixed !important;
+  left:50% !important; right:auto !important; top:auto !important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px) !important;
+  transform:translate3d(-50%,0,0) !important;
+  width:calc(100% - 32px) !important;
+  max-width:420px !important;
+  height:62px !important; min-height:62px !important; max-height:62px !important;
+  box-sizing:border-box !important;
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:center !important; gap:3px !important;
+  margin:0 !important; padding:5px !important;
+  border:1px solid rgba(255,255,255,.11) !important;
+  border-radius:999px !important;
+  background:rgba(20,20,24,.48) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(24px) saturate(160%) !important;
+  backdrop-filter:blur(24px) saturate(160%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 32px rgba(0,0,0,.42) !important;
+  z-index:180 !important;
+  overflow:visible !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(5)),
+.nex-quiz-view > nav.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(5)) {
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
+.nex-quiz-view > nav.nex-bottom-nav-dock .nex-bottom-nav-item {
+  width:100% !important; min-width:0 !important;
+  height:50px !important; min-height:50px !important; max-height:50px !important;
+  margin:0 !important; padding:3px 1px !important;
+  display:flex !important; flex-direction:column !important;
+  align-items:center !important; justify-content:center !important;
+  gap:1px !important; overflow:hidden !important;
+  border:1px solid transparent !important; border-radius:999px !important;
+  background:transparent !important; box-shadow:none !important;
+  color:rgba(255,255,255,.68) !important;
+  transition:color 260ms ease,background-color 260ms ease,border-color 260ms ease,transform 260ms cubic-bezier(.2,.8,.2,1) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active,
+.nex-quiz-view > nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  color:#fff !important;
+  background:rgba(255,255,255,.10) !important;
+  border-color:rgba(255,255,255,.15) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 14px rgba(125,115,255,.12) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-label,
+.nex-quiz-view > nav.nex-bottom-nav-dock .nex-bottom-nav-label {
+  font-size:11px !important; line-height:13px !important; white-space:nowrap !important;
+}
+.nex-quiz-view > main {
+  padding-bottom:calc(62px + env(safe-area-inset-bottom,0px) + 24px) !important;
+}
+
+/* Richer star texture is visible through the entire Chats list and story rail. */
+.nex-global-stars {
+  background-image:
+    radial-gradient(1.7px 1.7px at 7% 13%,rgba(255,255,255,.96) 45%,transparent 100%),
+    radial-gradient(1.3px 1.3px at 18% 69%,rgba(255,255,255,.82) 45%,transparent 100%),
+    radial-gradient(1.6px 1.6px at 31% 34%,rgba(226,231,255,.9) 45%,transparent 100%),
+    radial-gradient(1.2px 1.2px at 43% 84%,rgba(255,255,255,.8) 45%,transparent 100%),
+    radial-gradient(1.6px 1.6px at 57% 17%,rgba(255,255,255,.92) 45%,transparent 100%),
+    radial-gradient(1.3px 1.3px at 71% 57%,rgba(220,226,255,.86) 45%,transparent 100%),
+    radial-gradient(1.8px 1.8px at 84% 29%,rgba(255,255,255,.95) 45%,transparent 100%),
+    radial-gradient(1.2px 1.2px at 94% 78%,rgba(255,255,255,.8) 45%,transparent 100%),
+    radial-gradient(1px 1px at 12% 42%,rgba(255,255,255,.72) 45%,transparent 100%),
+    radial-gradient(1px 1px at 24% 91%,rgba(255,255,255,.7) 45%,transparent 100%),
+    radial-gradient(1.1px 1.1px at 38% 8%,rgba(255,255,255,.75) 45%,transparent 100%),
+    radial-gradient(1px 1px at 49% 52%,rgba(255,255,255,.68) 45%,transparent 100%),
+    radial-gradient(1.2px 1.2px at 64% 89%,rgba(255,255,255,.78) 45%,transparent 100%),
+    radial-gradient(1px 1px at 76% 10%,rgba(255,255,255,.7) 45%,transparent 100%),
+    radial-gradient(1.1px 1.1px at 91% 48%,rgba(255,255,255,.76) 45%,transparent 100%);
+  background-size:290px 270px,290px 270px,290px 270px,290px 270px,290px 270px,290px 270px,290px 270px,290px 270px,370px 340px,370px 340px,370px 340px,370px 340px,370px 340px,370px 340px,370px 340px !important;
+  animation:nexFinalStarPulse 4.8s ease-in-out infinite alternate !important;
+}
+.nex-app-shell aside,
+.nex-app-shell aside > div,
+.nex-app-shell aside > section,
+.nex-app-shell aside > div.flex-1,
+.nex-app-shell aside > div.flex-1 > div {
+  background-color:transparent !important;
+}
+.nex-app-shell aside > div:first-child {
+  background:rgba(0,0,0,.30) !important;
+  -webkit-backdrop-filter:blur(12px) !important;
+  backdrop-filter:blur(12px) !important;
+}
+.nex-app-shell aside :is([class*="bg-[#1C1C1E"],[class*="bg-[#2C2C2E"],[class*="bg-[#111318"],[class*="bg-[#20222E"],[class*="bg-[#1F2233"],[class*="bg-[#1a1c26"],[class*="bg-[#0f1420"],[class*="bg-[#E5E5EA"]) {
+  background:rgba(255,255,255,.045) !important;
+  background-image:none !important;
+}
+.nex-app-shell aside :is([class*="bg-gradient-to-"],[class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-violet-"],[class*="bg-[#007AFF"]) {
+  background:rgba(255,255,255,.05) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.10) !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .nex-global-stars { animation:none !important; }
+  .nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
+  .nex-quiz-view > nav.nex-bottom-nav-dock .nex-bottom-nav-item { transition:none !important; }
+}
