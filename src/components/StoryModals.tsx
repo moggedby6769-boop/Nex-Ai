@@ -1551,6 +1551,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               playsInline
               loop
               muted={muted}
+              onError={() => setMediaFailed(true)}
               onLoadedMetadata={(e) => {
                 if (stSettings.trimStart && stSettings.trimStart > 0) {
                   e.currentTarget.currentTime = stSettings.trimStart;
