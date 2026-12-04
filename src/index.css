@@ -5679,3 +5679,7 @@ body { position:relative; overflow:hidden; }
 .nex-quiz-view,.nex-screen-transition,.nex-bottom-nav-dock .nex-bottom-nav-item,.nex-quiz-bottom-nav-dock .nex-bottom-nav-item{will-change:transform,opacity;transition:transform 420ms cubic-bezier(.22,1,.36,1),opacity 360ms ease,background-color 260ms ease,border-color 260ms ease!important}
 @media(max-width:380px){.nex-app-shell>nav.nex-bottom-nav-dock,.nex-quiz-view>nav.nex-quiz-bottom-nav-dock{left:8px!important;right:8px!important}.nex-chat-composer form{gap:3px!important}.nex-chat-composer form>button,.nex-chat-composer form>label{flex-basis:34px!important;width:34px!important;min-width:34px!important}}
 @media(prefers-reduced-motion:reduce){.nex-global-stars,.nex-quiz-stars{animation:none!important}.nex-quiz-view,.nex-screen-transition,.nex-bottom-nav-dock .nex-bottom-nav-item,.nex-quiz-bottom-nav-dock .nex-bottom-nav-item{transition:none!important;animation:none!important}}
+
+.nex-quiz-view[data-exiting='true'][data-exit-direction='left']{transform:translate3d(-30px,0,0) scale(.99)!important}
+.nex-quiz-view[data-exiting='true'][data-exit-direction='right']{transform:translate3d(30px,0,0) scale(.99)!important}
+.nex-quiz-view[data-exiting='true'][data-exit-direction='down']{transform:translate3d(0,14px,0) scale(.99)!important}
