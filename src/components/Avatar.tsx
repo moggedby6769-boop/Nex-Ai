@@ -34,6 +34,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   isSaved,
   className = '',
 }) => {
+  const [imageFailed, setImageFailed] = React.useState(false);
   const initials = (name || 'N')
     .split(' ')
     .filter(Boolean)
@@ -55,11 +56,12 @@ export const Avatar: React.FC<AvatarProps> = ({
 
   return (
     <div className={`relative shrink-0 inline-flex ${className}`}>
-      {src ? (
+      {src && !imageFailed ? (
         <img
           src={src}
           alt={name}
           referrerPolicy="no-referrer"
+          onError={() => setImageFailed(true)}
           className={`${sizeMap[size]} rounded-full object-cover bg-slate-800 ${ringClass}`}
         />
       ) : (
