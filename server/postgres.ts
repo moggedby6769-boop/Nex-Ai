@@ -72,10 +72,10 @@ export async function initializePostgresSchema(pool: Pool): Promise<void> {
       UPDATE premium_plans SET name='NEX Premium · 1 Year',price_uzs=249000,price_stars=2800,is_enabled=1 WHERE duration_days=365;
       INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,is_enabled)
         SELECT 'NEX Premium · 1 Month',30,29000,300,1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=30);
-      INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,is_enabled)
-        SELECT 'NEX Premium · 3 Months',90,79000,0,1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=90);
-      INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,is_enabled)
-        SELECT 'NEX Premium · 6 Months',180,139000,0,1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=180);
+      INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,benefits_json,is_enabled)
+        SELECT 'NEX Premium · 3 Months',90,79000,0,'[\"Verified Premium profile badge\",\"Exclusive avatar rings & profile themes\",\"50 MB media & document upload limit\",\"48-hour & 72-hour story lifetimes\",\"Exclusive animated stickers & reactions\"]',1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=90);
+      INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,benefits_json,is_enabled)
+        SELECT 'NEX Premium · 6 Months',180,139000,0,'[\"Verified Premium profile badge\",\"Exclusive avatar rings & profile themes\",\"50 MB media & document upload limit\",\"48-hour & 72-hour story lifetimes\",\"Exclusive animated stickers & reactions\"]',1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=180);
       INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,is_enabled)
         SELECT 'NEX Premium · 1 Year',365,249000,2800,1 WHERE NOT EXISTS (SELECT 1 FROM premium_plans WHERE duration_days=365);
       UPDATE premium_plans SET is_enabled=0 WHERE duration_days NOT IN (30,90,180,365);
