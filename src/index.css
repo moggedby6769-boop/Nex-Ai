@@ -5717,3 +5717,8 @@ body { position:relative; overflow:hidden; }
 .nex-app-shell > nav.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(6)) {
   grid-template-columns:repeat(6,minmax(0,1fr)) !important;
 }
+
+/* Match the 720ms exit handoff so the quiz never disappears before navigation swaps. */
+.nex-quiz-view {
+  transition:transform 680ms cubic-bezier(.22,1,.36,1),opacity 660ms cubic-bezier(.22,1,.36,1),filter 660ms ease !important;
+}
