@@ -600,7 +600,7 @@ try {
     body: JSON.stringify({ itemType: 'stars_package', itemId: packageId, reason: 'CI manual payment', idempotencyKey: `ci-telegram-request-${suffix}` }),
   });
   assert.equal(telegramOrderRequest.status, 201, 'user should create a manual Telegram purchase order');
-  assert.ok((await telegramOrderRequest.json() as any).telegramUrl.includes('https://t.me/SkinPorts?text='));
+  assert.ok((await telegramOrderRequest.json() as any).telegramUrl.includes('https://t.me/SkinPort?text='));
 
   process.env.CLICK_SECRET_KEY = 'nex-ci-webhook-secret';
   const webhookPayment = await pool.query(
