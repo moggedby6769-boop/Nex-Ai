@@ -544,9 +544,9 @@ try {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.equal(emailQueue.status, 200);
-  const emailRequest = (await emailQueue.json() as any).requests.find((item: any) => item.user_id === secondLogin.user.id || Number(item.user_id) === secondLogin.user.id);
-  assert.ok(emailRequest, 'email verification request should be listed');
-  const prepareEmail = await request(base, `/api/admin/email-verifications/${emailRequest.id}/prepare`, {
+  const adminEmailRequest = (await emailQueue.json() as any).requests.find((item: any) => item.user_id === secondLogin.user.id || Number(item.user_id) === secondLogin.user.id);
+  assert.ok(adminEmailRequest, 'email verification request should be listed');
+  const prepareEmail = await request(base, `/api/admin/email-verifications/${adminEmailRequest.id}/prepare`, {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.equal(prepareEmail.status, 200, 'admin should prepare email verification draft');
