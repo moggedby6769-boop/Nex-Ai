@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import express from 'express';
+import { createServer } from 'node:http';
+import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
+import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
+
+if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
+  throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
+}
+const databaseUrl = process.env.DATABASE_URL || '';
+const parsedUrl = new URL(databaseUrl);
+if (!['localhost', '127.0.0.1', 'postgres'].includes(parsedUrl.hostname)) {
+  throw new Error('Integration tests may only run against a local PostgreSQL test service.');
+}
+
+const pool = createPostgresPool(databaseUrl);
+const app = express();
+app.use(express.json());
+app.use('/api/auth', createPostgresAuthRouter(pool));
+const server = createServer(app);
+
+function cookieFrom(response: Response): string {
+  return (response.headers.get('set-cookie') || '').split(';')[0];
+}
+async function request(base: string, path: string, init: RequestInit = {}) {
+  return fetch(base + path, {
+    ...init,
+    headers: { 'content-type': 'application/json', ...(init.headers || {}) },
+  });
+}
+
+let listening = false;
+try {
+  await initializePostgresSchema(pool);
+  await pool.query(
+    "INSERT INTO platform_settings (key, value_json) VALUES ('registration_approval_required', 'false') ON CONFLICT (key) DO UPDATE SET value_json = 'false'"
+  );
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  listening = true;
+  const address = server.address();
+  if (!address || typeof address === 'string') throw new Error('Test server did not bind to a TCP port.');
+  const base = `http://127.0.0.1:${address.port}`;
+  const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+  const phone1 = `+99890${suffix.slice(-7).padStart(7, '0')}`;
+  const phone2 = `+99891${suffix.slice(-7).padStart(7, '0')}`;
+  const username1 = `ci_user_${suffix}`.slice(0, 24);
+  const username2 = `ci_user2_${suffix}`.slice(0, 24);
+  const password = 'NexTestPassword123';
+
+  const register1 = await request(base, '/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ phone: phone1, username: username1, fullName: 'NEX CI One', password }),
+  });
+  assert.equal(register1.status, 201, 'first account registration should succeed');
+  const register2 = await request(base, '/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ phone: phone2, username: username2, fullName: 'NEX CI Two', password }),
+  });
+  assert.equal(register2.status, 201, 'second account registration should succeed');
+
+  const login1 = await request(base, '/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ identifier: username1, password }),
+  });
+  assert.equal(login1.status, 200, 'first login should succeed');
+  const firstLogin = await login1.json() as any;
+  assert.ok(firstLogin.token, 'login should return a bearer token');
+  assert.equal(firstLogin.user.username, username1);
+  const firstCookie = cookieFrom(login1);
+  assert.ok(firstCookie.startsWith('nex_vault='), 'login should attach a device vault cookie');
+
+  const me1 = await request(base, '/api/auth/me', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(me1.status, 200);
+  const meBody = await me1.json() as any;
+  assert.equal(meBody.user.id, firstLogin.user.id, '/me should resolve the persistent session');
+
+  const login2 = await request(base, '/api/auth/login', {
+    method: 'POST',
+    headers: { cookie: firstCookie },
+    body: JSON.stringify({ identifier: phone2, password }),
+  });
+  assert.equal(login2.status, 200, 'second login on the same device should succeed');
+  const secondLogin = await login2.json() as any;
+  const sharedCookie = cookieFrom(login2) || firstCookie;
+  assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
+
+  const switchBack = await request(base, '/api/auth/switch', {
+    method: 'POST',
+    headers: { cookie: sharedCookie, authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ userId: firstLogin.user.id }),
+  });
+  assert.equal(switchBack.status, 200, 'switching between device accounts should succeed');
+  const switched = await switchBack.json() as any;
+  assert.equal(switched.user.id, firstLogin.user.id);
+  assert.equal(switched.accounts.filter((account: any) => account.is_active).length, 1);
+
+  const sessions = await request(base, '/api/auth/sessions', {
+    headers: { authorization: `Bearer ${switched.token}` },
+  });
+  assert.equal(sessions.status, 200, 'session listing should work');
+  const sessionsBody = await sessions.json() as any;
+  assert.ok(sessionsBody.sessions.length >= 1);
+
+  const emailRequest = await request(base, '/api/auth/email-verification/request', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${switched.token}` },
+    body: JSON.stringify({ email: 'nex-ci@example.test' }),
+  });
+  assert.equal(emailRequest.status, 200, 'email verification request should persist');
+  const emailStatus = await request(base, '/api/auth/email-verification/status', {
+    headers: { authorization: `Bearer ${switched.token}` },
+  });
+  assert.equal(emailStatus.status, 200);
+  assert.equal((await emailStatus.json() as any).status, 'pending');
+
+  const changed = await request(base, '/api/auth/change-password', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${switched.token}` },
+    body: JSON.stringify({ currentPassword: password, newPassword: 'NexTestPassword456' }),
+  });
+  assert.equal(changed.status, 200, 'password change should succeed');
+
+  const relogin = await request(base, '/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ identifier: username1, password: 'NexTestPassword456' }),
+  });
+  assert.equal(relogin.status, 200, 'changed password should work for a new login');
+
+  console.log('PostgreSQL auth integration tests passed: registration, login, session persistence, device accounts, switching, email request, and password change.');
+} finally {
+  if (listening) await new Promise<void>(resolve => server.close(() => resolve()));
+  await pool.end();
+}
