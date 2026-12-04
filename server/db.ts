@@ -984,16 +984,23 @@ function seedPlatformDefaults() {
   }
 
   // Keep the public Stars and Premium catalog aligned with the approved NEX offers.
-  const syncStars = db.prepare(`UPDATE stars_packages SET name = ?, price_uzs = ?, bonus_stars = ?, is_popular = ?, is_enabled = 1 WHERE stars_amount = ?`);
+  const syncStars = db.prepare(`UPDATE stars_packages SET name = ?, price_uzs = ?, bonus_stars = ?, is_popular = ?, is_enabled = 1 WHERE id = ?`);
   const starsOffers = [
     ['100 Stars', 18000, 0, 0, 100],
     ['250 Stars', 42000, 0, 0, 250],
     ['1,000 Stars · Best Offer', 155000, 100, 1, 1000],
   ] as const;
   for (const [name, price, bonus, popular, amount] of starsOffers) {
-    const existing = db.prepare('SELECT id FROM stars_packages WHERE stars_amount = ? ORDER BY id LIMIT 1').get(amount);
-    if (existing) syncStars.run(name, price, bonus, popular, amount);
-    else db.prepare('INSERT INTO stars_packages (name, stars_amount, price_uzs, bonus_stars, is_popular, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, amount, price, bonus, popular);
+    const existing = db.prepare('SELECT id FROM stars_packages WHERE stars_amount = ? ORDER BY id LIMIT 1').get(amount) as { id: number } | undefined;
+    let canonicalId: number;
+    if (existing) {
+      canonicalId = existing.id;
+      syncStars.run(name, price, bonus, popular, canonicalId);
+    } else {
+      const inserted = db.prepare('INSERT INTO stars_packages (name, stars_amount, price_uzs, bonus_stars, is_popular, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, amount, price, bonus, popular);
+      canonicalId = Number(inserted.lastInsertRowid);
+    }
+    db.prepare('UPDATE stars_packages SET is_enabled = 0 WHERE stars_amount = ? AND id <> ?').run(amount, canonicalId);
   }
   db.prepare('UPDATE stars_packages SET is_enabled = 0 WHERE stars_amount NOT IN (100, 250, 1000)').run();
 
@@ -1011,12 +1018,16 @@ function seedPlatformDefaults() {
     ['NEX Premium · 1 Year', 365, 249000, 2800],
   ] as const;
   for (const [name, days, price, starsPrice] of premiumOffers) {
-    const existing = db.prepare('SELECT id FROM premium_plans WHERE duration_days = ? ORDER BY id LIMIT 1').get(days);
+    const existing = db.prepare('SELECT id FROM premium_plans WHERE duration_days = ? ORDER BY id LIMIT 1').get(days) as { id: number } | undefined;
+    let canonicalId: number;
     if (existing) {
-      db.prepare('UPDATE premium_plans SET name = ?, price_uzs = ?, price_stars = ?, benefits_json = ?, is_enabled = 1 WHERE duration_days = ?').run(name, price, starsPrice, premiumBenefits, days);
+      canonicalId = existing.id;
+      db.prepare('UPDATE premium_plans SET name = ?, price_uzs = ?, price_stars = ?, benefits_json = ?, is_enabled = 1 WHERE id = ?').run(name, price, starsPrice, premiumBenefits, canonicalId);
     } else {
-      db.prepare('INSERT INTO premium_plans (name, duration_days, price_uzs, price_stars, benefits_json, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, days, price, starsPrice, premiumBenefits);
+      const inserted = db.prepare('INSERT INTO premium_plans (name, duration_days, price_uzs, price_stars, benefits_json, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, days, price, starsPrice, premiumBenefits);
+      canonicalId = Number(inserted.lastInsertRowid);
     }
+    db.prepare('UPDATE premium_plans SET is_enabled = 0 WHERE duration_days = ? AND id <> ?').run(days, canonicalId);
   }
   db.prepare('UPDATE premium_plans SET is_enabled = 0 WHERE duration_days NOT IN (30, 90, 180, 365)').run();
 
