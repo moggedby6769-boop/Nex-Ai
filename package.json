@@ -17,7 +17,8 @@
     "start:postgres": "NODE_ENV=production tsx server-postgres.ts",
     "db:import-postgres": "tsx scripts/import-postgres.ts",
     "db:init-postgres": "tsx scripts/init-postgres.ts",
-    "db:test-postgres-import": "NEX_POSTGRES_TEST_MODE=true tsx scripts/test-postgres-import.ts"
+    "db:test-postgres-import": "NEX_POSTGRES_TEST_MODE=true tsx scripts/test-postgres-import.ts",
+    "db:verify-postgres-route-parity": "tsx scripts/verify-postgres-route-parity.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
