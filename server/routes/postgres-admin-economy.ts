@@ -42,19 +42,6 @@ export function createPostgresAdminEconomyRouter(pool: Pool) {
     }
   });
 
-  router.get('/audit-logs', async (_req: AdminRequest, res: Response) => {
-    try {
-      const result = await pool.query(`
-        SELECT l.*,u.username AS admin_username,u.full_name AS admin_name
-        FROM admin_audit_logs l LEFT JOIN users u ON u.id=l.admin_id
-        ORDER BY l.created_at DESC,l.id DESC LIMIT 150
-      `);
-      return res.json({ logs: result.rows });
-    } catch {
-      return res.status(503).json({ error: 'Audit logs are temporarily unavailable.' });
-    }
-  });
-
   router.patch('/economy/packages/:id', async (req: AdminRequest, res: Response) => {
     const id = Number(req.params.id);
     if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid package ID.' });
