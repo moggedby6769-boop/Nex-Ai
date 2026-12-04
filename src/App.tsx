@@ -148,16 +148,30 @@ export default function App() {
         try { localStorage.setItem('nex-account-deleted', '1'); } catch {}
         setCurrentUser(null);
         setAccounts([]);
+        setSelectedChatId(null);
+        setChats([]);
+        setMessagesByChat({});
+        setTypingByChat({});
+        setNotifications([]);
+        setContactsList([]);
       } else {
         if (data.user) {
           setAccountDeleted(false);
           try { localStorage.removeItem('nex-account-deleted'); } catch {}
+        } else {
+          setInMemoryToken(null);
         }
         setCurrentUser(data.user || null);
         setAccounts(data.accounts || []);
+        if (!data.user) {
+          setSelectedChatId(null);
+          setChats([]);
+          setMessagesByChat({});
+          setTypingByChat({});
+        }
       }
     } catch {
-      setCurrentUser(null);
+      // A temporary network/API failure must not erase a valid local session.
     } finally {
       setBootLoading(false);
     }
