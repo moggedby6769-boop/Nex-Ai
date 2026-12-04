@@ -143,16 +143,17 @@ export function createPostgresAuthRouter(pool: Pool) {
   router.post('/login', rateLimit('login', 20, 60_000), async (req: Request, res: Response) => {
     const identifier = String(req.body?.identifier || '').trim();
     const password = String(req.body?.password || '');
-    if (!identifier || !password) {
-      return res.status(400).json({ error: 'Phone number or username and password are required.' });
+    const phone = normalizeUzPhone(identifier);
+    if (!phone || !password) {
+      return res.status(400).json({ error: 'Enter your full Uzbekistan phone number (+998XXXXXXXXX) and password.' });
     }
 
     try {
       const user = await getPostgresUserForLogin(
         pool,
-        identifier,
-        normalizeUzPhone(identifier),
-        normalizeUsername(identifier),
+        phone,
+        phone,
+        null,
       );
       if (!user) return res.status(401).json({ error: 'Invalid credentials.' });
 
@@ -253,14 +254,16 @@ export function createPostgresAuthRouter(pool: Pool) {
     if (!accessCode) return res.status(400).json({ error: 'Administrator access code is required.' });
     if (!verifyAdminAccessCode(accessCode)) return res.status(401).json({ error: 'Invalid administrator access code.' });
     try {
-      const user = identifier
-        ? await getPostgresUserForLogin(pool, identifier, normalizeUzPhone(identifier), normalizeUsername(identifier))
-        : await getPostgresUserForLogin(pool, SUPER_ADMIN_PHONE, SUPER_ADMIN_PHONE, null);
-      if (!user) return res.status(401).json({ error: 'Administrator account not found.' });
-      if (!['moderator', 'admin', 'super_admin'].includes(user.role)) {
-        return res.status(403).json({ error: 'Access denied. This account does not have authorized administrator privileges.' });
-      }
-      if (user.status !== 'approved') return res.status(403).json({ error: `Administrator account is currently ${user.status}.` });
+      // A valid server-side admin code activates only the one fixed super-admin identity.
+      const found = await getPostgresUserForLogin(pool, SUPER_ADMIN_PHONE, SUPER_ADMIN_PHONE, null);
+      if (!found) return res.status(401).json({ error: 'The configured administrator account is missing. Contact the app owner to provision it.' });
+      if (found.status !== 'approved') return res.status(403).json({ error: `Administrator account is currently ${found.status}.` });
+      const promoted = await pool.query(
+        "UPDATE users SET role = 'super_admin', updated_at = NOW()::text WHERE id = $1 AND phone = $2 RETURNING *",
+        [found.id, SUPER_ADMIN_PHONE],
+      );
+      const user = promoted.rows[0];
+      if (!user) return res.status(403).json({ error: 'Administrator identity verification failed.' });
       const refreshed = await markPostgresUserLogin(pool, Number(user.id)) || user;
       const cookies = parseCookies(req.headers.cookie);
       const bearer = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
