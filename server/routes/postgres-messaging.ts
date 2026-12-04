@@ -8,6 +8,7 @@ import type { Pool } from 'pg';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
 import { normalizeUsername } from '../auth-shared.ts';
 import { withPostgresTransaction } from '../postgres.ts';
+import { sendPostgresToChatMembers } from '../postgres-realtime.ts';
 
 async function hydratePostgresMessage(pool: Pool, messageId: number, viewerId: number) {
   const result = await pool.query(
@@ -728,6 +729,7 @@ export function createPostgresMessagingRouter(pool: Pool) {
         return messageId;
       });
       const message = await hydratePostgresMessage(pool, inserted, userId);
+      await sendPostgresToChatMembers(pool, chatId, 'message:new', { chatId, message }, userId);
       return res.status(201).json({ message });
     } catch {
       console.error('NEX PostgreSQL message send failed.');
@@ -788,7 +790,9 @@ export function createPostgresMessagingRouter(pool: Pool) {
         return res.status(403).json({ error: 'You can only edit your own active messages.' });
       }
       await pool.query('UPDATE messages SET content = $1, is_edited = 1, updated_at = NOW()::text WHERE id = $2', [content, messageId]);
-      return res.json({ message: await hydratePostgresMessage(pool, messageId, userId) });
+      const hydrated = await hydratePostgresMessage(pool, messageId, userId);
+      await sendPostgresToChatMembers(pool, Number(message.chat_id), 'message:updated', { chatId: Number(message.chat_id), message: hydrated }, userId);
+      return res.json({ message: hydrated });
     } catch {
       return res.status(503).json({ error: 'Message could not be edited.' });
     }
