@@ -35,7 +35,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   // Dedicated Admin Login
   const [adminCode, setAdminCode] = useState('');
-  const [showAdminCode, setShowAdminCode] = useState(false);
 
   // Register
   const [regPhone, setRegPhone] = useState('');
@@ -292,40 +291,36 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </span>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-3">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'accessCode')}</label>
-                <div className="relative">
-                  <input
-                    type={showAdminCode ? 'text' : 'password'}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    autoComplete="one-time-code"
-                    value={adminCode}
-                    onChange={(e) => setAdminCode(e.target.value.replace(/[^0-9]/g, ''))}
-                    placeholder="••••"
-                    className="w-full h-12 pl-4 pr-20 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-base font-mono-nums tracking-[0.28em] text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"
-                    required
-                  />
-                  <div className="absolute right-1.5 top-1.5 flex items-center gap-0.5">
-                    {adminCode && (
-                      <button
-                        type="button"
-                        onClick={() => setAdminCode('')}
-                        aria-label="Clear code"
-                        className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
+                <div
+                  className="h-14 rounded-2xl bg-[#0B0D12]/90 border border-amber-400/20 flex items-center justify-center gap-3"
+                  aria-label={`Entered ${adminCode.length} digits`}
+                >
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <span
+                      key={index}
+                      className={`h-3.5 w-3.5 rounded-full border ${index < adminCode.length ? 'bg-amber-300 border-amber-300' : 'border-slate-500'}`}
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {['1','2','3','4','5','6','7','8','9','clear','0','back'].map((key) => (
                     <button
+                      key={key}
                       type="button"
-                      onClick={() => setShowAdminCode(!showAdminCode)}
-                      aria-label="Toggle code visibility"
-                      className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
+                      disabled={loading || (key !== 'clear' && key !== 'back' && adminCode.length >= 12)}
+                      onClick={() => {
+                        if (key === 'clear') setAdminCode('');
+                        else if (key === 'back') setAdminCode((value) => value.slice(0, -1));
+                        else setAdminCode((value) => value + key);
+                      }}
+                      className="h-12 rounded-xl border border-white/10 bg-white/[0.045] text-lg font-semibold text-white active:scale-[0.97] active:bg-amber-400/15 disabled:opacity-40 transition"
+                      aria-label={key === 'clear' ? 'Clear code' : key === 'back' ? 'Delete last digit' : `Digit ${key}`}
                     >
-                      {showAdminCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {key === 'clear' ? 'C' : key === 'back' ? '⌫' : key}
                     </button>
-                  </div>
+                  ))}
                 </div>
               </div>
 
@@ -339,7 +334,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || !adminCode.length}
                   className="flex-[1.6] h-12 rounded-xl bg-gradient-to-r from-amber-500 to-violet-600 hover:brightness-110 text-white text-sm font-semibold shadow-lg shadow-amber-500/20 transition-all disabled:opacity-50"
                 >
                   {loading ? 'Verifying...' : t(lang, 'adminLogin')}
