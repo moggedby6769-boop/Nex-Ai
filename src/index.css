@@ -1791,3 +1791,41 @@ body { min-height: 100dvh; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
 }
+
+
+/* Final viewport alignment and Quiz accent normalization */
+.nex-app-shell > div:has(> nav.nex-bottom-nav-dock) {
+  position:static !important; height:0 !important; min-height:0 !important;
+  padding:0 !important; margin:0 !important; overflow:visible !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 { padding-bottom:0 !important; }
+.nex-app-shell > .relative.z-10.flex-1 > main { padding-bottom:calc(92px + env(safe-area-inset-bottom)) !important; }
+.nex-quiz-view { padding:0 !important; }
+.nex-quiz-view > header { padding-top:max(12px,env(safe-area-inset-top)) !important; }
+.nex-quiz-view > nav {
+  padding-bottom:max(8px,env(safe-area-inset-bottom)) !important;
+  background:rgba(5,6,10,.98) !important;
+}
+.nex-quiz-view > nav button { border-radius:18px !important; }
+.nex-quiz-view > nav button[class*="text-white"][class*="bg-white"] {
+  background:linear-gradient(135deg,rgba(108,92,255,.32),rgba(61,139,255,.24)) !important;
+  box-shadow:inset 0 0 0 1px rgba(130,118,255,.32),0 0 16px rgba(108,92,255,.16);
+}
+.nex-quiz-view [class*="from-[#2aabee]"] { background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; }
+.nex-quiz-view [class*="orange-"], .nex-quiz-view [class*="amber-"],
+.nex-quiz-view [class*="cyan-"], .nex-quiz-view [class*="emerald-"] {
+  color:rgba(255,255,255,.82) !important;
+}
+.nex-quiz-view [class*="bg-orange-"], .nex-quiz-view [class*="bg-amber-"],
+.nex-quiz-view [class*="bg-cyan-"], .nex-quiz-view [class*="bg-emerald-"] {
+  background:rgba(255,255,255,.08) !important;
+}
+.nex-quiz-view [class*="bg-violet-"] { background:linear-gradient(120deg,rgba(108,92,255,.24),rgba(61,139,255,.18)) !important; }
+.nex-quiz-view [class*="text-violet-"] { color:#a99fff !important; }
+.nex-admin-screen .nex-admin-nav-item[aria-current="page"],
+.nex-admin-screen .nex-admin-nav-item:focus-visible {
+  background:linear-gradient(120deg,#6c5cff,#3d8bff) !important; color:#fff !important;
+}
+.nex-admin-screen tr[aria-selected="true"], .nex-admin-screen tr:focus-within {
+  background:rgba(108,92,255,.12) !important;
+}
