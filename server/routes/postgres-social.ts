@@ -326,6 +326,66 @@ export function createPostgresSocialRouter(pool: Pool) {
     return res.json({ users: result.rows.map(row => ({ ...row, id: Number(row.id) })) });
   });
 
+
+  router.get('/users/:id', async (req: Request,res: Response) => {
+    const viewerId=Number((req as any).authUser.id),targetId=Number(req.params.id);
+    if(!Number.isSafeInteger(targetId)||targetId<1)return res.status(400).json({error:'Invalid user ID.'});
+    try {
+      const targetResult=await pool.query('SELECT * FROM users WHERE id=$1 LIMIT 1',[targetId]);
+      const target=targetResult.rows[0];
+      if(!target)return res.status(404).json({error:'User not found.'});
+      const [contact,blocked,blockedBy,favorite,closeFriend,pending,mutualCount,mutualGroups,privateChat]=await Promise.all([
+        pool.query('SELECT 1 FROM contacts WHERE user_id=$1 AND contact_id=$2',[viewerId,targetId]),
+        pool.query('SELECT 1 FROM blocked_users WHERE user_id=$1 AND blocked_id=$2',[viewerId,targetId]),
+        pool.query('SELECT 1 FROM blocked_users WHERE user_id=$1 AND blocked_id=$2',[targetId,viewerId]),
+        pool.query('SELECT is_favorite FROM contacts WHERE user_id=$1 AND contact_id=$2',[viewerId,targetId]),
+        pool.query('SELECT 1 FROM close_friends WHERE user_id=$1 AND friend_id=$2',[viewerId,targetId]),
+        pool.query("SELECT 1 FROM contact_requests WHERE from_user_id=$1 AND to_user_id=$2 AND status='pending'",[viewerId,targetId]),
+        pool.query('SELECT COUNT(*)::int AS count FROM contacts a JOIN contacts b ON b.contact_id=a.contact_id WHERE a.user_id=$1 AND b.user_id=$2',[viewerId,targetId]),
+        pool.query(
+          "SELECT c.id,c.title,c.avatar_url,(SELECT COUNT(*)::int FROM chat_members cm WHERE cm.chat_id=c.id AND cm.is_banned=0) AS member_count "+
+          "FROM chats c JOIN chat_members cm1 ON cm1.chat_id=c.id AND cm1.user_id=$1 AND cm1.is_banned=0 "+
+          "JOIN chat_members cm2 ON cm2.chat_id=c.id AND cm2.user_id=$2 AND cm2.is_banned=0 WHERE c.type='group'",
+          [viewerId,targetId],
+        ),
+        pool.query("SELECT c.id FROM chats c JOIN chat_members cm1 ON cm1.chat_id=c.id AND cm1.user_id=$1 JOIN chat_members cm2 ON cm2.chat_id=c.id AND cm2.user_id=$2 WHERE c.type='private' LIMIT 1",[viewerId,targetId]),
+      ]);
+      const isContact=Boolean(contact.rows[0]);
+      const privateChatId=privateChat.rows[0]?Number(privateChat.rows[0].id):null;
+      const [sharedMedia,gifts]=await Promise.all([
+        privateChatId?pool.query(
+          "SELECT id,type,media_url,media_name,created_at FROM messages WHERE chat_id=$1 AND deleted_for_all=0 AND type IN ('image','video','document','audio') "+
+          "AND NOT EXISTS (SELECT 1 FROM message_deletions md WHERE md.message_id=messages.id AND md.user_id=$2) ORDER BY created_at DESC LIMIT 24",
+          [privateChatId,viewerId],
+        ):Promise.resolve({rows:[]}),
+        pool.query(
+          "SELECT gi.id,gi.gift_id,gi.owner_id,gi.message,gi.serial_number,gi.is_opened,gi.attributes_json,gi.is_anonymous,gi.is_displayed_on_profile,gi.is_pinned,gi.display_order,gi.upgrade_level,gi.custom_finish,gi.custom_backdrop,gi.sent_at,gi.purchased_at,"+
+          "g.name,g.description,g.image_url,g.emoji_fallback,g.collection_name,g.model_type,g.accent_color,g.secondary_color,g.material_finish,g.backdrop_style,g.animation_type,g.pattern_type,g.rarity,g.price_stars,g.total_supply,g.item_code,"+
+          "ml.id AS listing_id,ml.price_stars AS listing_price_stars,"+
+          "CASE WHEN gi.is_anonymous=1 AND gi.owner_id<>$1 THEN NULL ELSE s.full_name END AS sender_name,"+
+          "CASE WHEN gi.is_anonymous=1 AND gi.owner_id<>$1 THEN NULL ELSE s.username END AS sender_username "+
+          "FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id LEFT JOIN users s ON s.id=gi.sender_id "+
+          "LEFT JOIN gift_marketplace_listings ml ON ml.inventory_id=gi.id AND ml.status='active' "+
+          "WHERE gi.owner_id=$2 AND (gi.is_displayed_on_profile=1 OR gi.owner_id=$1) "+
+          "ORDER BY gi.is_pinned DESC,gi.display_order ASC,COALESCE(gi.sent_at,gi.purchased_at) DESC LIMIT 40",
+          [viewerId,targetId],
+        ),
+      ]);
+      const profile=publicPostgresUser(target,viewerId,isContact);
+      return res.json({profile:{
+        ...profile,online:false,is_contact:isContact,is_blocked:Boolean(blocked.rows[0]),blocked_by_target:Boolean(blockedBy.rows[0]),
+        is_favorite:Boolean(favorite.rows[0]?.is_favorite),is_close_friend:Boolean(closeFriend.rows[0]),
+        pending_outgoing:Boolean(pending.rows[0]),mutual_contacts_count:Number(mutualCount.rows[0]?.count||0),
+        private_chat_id:privateChatId,mutual_groups:mutualGroups.rows.map(row=>({...row,id:Number(row.id),member_count:Number(row.member_count)})),
+        shared_media:sharedMedia.rows.map(row=>({...row,id:Number(row.id)})),
+        gifts:gifts.rows.map(g=>{let attributes:any={};try{attributes=JSON.parse(g.attributes_json||'{}')}catch{};return {...g,id:Number(g.id),gift_id:Number(g.gift_id),owner_id:Number(g.owner_id),is_opened:Boolean(g.is_opened),is_pinned:Boolean(g.is_pinned),is_displayed_on_profile:Boolean(g.is_displayed_on_profile),attributes};}),
+        created_at:target.created_at,
+      }});
+    } catch {
+      return res.status(503).json({error:'User profile is temporarily unavailable.'});
+    }
+  });
+
   router.post('/users/:id/block', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
     const targetId = Number(req.params.id);
