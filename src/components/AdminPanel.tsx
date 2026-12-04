@@ -542,7 +542,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </div>
 
         {/* 7 Primary Required Admin Sections */}
-        <nav aria-label="Admin sections" className="nex-admin-nav flex gap-1.5 overflow-x-auto pb-1 max-w-6xl mx-auto">
+        <nav aria-label="Admin sections" className="nex-admin-nav grid grid-cols-3 gap-2 pb-1 max-w-6xl mx-auto">
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -550,7 +550,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                className={`min-h-10 px-2 py-2 rounded-xl text-[11px] font-semibold flex items-center justify-center gap-1.5 text-center transition-all ${
                   active
                     ? 'bg-[#007AFF] text-white shadow-xs'
                     : 'bg-[#E5E5EA]/75 dark:bg-[#1C1C1E] text-slate-700 dark:text-zinc-300'
@@ -568,7 +568,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`px-3 py-2 rounded-full text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                className={`min-h-10 px-2 py-2 rounded-xl text-[11px] font-medium flex items-center justify-center gap-1.5 text-center transition-all ${
                   active
                     ? 'bg-[#5856D6] text-white'
                     : 'bg-[#E5E5EA]/50 dark:bg-[#1C1C1E]/70 text-slate-500 dark:text-zinc-400'
@@ -602,7 +602,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
           <div className="space-y-4">
             <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
               <div className="flex items-center justify-between gap-3">
-                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Live learner activity refreshes every 8 seconds. Registration requests refresh every 30 seconds.</p></div>
+                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Ученики обновляются автоматически. Новые заявки на регистрацию — каждые 30 секунд; одобрение вручную.</p></div>
                 <div className="rounded-xl bg-[#34C759]/15 px-3 py-2 text-sm font-bold text-[#34C759]">{quizStudents.filter((u) => u.online).length} online</div>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -615,7 +615,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               <div className="min-w-0 space-y-2">
                 <div className="flex items-center justify-between"><h3 className="text-sm font-bold">Таблица учеников</h3><span className="text-[10px] text-slate-500">Нажми на строку для подробностей</span></div>
                 <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]">
-                  <table className="w-full min-w-[760px] text-left text-xs">
+                  <table className="w-full min-w-[680px] text-left text-xs">
                     <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th className="px-3 py-3">Ученик</th><th className="px-3 py-3">Статус</th><th className="px-3 py-3">Уровень</th><th className="px-3 py-3">XP</th><th className="px-3 py-3">Уроки</th><th className="px-3 py-3">Время</th><th className="px-3 py-3">Точность</th><th className="px-3 py-3">Последнее занятие</th></tr></thead>
                     <tbody className="divide-y divide-black/5 dark:divide-white/10">
                       {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{if(quizSelectedStudent?.id)setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:quizMessageBody}));setQuizSelectedStudent(u);setQuizMessageBody(quizMessageDrafts[u.id]??'');setQuizActivity(null);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
