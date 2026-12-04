@@ -215,3 +215,10 @@ Added an isolated PostgreSQL Quiz router for learning-session time, quiz events,
 Added PostgreSQL marketplace and wallet routes, plus administrator economy controls for Stars packages, Premium plans, payment records, manual Telegram orders, Stars ledger adjustments and Premium grants. Added the core administrator router for dashboard metrics, registration history, user search, approval/rejection/status/verification/role changes, platform settings, reports, audit logs, student activity, teacher messages, user details, session management, announcements and administrator password resets.
 
 The PostgreSQL 16 integration suite now passes auth, chat/messaging, contacts/profile, stories, marketplace, wallet, Quiz, admin dashboard/economy, teacher tools, user details, sessions and announcements. TypeScript and production build also pass. These routers remain isolated from the live SQLite runtime; they have not yet been mounted in the production server.
+
+
+## Additional PostgreSQL profile/search and admin verification
+
+The PostgreSQL social router now includes privacy-aware public user profiles with mutual contacts/groups, private-chat lookup, shared media and displayed gifts. Global search covers users, contacts, chats, public communities and messages. Integration coverage verifies user search, message search and profile relationships.
+
+The PostgreSQL admin core now includes teacher/student progress views, student activity details, teacher messages, user details, moderation history, active-session inspection/revocation and announcements in addition to dashboard, settings, reports and registration moderation. The CI test suite has passed after these additions, including TypeScript, production build and the PostgreSQL 16 integration workflow.
