@@ -6060,3 +6060,112 @@ html, body, #root {
     radial-gradient(ellipse at 90% 12%, rgba(32,157,211,.13), transparent 36%),
     linear-gradient(155deg, #090a12 0%, #111321 52%, #080a11 100%) !important;
 }
+
+
+/* Full-bleed viewport: use the live CSS viewport rather than Telegram's
+   potentially shorter/stale stable-height snapshot on iOS. */
+html, body, #root {
+  height: 100dvh !important;
+  min-height: 0 !important;
+}
+#root {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+}
+.nex-app-shell {
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  min-height: 0 !important;
+}
+.nex-chat-screen {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+.nex-chat-screen > .nex-chat-header {
+  position: relative !important;
+  z-index: 30 !important;
+  flex: 0 0 auto !important;
+  box-sizing: border-box !important;
+  height: auto !important;
+  min-height: calc(56px + max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px))) !important;
+  padding-top: max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) !important;
+  padding-bottom: 0 !important;
+  transform: none !important;
+}
+
+/* Story composer is a true full-screen canvas; tools remain on the right,
+   with publishing moved onto the canvas instead of a bottom settings tray. */
+@media (max-width: 767px) {
+  .nex-story-creator,
+  .nex-story-camera {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .nex-story-creator-panel {
+    position: relative !important;
+    display: block !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    background: #050507 !important;
+  }
+  .nex-story-preview {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    padding: 0 !important;
+  }
+  .nex-story-controls {
+    display: none !important;
+  }
+  .nex-story-publish-float {
+    bottom: max(18px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nex-story-creator .nex-story-preview > .absolute.top-4 {
+    top: max(12px, env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px)) !important;
+    z-index: 55 !important;
+  }
+}
+.nex-store-fullscreen {
+  background:
+    radial-gradient(ellipse at 15% 8%, rgba(115,85,230,.18), transparent 38%),
+    radial-gradient(ellipse at 88% 22%, rgba(40,170,220,.12), transparent 34%),
+    rgba(0,0,0,.78) !important;
+}
+.nex-store-shell {
+  position: relative;
+  isolation: isolate;
+  background-color: #070811 !important;
+  background-image:
+    radial-gradient(1px 1px at 8% 12%, rgba(255,255,255,.9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 28% 34%, rgba(180,190,255,.75) 50%, transparent 100%),
+    radial-gradient(1px 1px at 76% 18%, rgba(255,255,255,.8) 50%, transparent 100%),
+    radial-gradient(1px 1px at 91% 62%, rgba(120,220,255,.7) 50%, transparent 100%),
+    radial-gradient(1px 1px at 52% 82%, rgba(255,255,255,.7) 50%, transparent 100%),
+    linear-gradient(155deg, #080912 0%, #111321 52%, #080a12 100%) !important;
+  background-size: 240px 220px, 280px 260px, 300px 250px, 260px 240px, 320px 280px, auto !important;
+}
+.nex-store-sheet article {
+  background-color: rgba(14,17,30,.72);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07);
+}
+@media (min-width: 640px) {
+  .nex-store-sheet { border-radius: 28px !important; }
+}
