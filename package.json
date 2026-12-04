@@ -11,7 +11,8 @@
     "clean": "rm -rf dist server.js",
     "db:export-sqlite": "tsx scripts/export-sqlite.ts",
     "lint": "tsc --noEmit",
-    "db:verify-sqlite-export": "tsx scripts/verify-sqlite-export.ts"
+    "db:verify-sqlite-export": "tsx scripts/verify-sqlite-export.ts",
+    "db:verify-postgres-schema": "tsx scripts/verify-postgres-schema.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
