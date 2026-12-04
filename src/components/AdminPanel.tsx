@@ -539,7 +539,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     <div className="nex-admin-screen flex-1 h-full min-h-0 flex flex-row overflow-hidden bg-[#F2F2F7] dark:bg-[#0B0D12]">
       <header className="nex-admin-sidebar w-[76px] sm:w-[224px] shrink-0 h-full pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-2 sm:px-3 bg-white dark:bg-[#111318] border-r border-black/[0.08] dark:border-white/[0.1] flex flex-col gap-4 overflow-hidden">
         <div className="flex items-center justify-center sm:justify-between gap-2 px-1 sm:px-2 shrink-0">
-          <div className="min-w-0 hidden sm:block">
+          <div className="min-w-0 block">
           <div>
             <h1 className="text-[18px] font-bold tracking-tight">Admin Console</h1>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
@@ -600,7 +600,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </nav>
       </header>
 
-      <main className="flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-3 sm:p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] space-y-5">
+      <main className="nex-admin-content flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-5">
         {errorBanner && (
           <div className="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-[#FF3B30] text-xs font-medium flex items-center justify-between">
             <span>{errorBanner}</span>
