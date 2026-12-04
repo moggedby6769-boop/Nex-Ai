@@ -1157,7 +1157,7 @@ try {
   ], 'approved Premium plans should be seeded');
   const deleteAccount = await request(base, `/api/admin/users/${secondLogin.user.id}`, {
     method: 'DELETE',
-    headers: { authorization: `Bearer ${firstLogin.token}` },
+    headers: { authorization: `Bearer ${relogin.token}` },
   });
   assert.equal(deleteAccount.status, 200, 'senior admin should delete a regular account');
   const deletedSessionCheck = await request(base, '/api/auth/me', {
