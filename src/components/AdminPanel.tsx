@@ -604,7 +604,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
           <div className="space-y-4">
             <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
               <div className="flex items-center justify-between gap-3">
-                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Ученики обновляются автоматически. Новые заявки на регистрацию — каждые 30 секунд; одобрение вручную.</p></div>
+                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Ученики обновляются автоматически. Заявки обновляются автоматически; если владелец не ответит, аккаунт активируется через 45 секунд.</p></div>
                 <div className="rounded-xl bg-[#34C759]/15 px-3 py-2 text-sm font-bold text-[#34C759]">{quizStudents.filter((u) => u.online).length} online</div>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
