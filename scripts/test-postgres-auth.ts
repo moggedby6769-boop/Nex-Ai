@@ -485,6 +485,12 @@ try {
   });
   assert.ok((await acceptedContacts.json() as any).contacts.some((contact: any) => contact.id === secondLogin.user.id));
 
+  const globalSearch = await request(base, '/api/search?q=ci_user2', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(globalSearch.status, 200, 'global user search should load');
+  assert.ok((await globalSearch.json() as any).users.some((user: any) => user.id === secondLogin.user.id));
+
   const storyCreate = await request(base, '/api/stories', {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
