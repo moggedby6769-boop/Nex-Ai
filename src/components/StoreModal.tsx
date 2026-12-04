@@ -467,7 +467,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   );
 
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
-  if (section === 'stars') return (
+  if ((section as string) === 'stars') return (
     <div
       className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md"
       onClick={onClose}
@@ -531,7 +531,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       </section>
     </div>
   );
-  if (section === 'premium') return (
+  if ((section as string) === 'premium') return (
     <div className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md" onClick={onClose}>
       <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-sheet nex-modal-enter w-full max-w-[440px] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px] border border-white/12 p-5 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
         <header className="flex items-center justify-between gap-3">
@@ -607,18 +607,18 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label={section === 'premium' ? 'Back to profile' : 'Close Store'}
+              aria-label={(section as string) === 'premium' ? 'Back to profile' : 'Close Store'}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors shrink-0"
             >
-              {section === 'premium' ? <ArrowLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
+              {(section as string) === 'premium' ? <ArrowLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
             </button>
 
             <div className="text-center min-w-0">
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight truncate">
-                {preselectedRecipientId ? 'Send a 3D Collectible' : section === 'premium' ? 'NEX Premium' : section === 'stars' ? 'NEX Stars' : 'NEX Collectibles Studio'}
+                {preselectedRecipientId ? 'Send a 3D Collectible' : (section as string) === 'premium' ? 'NEX Premium' : (section as string) === 'stars' ? 'NEX Stars' : 'NEX Collectibles Studio'}
               </h2>
               <p className="text-[11px] text-slate-400 font-mono-nums truncate">
-                {section === 'premium' ? 'Membership & benefits' : section === 'stars' ? 'Stars balance & packages' : `${(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections`}
+                {(section as string) === 'premium' ? 'Membership & benefits' : (section as string) === 'stars' ? 'Stars balance & packages' : `${(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections`}
               </p>
             </div>
 
@@ -1095,7 +1095,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 )}
               </div>
             </div>
-          ) : section === 'premium' ? (
+          ) : (section as string) === 'premium' ? (
             <div className="space-y-4">
               <div className="rounded-2xl bg-gradient-to-br from-violet-600/20 to-cyan-500/15 border border-violet-500/30 p-5">
                 <div className="flex items-center justify-between">
