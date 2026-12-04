@@ -1551,6 +1551,17 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <Smile className="w-5 h-5" />
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAttachMenu(!showAttachMenu);
+                  setShowEmojiPicker(false);
+                }}
+                className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-zinc-400"
+                aria-label="More attachments"
+              >
+                <Paperclip className="w-5 h-5" />
+              </button>
               <input
                 type="text"
                 value={text}
