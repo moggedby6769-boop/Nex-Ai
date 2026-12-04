@@ -3610,3 +3610,29 @@ html,body,#root {
   .nex-global-stars,.nex-quiz-view > .pointer-events-none.fixed.inset-0,.nex-screen-transition > * { animation:none !important; }
   .nex-app-shell button,.nex-quiz-view button,.nex-admin-screen * { transition:none !important; }
 }
+
+
+/* Final chat-list cleanup: neutralize remaining legacy iOS/Telegram fills and gradients. */
+.nex-app-shell aside [class*="bg-gradient-to-"],
+.nex-app-shell aside [class*="bg-[#007AFF"],
+.nex-app-shell aside [class*="bg-[#2C2C2E"],
+.nex-app-shell aside [class*="bg-[#252529"],
+.nex-app-shell aside [class*="bg-blue-"],
+.nex-app-shell aside [class*="bg-indigo-"],
+.nex-app-shell aside [class*="bg-violet-"] {
+  background:rgba(255,255,255,.05) !important;
+  background-image:none !important;
+  border-color:rgba(255,255,255,.10) !important;
+}
+.nex-app-shell aside input {
+  background:rgba(255,255,255,.045) !important;
+  border:1px solid rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+.nex-app-shell aside button[class*="rounded-full"] {
+  -webkit-tap-highlight-color:transparent;
+}
+.nex-app-shell aside [class*="text-[#007AFF"],
+.nex-app-shell aside [class*="text-blue-"],
+.nex-app-shell aside [class*="text-indigo-"],
+.nex-app-shell aside [class*="text-violet-"] { color:rgba(255,255,255,.9) !important; }
