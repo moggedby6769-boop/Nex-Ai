@@ -5,7 +5,7 @@ import { POSTGRES_SCHEMA_TABLES, SQLITE_SOURCE_TABLES } from '../server/postgres
 
 type Manifest = {
   format: string;
-  tables: Array<{ name: string; rows: number; file: string }>;
+  tables: Array<{ name: string; rows: number; file: string; columns: Array<{ name: string }> }>;
 };
 
 const exportDir = path.resolve(process.env.NEX_SQLITE_EXPORT_DIR || process.argv[2] || 'nex-sqlite-export');
@@ -40,6 +40,12 @@ if (unmappedTables.length) {
   throw new Error('Import refused: PostgreSQL schema is missing source tables: ' + unmappedTables.join(', '));
 }
 for (const table of manifest.tables) {
+  if (!Array.isArray(table.columns) || !table.columns.length || table.columns.some(column => !column || typeof column.name !== 'string' || !column.name)) {
+    throw new Error('Import refused: missing source column metadata for table: ' + table.name);
+  }
+  if (new Set(table.columns.map(column => column.name)).size !== table.columns.length) {
+    throw new Error('Import refused: duplicate source column metadata for table: ' + table.name);
+  }
   if (!Number.isSafeInteger(table.rows) || table.rows < 0) {
     throw new Error('Import refused: invalid row count for table: ' + table.name);
   }
@@ -75,6 +81,17 @@ async function main() {
   const missingTables = POSTGRES_SCHEMA_TABLES.filter(name => !columnsByTable.has(name));
   if (missingTables.length) {
     throw new Error('PostgreSQL schema is incomplete. Missing tables: ' + missingTables.join(', '));
+  }
+
+  for (const table of manifest.tables) {
+    const sourceColumns = table.columns.map(column => column.name).sort();
+    const targetColumns = (columnsByTable.get(table.name) || [])
+      .filter(column => column.generated !== 'ALWAYS')
+      .map(column => column.name)
+      .sort();
+    if (sourceColumns.length !== targetColumns.length || sourceColumns.some((column, index) => column !== targetColumns[index])) {
+      throw new Error('Import refused: source/target column mismatch for table: ' + table.name);
+    }
   }
 
   const dependencies = await pool.query(
