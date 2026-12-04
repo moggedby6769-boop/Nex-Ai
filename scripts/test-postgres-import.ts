@@ -3,11 +3,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { createPostgresPool } from '../server/postgres.ts';
+import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
 import { SQLITE_SOURCE_TABLES } from '../server/postgres-schema.ts';
 
 const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nex-postgres-import-'));
-const pool = createPostgresPool();
+const databaseUrl = new URL(process.env.DATABASE_URL || '');
+if (!['localhost', '127.0.0.1', 'postgres'].includes(databaseUrl.hostname)) {
+  throw new Error('Import integration tests may only run against a local PostgreSQL test service.');
+}
+const adminPool = createPostgresPool(databaseUrl.toString());
+const testDatabase = 'nex_import_test_' + process.pid;
+databaseUrl.pathname = '/' + testDatabase;
+const testDatabaseUrl = databaseUrl.toString();
+let pool: ReturnType<typeof createPostgresPool> | undefined;
 
 const tables = [
   {
@@ -51,6 +59,9 @@ const tables = [
 
 async function main() {
   try {
+    await adminPool.query('CREATE DATABASE ' + '"' + testDatabase + '"');
+    pool = createPostgresPool(testDatabaseUrl);
+    await initializePostgresSchema(pool);
     const rowsByTable = new Map(tables.map(table => [table.name, table.rows]));
     const manifest = {
       format: 'nex-sqlite-json-v2',
@@ -66,12 +77,12 @@ async function main() {
       fs.writeFileSync(path.join(exportDir, name + '.json'), JSON.stringify(rowsByTable.get(name) || []));
     }
 
-    const dryRun = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], { encoding: 'utf8' });
+    const dryRun = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.equal(dryRun.status, 0, 'Importer dry-run should succeed: ' + dryRun.stderr);
     const before = await pool.query('SELECT COUNT(*)::int AS count FROM users');
     assert.equal(before.rows[0].count, 0, 'Dry-run must not write any rows');
 
-    const execute = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8' });
+    const execute = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.equal(execute.status, 0, 'Importer execute should succeed: ' + execute.stderr + execute.stdout);
 
     const checks = await pool.query(`
@@ -99,14 +110,19 @@ async function main() {
     );
     assert.equal(Number(nextUser.rows[0].id), 703, 'Identity sequence must advance past imported explicit IDs');
 
-    const refused = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8' });
+    const refused = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.notEqual(refused.status, 0, 'Importer must refuse a non-empty target database');
     assert.match(refused.stderr + refused.stdout, /target PostgreSQL tables are not empty/i);
 
     console.log('PostgreSQL import integration test passed: dry-run, FK-linked data, IDs, self-reply, identity sequence, and non-empty-target refusal.');
   } finally {
-    await pool.end();
-    fs.rmSync(exportDir, { recursive: true, force: true });
+    if (pool) await pool.end();
+    try {
+      await adminPool.query('DROP DATABASE IF EXISTS ' + '"' + testDatabase + '"' + ' WITH (FORCE)');
+    } finally {
+      await adminPool.end();
+      fs.rmSync(exportDir, { recursive: true, force: true });
+    }
   }
 }
 
