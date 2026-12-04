@@ -312,8 +312,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     profile?.gifts?.find((g: any) => g.id === spotlightGiftId) || profile?.gifts?.[0] || null;
 
   const heroGradient = useMemo(() => {
-    const c = (profile?.profile_color || 'blue') as ProfileColorId;
-    return PROFILE_COLOR_STYLES[c] || PROFILE_COLOR_STYLES.blue;
+    const c = (profile?.profile_color || 'bronze') as ProfileColorId;
+    return PROFILE_COLOR_STYLES[c] || PROFILE_COLOR_STYLES.bronze;
   }, [profile?.profile_color]);
 
   const lastSeenLabel = useMemo(() => {
