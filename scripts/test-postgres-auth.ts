@@ -79,6 +79,26 @@ try {
   const meBody = await me1.json() as any;
   assert.equal(meBody.user.id, firstLogin.user.id, '/me should resolve the persistent session');
 
+  const savedChat = await pool.query(
+    "SELECT id FROM chats WHERE type = 'saved' AND created_by = $1 LIMIT 1",
+    [firstLogin.user.id],
+  );
+  assert.ok(savedChat.rows[0], 'registration should create Saved Messages');
+  const insertedMessage = await pool.query(
+    "INSERT INTO messages (chat_id, sender_id, type, content) VALUES ($1, $2, 'text', $3) RETURNING id",
+    [savedChat.rows[0].id, firstLogin.user.id, 'NEX PostgreSQL persistence check'],
+  );
+  const secondPool = createPostgresPool(databaseUrl);
+  try {
+    const persisted = await secondPool.query(
+      'SELECT content FROM messages WHERE id = $1',
+      [insertedMessage.rows[0].id],
+    );
+    assert.equal(persisted.rows[0]?.content, 'NEX PostgreSQL persistence check', 'message should persist across independent database connections');
+  } finally {
+    await secondPool.end();
+  }
+
   const login2 = await request(base, '/api/auth/login', {
     method: 'POST',
     headers: { cookie: firstCookie },
