@@ -5708,3 +5708,7 @@ body { position:relative; overflow:hidden; }
 .nex-contacts-screen > div.flex-1 {
   padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)) !important;
 }
+
+/* The app shell is edge-to-edge; each screen header owns its top safe area. */
+.nex-contacts-screen > header { padding-top:max(12px,env(safe-area-inset-top,0px)) !important; }
+.nex-admin-screen .nex-admin-sidebar { padding-top:max(10px,env(safe-area-inset-top,0px)) !important; }
