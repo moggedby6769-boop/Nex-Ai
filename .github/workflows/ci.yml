@@ -75,3 +75,5 @@ jobs:
           exit 1
       - name: PostgreSQL auth integration tests
         run: bun run db:test-postgres-auth
+      - name: PostgreSQL data import integration tests
+        run: bun run db:test-postgres-import
