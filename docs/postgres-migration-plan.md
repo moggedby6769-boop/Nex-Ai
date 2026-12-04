@@ -38,3 +38,22 @@ The 49 currently declared tables are:
 - Never log or commit database credentials.
 - Do not claim persistence is fixed merely because a PostgreSQL connection succeeds.
 - The Railway variable `DATABASE_URL` is only configuration; it does not change the current SQLite code path.
+
+
+## Export tool (now available)
+
+The export utility is intentionally separate from server startup and never writes to the source database.
+
+Run it in an environment that has access to the existing SQLite file:
+
+```bash
+bun run db:export-sqlite
+```
+
+Or choose a destination directory:
+
+```bash
+bun run db:export-sqlite ./private-nex-export
+```
+
+Set `NEX_SQLITE_PATH` if the database is not at `data/nex.db`. The output contains account and session hashes, so keep the export private and never commit it to Git. The utility stops if SQLite's integrity check fails.
