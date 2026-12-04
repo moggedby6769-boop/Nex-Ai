@@ -260,6 +260,9 @@ The importer has not been run against the production SQLite database or Railway 
 
 ## SQLite-to-PostgreSQL import safeguards and test coverage
 
+- The export format is version 3 and records a SHA-256 checksum for every table JSON file. Both the standalone export verifier and importer validate each checksum; the importer checks again inside the import transaction immediately before reading each file.
+- Export file names must exactly match their table names, be unique, and resolve to regular non-symlink files. This prevents accidental file substitution and symlink-based reads during import.
+
 - The importer now requires the exact reviewed set of 49 SQLite source tables. Missing, duplicate, or unexpected source tables stop the import rather than silently omitting data.
 - Every manifest row count and JSON file is validated before connecting to PostgreSQL. File names must be plain JSON basenames within the export directory.
 - The target must contain zero rows in every PostgreSQL schema table. The importer repeats this check after acquiring exclusive table locks inside its transaction.
