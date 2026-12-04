@@ -24,7 +24,7 @@ function readRouteSurface(files: string[], isSqlite: boolean) {
     for (const match of source.matchAll(routePattern)) {
       if (isSqlite && !routerNames.includes(match[1])) continue;
       const method = match[2].toUpperCase();
-      const routePath = match[4].replace(/:\\w+/g, ':param');
+      const routePath = match[4].replace(/:\w+/g, ':param');
       routes.push(method + ' ' + routePath);
     }
   }
