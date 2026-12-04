@@ -1155,7 +1155,7 @@ export default function App() {
                 />
                 <h2 className="font-display text-lg font-bold">Select a chat to start messaging</h2>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5">
-                  Send real-time messages, 3D collectible gifts, voice & circular video notes, stories, or start a live call.
+                  Send real-time messages, voice & circular video notes, share stories, or start a live call.
                 </p>
               </div>
             </div>
