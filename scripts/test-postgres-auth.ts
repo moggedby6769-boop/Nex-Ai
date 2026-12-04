@@ -5,6 +5,7 @@ import { createPostgresPool, initializePostgresSchema } from '../server/postgres
 import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
 import { createPostgresMessagingRouter } from '../server/routes/postgres-messaging.ts';
 import { createPostgresSocialRouter } from '../server/routes/postgres-social.ts';
+import { createPostgresStoriesRouter } from '../server/routes/postgres-stories.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
@@ -19,8 +20,9 @@ const pool = createPostgresPool(databaseUrl);
 const app = express();
 app.use(express.json());
 app.use('/api/auth', createPostgresAuthRouter(pool));
-app.use('/api/messaging', createPostgresMessagingRouter(pool));
-app.use('/api/social', createPostgresSocialRouter(pool));
+app.use('/api', createPostgresMessagingRouter(pool));
+app.use('/api', createPostgresSocialRouter(pool));
+app.use('/api', createPostgresStoriesRouter(pool));
 const server = createServer(app);
 
 function cookieFrom(response: Response): string {
@@ -93,7 +95,7 @@ try {
     content: 'NEX PostgreSQL persistence check',
     client_msg_id: `ci-${suffix}`,
   };
-  const sentMessageResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/messages`, {
+  const sentMessageResponse = await request(base, `/api/chats/${savedChat.rows[0].id}/messages`, {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify(messageBody),
@@ -102,7 +104,7 @@ try {
   const sentMessage = await sentMessageResponse.json() as any;
   assert.equal(sentMessage.message.content, messageBody.content);
 
-  const duplicateMessageResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/messages`, {
+  const duplicateMessageResponse = await request(base, `/api/chats/${savedChat.rows[0].id}/messages`, {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify(messageBody),
@@ -110,13 +112,13 @@ try {
   assert.equal(duplicateMessageResponse.status, 200, 'repeated client message ID should be deduplicated');
   assert.equal((await duplicateMessageResponse.json() as any).message.id, sentMessage.message.id);
 
-  const historyResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/messages`, {
+  const historyResponse = await request(base, `/api/chats/${savedChat.rows[0].id}/messages`, {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.equal(historyResponse.status, 200, 'chat history should load');
   assert.ok((await historyResponse.json() as any).messages.some((message: any) => message.id === sentMessage.message.id));
 
-  const reactionResponse = await request(base, `/api/messaging/messages/${sentMessage.message.id}/react`, {
+  const reactionResponse = await request(base, `/api/messages/${sentMessage.message.id}/react`, {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ emoji: '👍' }),
@@ -124,7 +126,7 @@ try {
   assert.equal(reactionResponse.status, 200, 'message reaction should be saved');
   assert.equal((await reactionResponse.json() as any).reactions[0].count, 1);
 
-  const editResponse = await request(base, `/api/messaging/messages/${sentMessage.message.id}`, {
+  const editResponse = await request(base, `/api/messages/${sentMessage.message.id}`, {
     method: 'PATCH',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ content: 'NEX PostgreSQL edited message' }),
@@ -132,7 +134,7 @@ try {
   assert.equal(editResponse.status, 200, 'message edit should succeed');
   assert.equal((await editResponse.json() as any).message.content, 'NEX PostgreSQL edited message');
 
-  const readResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/read`, {
+  const readResponse = await request(base, `/api/chats/${savedChat.rows[0].id}/read`, {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ messageId: sentMessage.message.id }),
@@ -161,7 +163,7 @@ try {
   const sharedCookie = cookieFrom(login2) || firstCookie;
   assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
 
-  const profileResponse = await request(base, '/api/social/me', {
+  const profileResponse = await request(base, '/api/me', {
     method: 'PATCH',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ bio: 'NEX PostgreSQL profile test', language: 'ru' }),
@@ -171,7 +173,7 @@ try {
   assert.equal(profileBody.user.bio, 'NEX PostgreSQL profile test');
   assert.equal(profileBody.user.language, 'ru');
 
-  const contactRequestResponse = await request(base, '/api/social/contacts/request', {
+  const contactRequestResponse = await request(base, '/api/contacts/request', {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ userId: secondLogin.user.id }),
@@ -179,31 +181,31 @@ try {
   assert.equal(contactRequestResponse.status, 200, 'contact request should be created');
   assert.equal((await contactRequestResponse.json() as any).status, 'pending');
 
-  const incomingContacts = await request(base, '/api/social/contacts', {
+  const incomingContacts = await request(base, '/api/contacts', {
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
   assert.equal(incomingContacts.status, 200);
   const incomingBody = await incomingContacts.json() as any;
   assert.equal(incomingBody.incomingRequests.length, 1);
-  const acceptContact = await request(base, '/api/social/contacts/respond', {
+  const acceptContact = await request(base, '/api/contacts/respond', {
     method: 'POST',
     headers: { authorization: `Bearer ${secondLogin.token}` },
     body: JSON.stringify({ requestId: incomingBody.incomingRequests[0].id, action: 'accept' }),
   });
   assert.equal(acceptContact.status, 200, 'contact request should be accepted');
-  const acceptedContacts = await request(base, '/api/social/contacts', {
+  const acceptedContacts = await request(base, '/api/contacts', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.ok((await acceptedContacts.json() as any).contacts.some((contact: any) => contact.id === secondLogin.user.id));
 
-  const savedChatResponse = await request(base, '/api/messaging/chats/saved', {
+  const savedChatResponse = await request(base, '/api/chats/saved', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.equal(savedChatResponse.status, 200, 'Saved Messages chat should load');
   const savedChatBody = await savedChatResponse.json() as any;
   assert.equal(savedChatBody.chat.type, 'saved');
 
-  const privateChatResponse = await request(base, '/api/messaging/chats/private', {
+  const privateChatResponse = await request(base, '/api/chats/private', {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ userId: secondLogin.user.id }),
@@ -214,7 +216,7 @@ try {
   assert.equal(privateChat.chat.type, 'private');
   assert.equal(privateChat.chat.peer.id, secondLogin.user.id);
 
-  const chatsResponse = await request(base, '/api/messaging/chats', {
+  const chatsResponse = await request(base, '/api/chats', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.equal(chatsResponse.status, 200, 'chat list should load');
@@ -222,7 +224,7 @@ try {
   assert.ok(chatsBody.chats.some((chat: any) => chat.type === 'saved'));
   assert.ok(chatsBody.chats.some((chat: any) => chat.id === privateChat.chat.id));
 
-  const groupResponse = await request(base, '/api/messaging/chats/group', {
+  const groupResponse = await request(base, '/api/chats/group', {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ title: 'NEX CI Group', memberIds: [secondLogin.user.id] }),
@@ -232,7 +234,7 @@ try {
   assert.equal(groupBody.chat.type, 'group');
   assert.equal(groupBody.chat.member_count, 2);
 
-  const channelResponse = await request(base, '/api/messaging/chats/channel', {
+  const channelResponse = await request(base, '/api/chats/channel', {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ title: 'NEX CI Channel', is_public: true, username: `ci_channel_${suffix}`.slice(0, 24) }),
@@ -241,19 +243,19 @@ try {
   const channelBody = await channelResponse.json() as any;
   assert.equal(channelBody.chat.type, 'channel');
 
-  const discoveryResponse = await request(base, '/api/messaging/channels/discover', {
+  const discoveryResponse = await request(base, '/api/channels/discover', {
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
   assert.equal(discoveryResponse.status, 200, 'public channel discovery should load');
   assert.ok((await discoveryResponse.json() as any).items.some((item: any) => item.id === channelBody.chat.id));
 
-  const subscribeResponse = await request(base, `/api/messaging/chats/${channelBody.chat.id}/subscribe`, {
+  const subscribeResponse = await request(base, `/api/chats/${channelBody.chat.id}/subscribe`, {
     method: 'POST',
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
   assert.equal(subscribeResponse.status, 200, 'joining a public channel should succeed');
 
-  const unsubscribeResponse = await request(base, `/api/messaging/chats/${channelBody.chat.id}/unsubscribe`, {
+  const unsubscribeResponse = await request(base, `/api/chats/${channelBody.chat.id}/unsubscribe`, {
     method: 'POST',
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
