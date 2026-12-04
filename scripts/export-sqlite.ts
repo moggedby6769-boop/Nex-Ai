@@ -9,7 +9,7 @@ if (!fs.existsSync(sourcePath)) {
   console.error(`SQLite database not found: ${sourcePath}`);
   process.exit(1);
 }
-if (sourcePath === outputDir || outputDir.startsWith(sourcePath + path.sep)) {
+if (outputDir === sourcePath || outputDir.startsWith(sourcePath + path.sep)) {
   console.error('Export directory must not be inside the SQLite database file path.');
   process.exit(1);
 }
@@ -24,33 +24,62 @@ try {
     throw new Error('SQLite integrity_check failed; export stopped.');
   }
 
-  // A read transaction keeps every table in this export on one consistent snapshot.
+  // Keep rows and schema metadata on one consistent read snapshot.
   db.exec('BEGIN');
-  const tables = (db.prepare(`
-    SELECT name FROM sqlite_master
-    WHERE type = 'table' AND name NOT LIKE 'sqlite_%'
-    ORDER BY name
-  `).all() as Array<{ name: string }>).map((row) => row.name);
+  const schemaObjects = db.prepare(`
+    SELECT type, name, tbl_name, sql
+    FROM sqlite_master
+    WHERE name NOT LIKE 'sqlite_%'
+      AND type IN ('table', 'index', 'view', 'trigger')
+    ORDER BY CASE type WHEN 'table' THEN 0 WHEN 'index' THEN 1 WHEN 'view' THEN 2 ELSE 3 END, name
+  `).all() as Array<{ type: string; name: string; tbl_name: string; sql: string | null }>;
+
+  const tables = schemaObjects
+    .filter((item) => item.type === 'table')
+    .map((item) => item.name);
 
   const manifest: {
     format: string;
     exportedAt: string;
     sourceDatabase: string;
-    tables: Array<{ name: string; rows: number; file: string }>;
+    tables: Array<{
+      name: string;
+      rows: number;
+      file: string;
+      createSql: string | null;
+      columns: unknown[];
+      foreignKeys: unknown[];
+      indexes: unknown[];
+    }>;
+    schemaObjects: typeof schemaObjects;
   } = {
-    format: 'nex-sqlite-json-v1',
+    format: 'nex-sqlite-json-v2',
     exportedAt: new Date().toISOString(),
     sourceDatabase: path.basename(sourcePath),
     tables: [],
+    schemaObjects,
   };
 
   for (const table of tables) {
-    // Table names come only from sqlite_master and are safely quoted as identifiers.
+    // Identifiers originate from sqlite_master and are quoted before interpolation.
     const quoted = '"' + table.replaceAll('"', '""') + '"';
     const rows = db.prepare(`SELECT * FROM ${quoted}`).all();
     const file = `${table}.json`;
     fs.writeFileSync(path.join(outputDir, file), JSON.stringify(rows), { mode: 0o600 });
-    manifest.tables.push({ name: table, rows: rows.length, file });
+
+    const columns = db.pragma(`table_info("${table.replaceAll('"', '""')}")`);
+    const foreignKeys = db.pragma(`foreign_key_list("${table.replaceAll('"', '""')}")`);
+    const indexes = db.pragma(`index_list("${table.replaceAll('"', '""')}")`);
+
+    manifest.tables.push({
+      name: table,
+      rows: rows.length,
+      file,
+      createSql: schemaObjects.find((item) => item.type === 'table' && item.name === table)?.sql ?? null,
+      columns,
+      foreignKeys,
+      indexes,
+    });
     console.log(`Exported ${table}: ${rows.length} rows`);
   }
 
