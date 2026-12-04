@@ -40,7 +40,7 @@ async function main() {
     columnsByTable.set(row.table_name, list);
   }
 
-  const missingTables = targetTables.filter(name => !columnsByTable.has(name));
+  const missingTables = POSTGRES_SCHEMA_TABLES.filter(name => !columnsByTable.has(name));
   if (missingTables.length) {
     throw new Error('PostgreSQL schema is incomplete. Missing tables: ' + missingTables.join(', '));
   }
@@ -78,7 +78,7 @@ async function main() {
   }
 
   const counts = new Map<string, number>();
-  for (const table of targetTables) {
+  for (const table of POSTGRES_SCHEMA_TABLES) {
     const count = await pool.query('SELECT COUNT(*)::bigint AS count FROM ' + quoteIdentifier(table));
     counts.set(table, Number(count.rows[0].count));
   }
@@ -147,15 +147,15 @@ async function main() {
         await client.query('SELECT setval($1::regclass,$2,$3)',[sequence.rows[0].name,value,max.rows[0].value !== null]);
       }
     }
+    for (const item of results) {
+      const check = await client.query('SELECT COUNT(*)::bigint AS count FROM ' + quoteIdentifier(item.table));
+      if (Number(check.rows[0].count) !== item.rows) {
+        throw new Error('Post-import row-count mismatch for table: ' + item.table);
+      }
+    }
     return results;
   });
 
-  for (const item of imported) {
-    const check = await pool.query('SELECT COUNT(*)::bigint AS count FROM ' + quoteIdentifier(item.table));
-    if (Number(check.rows[0].count) !== item.rows) {
-      throw new Error('Post-import row-count mismatch for table: ' + item.table);
-    }
-  }
   console.log('PostgreSQL import completed and all imported row counts verified.');
 }
 
