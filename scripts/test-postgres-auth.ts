@@ -551,6 +551,9 @@ try {
   });
   assert.equal(prepareEmail.status, 200, 'admin should prepare email verification draft');
   assert.ok((await prepareEmail.json() as any).gmailUrl.includes('mail.google.com'));
+  const preparedEmailState = await pool.query('SELECT status,code_expires_at FROM email_verifications WHERE user_id=$1',[secondLogin.user.id]);
+  assert.equal(preparedEmailState.rows[0].status,'code_sent');
+  assert.ok(preparedEmailState.rows[0].code_expires_at);
 
   const profileResponse = await request(base, '/api/me', {
     method: 'PATCH',
