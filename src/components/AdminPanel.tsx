@@ -394,23 +394,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       apiFetch('/api/admin/quiz/students').then((d) => {
         if (!active) return;
         const nextStudents = d.students || [];
-        setQuizSelectedStudent((current: any) => {
-          if (!current) {
-            setQuizStudents(nextStudents);
-            return null;
-          }
-          const refreshed = nextStudents.find((student: any) => String(student.id) === String(current.id));
-          const stableSelected = refreshed || current;
-          setQuizStudents(refreshed
-            ? nextStudents
-            : [...nextStudents, current]);
-          return stableSelected;
-        });
+        const selected = quizSelectedStudent;
+        const refreshed = selected
+          ? nextStudents.find((student: any) => String(student.id) === String(selected.id))
+          : null;
+        setQuizStudents(selected && !refreshed ? [...nextStudents, selected] : nextStudents);
+        if (refreshed) setQuizSelectedStudent(refreshed);
       }).catch(() => {});
     };
     const timer = window.setInterval(refreshStudents, 8000);
     return () => { active = false; window.clearInterval(timer); };
-  }, [tab]);
+  }, [tab, quizSelectedStudent?.id]);
 
   useEffect(() => {
     if (tab !== 'quiz' || !quizSelectedStudent?.id) return;
