@@ -150,7 +150,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   }, [showMusicPicker, musicQuery]);
 
   const toggleProfileMusic = async () => {
-    const profileColorGradient = ({ bronze: 'linear-gradient(135deg,#F6C98B,#9A603A,#21130F)', blue: 'linear-gradient(135deg,#72E5FF,#2875E8,#101B4B)', violet: 'linear-gradient(135deg,#E0A8FF,#8B5CF6,#211044)', green: 'linear-gradient(135deg,#8BF3C6,#0FAD86,#052E35)', rose: 'linear-gradient(135deg,#FFD0A8,#FB7185,#52205D)', graphite: 'linear-gradient(135deg,#A7B4CC,#475569,#090D18)' } as Record<string, string>)[profile?.profile_color || 'bronze'] || 'linear-gradient(135deg,#F6C98B,#9A603A,#21130F)';
+  const profileColorGradient = PROFILE_COLOR_STYLES[(profile?.profile_color || 'bronze') as ProfileColorId] || PROFILE_COLOR_STYLES.bronze;
   const pm: ProfileMusic | null = profile?.profile_music || null;
     if (!pm) return;
     if (isPlayingMusic) {
