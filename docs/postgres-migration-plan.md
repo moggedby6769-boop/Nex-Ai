@@ -185,3 +185,8 @@ GitHub Actions run `47312008647` passed both the TypeScript check and production
 The isolated PostgreSQL router now also contains async equivalents for administrator portal login, administrator bootstrap status/claim, account switching/removal, logout, active session listing/revocation, password changes, password-reset requests, and email-verification request/confirmation/status. These endpoints use parameterized PostgreSQL queries and the shared database-independent auth primitives.
 
 GitHub Actions run `47312281338` passed TypeScript and production build after these additions. This remains compile/build verification only: the PostgreSQL router is still not mounted, and the endpoints have not yet been exercised against a live PostgreSQL test database. The full app still uses SQLite for runtime requests.
+
+
+## PostgreSQL integration test: schema correction
+
+The first real PostgreSQL 16 run exposed a schema/index mismatch: the generated schema created an index referencing `messages.client_msg_id`, but the source SQLite `messages` table has no such column. Replaced it with an index on the existing `chat_id`, `sender_id`, and `created_at` columns. TypeScript and production build had passed before this runtime schema check; the integration suite is being rerun against PostgreSQL 16.
