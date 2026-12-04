@@ -80,3 +80,12 @@ export function verifyCsrfForCookieMutation(req: Request): boolean {
   }
   return false;
 }
+
+export function verifyAdminAccessCode(rawCode: string): boolean {
+  const clean = String(rawCode || '').trim();
+  const configuredCode = (process.env.NEX_ADMIN_ACCESS_CODE || '').trim();
+  if (!clean || !configuredCode) return false;
+  const actual = crypto.createHash('sha256').update(clean).digest();
+  const expected = crypto.createHash('sha256').update(configuredCode).digest();
+  return crypto.timingSafeEqual(actual, expected);
+}
