@@ -5928,3 +5928,15 @@ html, body, #root {
 .nex-app-shell .nex-message-bubble {
   border-color: rgba(255,255,255,.18) !important;
 }
+
+
+/* Higher-contrast separators for dense messenger lists in the graphite theme. */
+.nex-app-shell .divide-y > :not([hidden]) ~ :not([hidden]) {
+  border-top-color: rgba(255,255,255,.12) !important;
+}
+.nex-app-shell .nex-chat-screen .border-b,
+.nex-app-shell .nex-chat-screen .border-t,
+.nex-app-shell .nex-settings-screen .border-b,
+.nex-app-shell .nex-settings-screen .border-t {
+  border-color: rgba(255,255,255,.14) !important;
+}
