@@ -547,6 +547,71 @@ try {
   assert.equal(userGifts.status, 200);
   assert.ok((await userGifts.json() as any).gifts.length > 0);
 
+  const storeView = await request(base, '/api/store', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(storeView.status, 200, 'user store should load');
+  assert.ok((await storeView.json() as any).gifts.some((gift: any) => Number(gift.id) === giftId));
+  const giftCatalog = await request(base, '/api/gifts/catalog?search=CI%20Admin%20Gift', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(giftCatalog.status, 200, 'gift catalog should load');
+  assert.ok((await giftCatalog.json() as any).gifts.some((gift: any) => Number(gift.id) === giftId));
+  const favoriteGift = await request(base, `/api/gifts/${giftId}/favorite`, {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(favoriteGift.status, 200);
+  assert.equal((await favoriteGift.json() as any).is_favorite, true);
+
+  const inventorySeed = await pool.query('SELECT id FROM gift_inventory WHERE owner_id=$1 AND gift_id=$2 ORDER BY id DESC LIMIT 1',[secondLogin.user.id,giftId]);
+  assert.ok(inventorySeed.rows[0], 'admin gift grant should create user inventory');
+  const inventoryId = Number(inventorySeed.rows[0].id);
+  const inventoryDetails = await request(base, `/api/gifts/inventory/${inventoryId}`, {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(inventoryDetails.status, 200, 'gift inventory details should load');
+  const openInventory = await request(base, `/api/gifts/inventory/${inventoryId}/open`, {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(openInventory.status, 200, 'gift should open');
+  const updateInventory = await request(base, `/api/gifts/inventory/${inventoryId}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ is_pinned: true, is_displayed_on_profile: true, display_order: 2 }),
+  });
+  assert.equal(updateInventory.status, 200, 'inventory preferences should update');
+  const reorderInventory = await request(base, '/api/gifts/inventory/reorder', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ orderedIds: [inventoryId] }),
+  });
+  assert.equal(reorderInventory.status, 200, 'inventory order should save');
+
+  const listGift = await request(base, '/api/gifts/marketplace/list', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ inventoryId, priceStars: 100 }),
+  });
+  assert.equal(listGift.status, 201, 'user should list a collectible');
+  const giftMarketplace = await request(base, '/api/gifts/marketplace?search=CI%20Admin%20Gift', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(giftMarketplace.status, 200);
+  const listing = (await giftMarketplace.json() as any).listings.find((item: any) => Number(item.inventory_id) === inventoryId);
+  assert.ok(listing, 'active collectible listing should be visible');
+  const cancelListing = await request(base, `/api/gifts/marketplace/${listing.listing_id}`, {
+    method: 'DELETE', headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(cancelListing.status, 200, 'seller should cancel listing');
+
+  const notifications = await request(base, '/api/notifications', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(notifications.status, 200);
+  assert.ok((await notifications.json() as any).notifications.length > 0);
+  const markNotificationsRead = await request(base, '/api/notifications/read', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({}),
+  });
+  assert.equal(markNotificationsRead.status, 200);
+
   const giveaway = await request(base, '/api/admin/giveaways', {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ title: 'NEX CI giveaway', prizeType: 'stars', starsAmount: 25, eligibility: 'selected', selectedUserIds: [secondLogin.user.id], quantity: 1 }),
