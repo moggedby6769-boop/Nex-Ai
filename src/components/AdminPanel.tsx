@@ -535,6 +535,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               {currentUser.full_name} · <span className="capitalize">{currentUser.role.replace('_', ' ')}</span>
             </p>
           </div>
+          </div>
           {feedback && (
             <span className="px-3 py-1 rounded-full bg-[#34C759]/15 text-[#34C759] text-xs font-semibold">
               {feedback}
