@@ -25,7 +25,7 @@ import {
   getPostgresVaultAccounts,
   resolvePostgresSession,
 } from '../postgres-auth.ts';
-import { SUPER_ADMIN_PHONE } from '../db.ts';
+import { SUPER_ADMIN_PHONE } from '../auth-constants.ts';
 import { hashPassword } from '../password.ts';
 
 function getDeviceName(ua: string): string {
