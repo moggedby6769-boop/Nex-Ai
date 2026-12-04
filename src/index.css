@@ -6254,3 +6254,44 @@ html, body, #root {
     transition: none !important;
   }
 }
+
+
+/* Final performance and safe-area pass: each screen owns its own top inset. */
+.nex-app-shell {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  min-height: 0 !important;
+}
+.nex-chat-screen > .nex-chat-header {
+  flex: 0 0 auto !important;
+  min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
+  height: auto !important;
+  padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  box-sizing: border-box !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+}
+.nex-quiz-view[data-exiting='true'] {
+  filter: none !important;
+  transform: translate3d(0, 10px, 0) scale(.995) !important;
+}
+.nex-quiz-view {
+  transition: transform 420ms cubic-bezier(.22,1,.36,1), opacity 360ms ease !important;
+}
+.nex-screen-transition {
+  transition: transform 260ms cubic-bezier(.22,1,.36,1), opacity 220ms ease !important;
+}
+button, a, [role="button"] {
+  transition-property: transform, background-color, border-color, box-shadow, color, opacity !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-quiz-view, .nex-screen-transition {
+    transition: none !important;
+  }
+}
