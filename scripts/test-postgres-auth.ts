@@ -114,13 +114,36 @@ try {
   assert.equal(historyResponse.status, 200, 'chat history should load');
   assert.ok((await historyResponse.json() as any).messages.some((message: any) => message.id === sentMessage.message.id));
 
+  const reactionResponse = await request(base, `/api/messaging/messages/${sentMessage.message.id}/react`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ emoji: '👍' }),
+  });
+  assert.equal(reactionResponse.status, 200, 'message reaction should be saved');
+  assert.equal((await reactionResponse.json() as any).reactions[0].count, 1);
+
+  const editResponse = await request(base, `/api/messaging/messages/${sentMessage.message.id}`, {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ content: 'NEX PostgreSQL edited message' }),
+  });
+  assert.equal(editResponse.status, 200, 'message edit should succeed');
+  assert.equal((await editResponse.json() as any).message.content, 'NEX PostgreSQL edited message');
+
+  const readResponse = await request(base, `/api/messaging/chats/${savedChat.rows[0].id}/read`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ messageId: sentMessage.message.id }),
+  });
+  assert.equal(readResponse.status, 200, 'read cursor should be saved');
+
   const secondPool = createPostgresPool(databaseUrl);
   try {
     const persisted = await secondPool.query(
       'SELECT content, client_msg_id FROM messages WHERE id = $1',
       [sentMessage.message.id],
     );
-    assert.equal(persisted.rows[0]?.content, messageBody.content, 'message should persist across independent database connections');
+    assert.equal(persisted.rows[0]?.content, 'NEX PostgreSQL edited message', 'message edits should persist across independent database connections');
     assert.equal(persisted.rows[0]?.client_msg_id, messageBody.client_msg_id);
   } finally {
     await secondPool.end();
