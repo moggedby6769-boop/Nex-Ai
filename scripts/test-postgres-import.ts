@@ -129,6 +129,42 @@ async function main() {
     assert.match(verifierRefused.stderr + verifierRefused.stdout, /SHA-256 checksum mismatch/i);
     fs.writeFileSync(usersFile, originalUsersFile);
 
+    const manifestPath = path.join(exportDir, 'manifest.json');
+    const originalManifest = fs.readFileSync(manifestPath, 'utf8');
+    const manifestData = JSON.parse(originalManifest);
+
+    const unsafeManifest = structuredClone(manifestData);
+    unsafeManifest.tables[0].file = '../users.json';
+    fs.writeFileSync(manifestPath, JSON.stringify(unsafeManifest));
+    const unsafeFilenameRefused = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], {
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+    });
+    assert.notEqual(unsafeFilenameRefused.status, 0, 'Importer must reject path traversal filenames');
+    assert.match(unsafeFilenameRefused.stderr + unsafeFilenameRefused.stdout, /unsafe export filename/i);
+
+    const duplicateManifest = structuredClone(manifestData);
+    duplicateManifest.tables[1].name = duplicateManifest.tables[0].name;
+    duplicateManifest.tables[1].file = 'users-copy.json';
+    fs.writeFileSync(manifestPath, JSON.stringify(duplicateManifest));
+    const duplicateTableRefused = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], {
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+    });
+    assert.notEqual(duplicateTableRefused.status, 0, 'Importer must reject duplicate table declarations');
+    assert.match(duplicateTableRefused.stderr + duplicateTableRefused.stdout, /duplicate table names/i);
+
+    const missingManifest = structuredClone(manifestData);
+    missingManifest.tables = missingManifest.tables.slice(1);
+    fs.writeFileSync(manifestPath, JSON.stringify(missingManifest));
+    const missingTableRefused = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], {
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+    });
+    assert.notEqual(missingTableRefused.status, 0, 'Importer must reject missing source tables');
+    assert.match(missingTableRefused.stderr + missingTableRefused.stdout, /source table set does not match/i);
+
+    fs.writeFileSync(manifestPath, originalManifest);
     const execute = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.equal(execute.status, 0, 'Importer execute should succeed: ' + execute.stderr + execute.stdout);
 
@@ -161,7 +197,7 @@ async function main() {
     assert.notEqual(refused.status, 0, 'Importer must refuse a non-empty target database');
     assert.match(refused.stderr + refused.stdout, /target PostgreSQL tables are not empty/i);
 
-    console.log('PostgreSQL import integration test passed: export verification, checksum tamper rejection, dry-run, FK-linked data, IDs, self-reply, identity sequence, and non-empty-target refusal.');
+    console.log('PostgreSQL import integration test passed: export verification, checksum tamper rejection, unsafe-path/duplicate/missing-table refusal, dry-run, FK-linked data, IDs, self-reply, identity sequence, and non-empty-target refusal.');
   } finally {
     if (pool) await pool.end();
     try {
