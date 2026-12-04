@@ -145,7 +145,6 @@ export function createPostgresAdminRouter(pool: Pool) {
            WHERE id=$3`,
           [`deleted-${targetId}@invalid.nex`, `deleted_${targetId}`, targetId]
         );
-        await client.query("UPDATE sessions SET revoked_at=NULL WHERE user_id=$1 AND revoked_at IS NULL",[targetId]);
         await audit(client,adminId,'user_deleted','user',targetId,{username:target.rows[0].username},req.ip||'');
         return 'ok';
       });
