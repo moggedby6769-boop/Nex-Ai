@@ -701,6 +701,8 @@ export const POSTGRES_SCHEMA_TABLES = [
   "quiz_progress",
   "quiz_sessions",
   "quiz_events",
+  "quiz_vocabulary_cache",
+  "quiz_practice_cache",
   "quiz_messages",
   "email_verifications"
 ] as const;
