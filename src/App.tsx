@@ -651,8 +651,8 @@ export default function App() {
     );
   }
 
-  // Quiz provides its own navigation dock; keep the app dock visible on every messenger screen.
-  const hideMobileBottomNav = activeTab === 'dep';
+  // The chat detail view owns the full bottom edge; render no app dock while a conversation is open.
+  const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && selectedChatId !== null);
 
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
