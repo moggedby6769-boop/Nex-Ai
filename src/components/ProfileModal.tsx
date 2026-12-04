@@ -346,7 +346,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         ) : (
           <div className="pb-10">
             {/* Telegram-Style Patterned Profile Hero */}
-            <div className={`nex-profile-hero relative pt-[max(1rem,env(safe-area-inset-top))] pb-6 px-4 bg-gradient-to-b ${heroGradient} text-white`}>
+            <div className={`nex-profile-hero relative pt-4 pb-6 px-4 bg-gradient-to-b ${heroGradient} text-white`}>
               {/* Top Controls */}
               <div className="flex items-center justify-between mb-4">
                 <button
