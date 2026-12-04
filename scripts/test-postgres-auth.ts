@@ -515,6 +515,15 @@ try {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
   assert.equal(calls.status, 200);
+  const callHistory = await request(base, '/api/calls/history', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(callHistory.status, 200);
+  const iceConfig = await request(base, '/api/calls/ice-config', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(iceConfig.status, 200);
+  assert.ok(Array.isArray((await iceConfig.json() as any).iceServers));
 
   const reportResponse = await request(base, '/api/reports', {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
