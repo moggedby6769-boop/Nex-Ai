@@ -1138,3 +1138,91 @@ body { position: fixed !important; inset: 0 !important; }
   .nex-bottom-nav-item { min-height: 54px !important; border-radius: 18px !important; }
   .nex-auth-screen { min-height: 100dvh !important; height: 100dvh !important; padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) !important; }
 }
+
+
+/* NEX iPhone layout: one viewport, safe-area aware, no centered half-height panels. */
+:root { color-scheme: dark; }
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+body { min-height: 100dvh; }
+#root { height: 100dvh; min-height: 100dvh; }
+.nex-app-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  flex: 1 1 0%;
+  min-height: 0;
+  height: 0;
+  overflow: hidden;
+}
+.nex-app-shell > .relative.z-30 {
+  flex: 0 0 auto;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+.nex-app-shell main,
+.nex-app-shell aside,
+.nex-app-shell section,
+.nex-admin-screen,
+.nex-settings-screen,
+.nex-chat-screen {
+  min-width: 0;
+  min-height: 0;
+}
+.nex-quiz-view {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  max-height: 100dvh !important;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  margin: 0 !important;
+  border-radius: 0 !important;
+  z-index: 99999 !important;
+}
+.nex-quiz-view > header { padding-top: 12px !important; }
+.nex-quiz-view > nav { padding-bottom: max(8px, env(safe-area-inset-bottom)) !important; }
+@media (max-width: 639px) {
+  .nex-admin-screen { display: flex !important; flex-direction: column !important; height: 100% !important; }
+  .nex-admin-sidebar {
+    width: 100% !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    padding: 10px 12px 8px !important;
+    overflow: visible !important;
+  }
+  .nex-admin-sidebar > div:first-child { min-height: 28px !important; }
+  .nex-admin-nav {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100% !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    max-height: 42px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+  }
+  .nex-admin-screen > main {
+    flex: 1 1 0% !important;
+    height: 0 !important;
+    overflow-y: auto !important;
+    padding: 12px 14px calc(90px + env(safe-area-inset-bottom)) !important;
+  }
+  .nex-bottom-nav-dock { max-width: none !important; }
+}
