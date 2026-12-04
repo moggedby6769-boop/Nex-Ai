@@ -5905,3 +5905,26 @@ html, body, #root {
 @media (prefers-reduced-motion: reduce) {
   .nex-story-creator, .nex-story-viewer { scroll-behavior: auto; }
 }
+
+
+/* Safe areas belong to each screen's own chrome, not the shared shell.
+   This prevents top inset being counted twice on Contacts/Profile/Admin. */
+.nex-app-shell { padding-top: 0 !important; }
+.nex-chat-screen > .nex-chat-header {
+  height: auto !important;
+  min-height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  box-sizing: border-box !important;
+}
+.nex-store-header {
+  padding-top: max(16px, env(safe-area-inset-top, 0px)) !important;
+}
+.nex-chat-composer {
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+}
+.nex-app-shell .nex-chat-message-list > * {
+  border-color: rgba(255,255,255,.13);
+}
+.nex-app-shell .nex-message-bubble {
+  border-color: rgba(255,255,255,.18) !important;
+}
