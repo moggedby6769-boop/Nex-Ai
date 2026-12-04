@@ -236,14 +236,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         setOverview(ov.overview);
         setEconomy(ec);
       } else if (tab === 'pending') {
-        const [uPending, rData] = await Promise.all([
+        const [uPending, rData, historyData] = await Promise.all([
           apiFetch('/api/admin/users?status=pending'),
           apiFetch('/api/admin/password-resets'),
           apiFetch('/api/admin/registrations-history'),
         ]);
         setPendingUsers(uPending.users || []);
         setResets(rData.resets || []);
-        setRegistrationHistory(rData.registrations || []);
+        setRegistrationHistory(historyData.registrations || []);
       } else if (tab === 'users') {
         const [uData, gData] = await Promise.all([
           apiFetch(`/api/admin/users?q=${encodeURIComponent(userSearch)}&status=${encodeURIComponent(userStatusFilter)}`),
@@ -361,7 +361,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       if (refreshing) return;
       refreshing = true;
       try {
-        const [usersData, resetsData] = await Promise.all([
+        const [usersData, resetsData, historyData] = await Promise.all([
           apiFetch('/api/admin/users?status=pending'),
           apiFetch('/api/admin/password-resets'),
           apiFetch('/api/admin/registrations-history'),
@@ -369,7 +369,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         if (active) {
           setPendingUsers(usersData.users || []);
           setResets(resetsData.resets || []);
-          setRegistrationHistory(resetsData.registrations || []);
+          setRegistrationHistory(historyData.registrations || []);
           setErrorBanner('');
         }
       } catch (err: any) {
