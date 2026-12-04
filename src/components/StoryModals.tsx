@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatNexTime } from '../lib/dateFormat';
 import {
   X,
   Music,
@@ -1457,7 +1458,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-white truncate">{feed.user.full_name}</div>
                 <div className="text-[11px] text-slate-300">
-                  {new Date(story.created_at + 'Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {formatNexTime(story.created_at)}
                 </div>
               </div>
             </div>
