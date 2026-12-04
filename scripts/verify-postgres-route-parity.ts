@@ -47,5 +47,5 @@ for (const domain of domains) {
   total += sqlite.length;
   console.log(domain.name + ': ' + sqlite.length + ' routes matched');
 }
-assert.equal(total, 158, 'Reviewed API route count changed; update this check after a deliberate audit.');
+assert.equal(total, 159, 'Reviewed API route count changed; update this check after a deliberate audit.');
 console.log('PostgreSQL route parity passed: all ' + total + ' method/path declarations match.');
