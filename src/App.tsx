@@ -651,7 +651,7 @@ export default function App() {
     );
   }
 
-  // Mobile hides bottom nav when viewing an active conversation
+  // Quiz provides its own navigation dock; keep the app dock visible on every messenger screen.
   const hideMobileBottomNav = activeTab === 'dep';
 
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
