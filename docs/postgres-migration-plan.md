@@ -1,0 +1,123 @@
+# PostgreSQL migration plan
+
+Branch: `postgres-migration`  
+Production branch: `nex-fixes` (must remain unchanged until verification).
+
+## Current state
+
+- The application currently opens `data/nex.db` with `better-sqlite3`.
+- `DATABASE_URL` is not read by the current database module; adding it in Railway does not switch the application to PostgreSQL.
+- The SQLite schema currently declares 49 tables.
+- Server routes and realtime code use the better-sqlite3 API extensively (`prepare`, `run`, `get`, `all`, `transaction`).
+- SQL uses SQLite-specific features including `?` parameters, `INSERT OR IGNORE`, `datetime('now')`, `PRAGMA`, and `AUTOINCREMENT`.
+
+## Data that must be preserved
+
+The migration must preserve primary keys and relationships for accounts, sessions, device accounts, contacts, chats, members, messages, message reads/reactions, stories, calls, gifts, wallets/ledger, purchases/payments, notifications, moderation history, quiz progress/events, and marketplace orders.
+
+The 49 currently declared tables are:
+
+`quiz_progress`, `quiz_sessions`, `quiz_events`, `quiz_messages`, `system_config`, `email_verifications`, `platform_settings`, `users`, `sessions`, `device_vaults`, `device_accounts`, `password_resets`, `contacts`, `friend_locations`, `contact_requests`, `blocked_users`, `close_friends`, `chats`, `chat_members`, `messages`, `message_deletions`, `message_reactions`, `message_reads`, `poll_votes`, `stories`, `story_views`, `story_reactions`, `calls`, `gifts`, `gift_inventory`, `gift_favorites`, `gift_ownership_history`, `gift_marketplace_listings`, `stars_wallets`, `stars_ledger`, `stars_packages`, `premium_plans`, `store_items`, `user_purchases`, `payment_transactions`, `notifications`, `reports`, `announcements`, `admin_audit_logs`, `moderation_history`, `giveaways`, `giveaway_entries`, `telegram_purchase_orders`, `marketplace_orders`.
+
+## Safe implementation order
+
+1. Keep this branch isolated; do not deploy it to the production Railway service.
+2. Implement a PostgreSQL schema matching all current SQLite columns, constraints, indexes, and foreign keys.
+3. Add a separate, explicit migration/export command. It must never run automatically during normal server startup.
+4. Export a consistent SQLite snapshot and import it in dependency order, preserving IDs and values.
+5. Reset PostgreSQL sequences after importing explicit IDs.
+6. Add a PostgreSQL data-access layer and convert every SQLite-specific query. Do not silently route production traffic to PostgreSQL while any route still depends on SQLite.
+7. Run typecheck/build and integration tests for registration/login, session persistence, account switching, contacts, chats/messages, media metadata, quiz, admin history, wallet/ledger, and marketplace orders.
+8. Compare source and destination row counts and key relationships. Keep the SQLite file and uploads untouched as rollback material.
+9. Only after all checks pass, schedule a controlled cutover. Keep the production branch and Railway deployment unchanged until explicit approval.
+
+## Non-negotiable safeguards
+
+- Never delete or overwrite `data/nex.db` as part of migration.
+- Never run destructive schema resets against either database.
+- Never log or commit database credentials.
+- Do not claim persistence is fixed merely because a PostgreSQL connection succeeds.
+- The Railway variable `DATABASE_URL` is only configuration; it does not change the current SQLite code path.
+
+## Export tool (now available)
+
+The export utility is intentionally separate from server startup and never writes to the source database.
+
+Run it in an environment that has access to the existing SQLite file:
+
+```bash
+bun run db:export-sqlite
+```
+
+Or choose a destination directory:
+
+```bash
+bun run db:export-sqlite ./private-nex-export
+```
+
+Set `NEX_SQLITE_PATH` if the database is not at `data/nex.db`. The output contains account and session hashes, so keep the export private and never commit it to Git. The utility stops if SQLite's integrity check fails.
+
+## Implementation audit (2026-12-04)
+
+The first code audit confirms the scope before changing the database driver:
+
+| Module | `db.prepare` calls | `db.transaction` calls |
+|---|---:|---:|
+| `server/routes/auth.ts` | 39 | 0 |
+| `server/routes/social.ts` | 27 | 2 |
+| `server/routes/messaging.ts` | 81 | 4 |
+| `server/routes/stories.ts` | 19 | 1 |
+| `server/routes/economy.ts` | 94 | 8 |
+| `server/routes/admin.ts` | 128 | 8 |
+| `server/routes/quiz.ts` | 19 | 1 |
+| `server/realtime.ts` | 6 | 0 |
+| `server/security.ts` | 10 | 0 |
+
+The schema also contains 17 declared indexes and 33 calls to the SQLite-only `ensureColumn` migration helper. Some authentication helpers perform database reads and writes synchronously outside route handlers, so converting only Express handlers would still leave SQLite calls in the request path.
+
+### Required implementation approach
+
+- Use the official `pg` Pool with parameterized PostgreSQL queries.
+- Make database operations explicitly asynchronous and propagate `await` through route handlers and helper functions.
+- Replace SQLite transaction callbacks with explicit PostgreSQL transactions using one checked-out client per transaction (`BEGIN` / `COMMIT` / `ROLLBACK`).
+- Convert SQLite SQL deliberately: positional `?` parameters, `INSERT OR IGNORE`, date arithmetic, generated IDs, boolean handling, and conflict clauses each need reviewed PostgreSQL equivalents.
+- Build the PostgreSQL schema in dependency-safe order; the current SQLite schema creates some tables before the tables they reference, which PostgreSQL does not allow for inline foreign keys.
+- Keep startup migrations idempotent and non-destructive. Do not create or drop tables based on assumptions about an existing production database.
+
+No runtime database code has been switched in this audit commit. This is intentional: a partial adapter would make the app appear migrated while unconverted synchronous calls still depend on SQLite.
+
+## PostgreSQL schema verification
+
+A standalone check is now available:
+
+```bash
+bun run db:verify-postgres-schema
+```
+
+It checks that all 49 source tables are represented exactly once, all 17 indexes are present, foreign keys target declared tables in dependency order, the expected 29 generated identity columns exist, and obvious SQLite-only syntax has not leaked into the PostgreSQL DDL.
+
+This is a static schema check only. It does not connect to Railway, execute DDL, or prove that runtime queries have been ported.
+
+## PostgreSQL connection foundation
+
+- Added `pg` and `@types/pg` to the migration branch dependencies; Bun regenerated and committed `bun.lock` through the isolated lock-sync workflow.
+- Added `server/postgres.ts` with a bounded connection pool, safe BIGINT parsing, connection verification, explicit schema initialization, and a transaction helper.
+- This module is intentionally not imported by `server.ts`. Startup, API routes, and Railway production remain on SQLite.
+- GitHub Actions typecheck and production build passed for the new connection module.
+- Next implementation stage: convert authentication/session data access and middleware to async PostgreSQL operations, then continue route-by-route. Do not switch runtime storage until all routes/background jobs are migrated and integration-tested against Railway PostgreSQL.
+
+## Authentication repository progress
+
+- Added `server/postgres-auth.ts` with parameterized PostgreSQL operations for user lookup, registration, wallet/Saved Messages bootstrap, device-vault resolution, session creation, and account listing.
+- Registration and session creation use explicit PostgreSQL transactions, so a partial account/session setup is rolled back as one unit.
+- SQL uses PostgreSQL placeholders (`$1` etc.), `RETURNING id`, and native timestamp comparisons; no SQLite query syntax is used in this repository.
+- GitHub Actions TypeScript check and production build passed for this commit.
+- This repository is still not wired into `auth.ts` or `security.ts`. Existing auth endpoints and middleware remain SQLite-backed. Next: port the remaining auth operations and async session middleware, then test the full flow before enabling PostgreSQL at runtime.
+
+## Authentication schema compatibility correction
+
+A deeper comparison of `formatSelfUser`, login status handling, and SQLite `ensureColumn('users', ...)` calls found eight user columns missing from the initial PostgreSQL DDL: `emoji_status`, `profile_color`, `profile_music_json`, `send_sound`, `send_by_enter`, `last_login_at`, `suspended_until`, and `suspension_reason`.
+
+The explicit `initializePostgresSchema(pool)` operation now adds these columns with idempotent `ADD COLUMN IF NOT EXISTS` statements inside the same transaction as base schema creation. It remains opt-in and is not called at server startup. This correction is necessary before auth queries can safely rely on the PostgreSQL schema.
+
+The auth route and security middleware audit also confirmed that login, `/me`, session refresh, account switching/removal, logout, session revocation, password changes, password-reset requests, and email verification all use synchronous SQLite calls. They must be converted as one async request-path workflow; no runtime switch is safe yet.
