@@ -393,7 +393,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="mt-2 flex flex-col items-center text-center">
             <button type="button" onClick={onOpenMyProfile} className="group relative">
-              <div className="p-0.5 rounded-full bg-white/15 shadow-lg">
+              <div className="nex-profile-avatar-ring" style={{ background: heroColorObj.swatch }}>
                 <Avatar
                   name={currentUser.full_name}
                   src={currentUser.avatar_url}
