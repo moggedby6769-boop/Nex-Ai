@@ -1,0 +1,43 @@
+name: Sync PostgreSQL dependency lockfile
+
+on:
+  push:
+    branches: [postgres-migration]
+    paths:
+      - package.json
+      - bun.lock
+
+permissions:
+  contents: write
+
+concurrency:
+  group: postgres-lock-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-lockfile:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: postgres-migration
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: Regenerate lockfile
+        run: bun install
+      - name: Commit updated lockfile
+        run: |
+          if git diff --quiet -- bun.lock; then
+            echo "bun.lock is already in sync"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bun.lock
+          git commit -m "chore: sync bun lockfile for PostgreSQL"
+          git push origin HEAD:postgres-migration
