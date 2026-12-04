@@ -1,0 +1,179 @@
+/**
+ * PostgreSQL repository for authentication and device-account persistence.
+ *
+ * These functions are not wired into the live router yet. They provide the
+ * transactional PostgreSQL implementation that will replace the synchronous
+ * SQLite helpers once the full auth flow and middleware are converted.
+ */
+import crypto from 'crypto';
+import type { Pool } from 'pg';
+import { withPostgresTransaction } from './postgres.ts';
+
+export type RegistrationInput = {
+  phone: string;
+  username: string;
+  fullName: string;
+  avatarUrl: string;
+  passwordHash: string;
+};
+
+export type SessionInput = {
+  userId: number;
+  tokenHash: string;
+  deviceName: string;
+  userAgent: string;
+  ipAddress: string;
+  existingVaultId?: string;
+};
+
+export async function getPostgresUserByIdentifier(
+  pool: Pool,
+  phone: string,
+  username: string
+): Promise<any | null> {
+  const result = await pool.query(
+    'SELECT * FROM users WHERE phone = $1 OR username = $2 LIMIT 1',
+    [phone, username]
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function registerPostgresUser(
+  pool: Pool,
+  input: RegistrationInput
+): Promise<{ userId: number; status: 'pending' | 'approved' }> {
+  return withPostgresTransaction(pool, async (client) => {
+    const settings = await client.query(
+      "SELECT value_json FROM platform_settings WHERE key = 'registration_approval_required'"
+    );
+    let approvalRequired = true;
+    if (settings.rows[0]?.value_json !== undefined) {
+      try {
+        approvalRequired = JSON.parse(settings.rows[0].value_json) !== false;
+      } catch {
+        approvalRequired = settings.rows[0].value_json !== 'false';
+      }
+    }
+
+    const status: 'pending' | 'approved' = approvalRequired ? 'pending' : 'approved';
+    const inserted = await client.query(
+      `INSERT INTO users (phone, username, full_name, avatar_url, password_hash, role, status)
+       VALUES ($1, $2, $3, $4, $5, 'user', $6)
+       RETURNING id`,
+      [input.phone, input.username, input.fullName, input.avatarUrl, input.passwordHash, status]
+    );
+    const userId = Number(inserted.rows[0].id);
+
+    // Match ensureUserBootstrap: every account gets a wallet and Saved Messages.
+    await client.query(
+      'INSERT INTO stars_wallets (user_id, balance, total_earned, total_spent) VALUES ($1, 0, 0, 0) ON CONFLICT (user_id) DO NOTHING',
+      [userId]
+    );
+    const saved = await client.query(
+      "SELECT id FROM chats WHERE type = 'saved' AND created_by = $1 LIMIT 1",
+      [userId]
+    );
+    if (!saved.rows[0]) {
+      const chat = await client.query(
+        `INSERT INTO chats (type, title, description, created_by)
+         VALUES ('saved', 'Saved Messages', 'Personal cloud notes and saved media', $1)
+         RETURNING id`,
+        [userId]
+      );
+      await client.query(
+        `INSERT INTO chat_members
+          (chat_id, user_id, role, can_post, can_delete, can_ban, can_invite)
+         VALUES ($1, $2, 'owner', 1, 1, 0, 0)
+         ON CONFLICT (chat_id, user_id) DO NOTHING`,
+        [Number(chat.rows[0].id), userId]
+      );
+    }
+    return { userId, status };
+  });
+}
+
+export async function resolvePostgresVaultId(
+  pool: Pool,
+  cookieVaultId?: string,
+  bearerTokenHash?: string
+): Promise<string | undefined> {
+  if (cookieVaultId) {
+    const vault = await pool.query('SELECT 1 FROM device_vaults WHERE vault_id = $1', [cookieVaultId]);
+    if (vault.rowCount) return cookieVaultId;
+  }
+  if (bearerTokenHash) {
+    const result = await pool.query(
+      `SELECT da.vault_id
+       FROM sessions s
+       JOIN device_accounts da ON da.session_id = s.id
+       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       LIMIT 1`,
+      [bearerTokenHash]
+    );
+    if (result.rows[0]?.vault_id) return String(result.rows[0].vault_id);
+  }
+  return undefined;
+}
+
+export async function createPostgresSessionAndAttachVault(
+  pool: Pool,
+  input: SessionInput
+): Promise<{ sessionId: number; vaultId: string }> {
+  return withPostgresTransaction(pool, async (client) => {
+    let vaultId = input.existingVaultId;
+    if (vaultId) {
+      const existing = await client.query('SELECT 1 FROM device_vaults WHERE vault_id = $1', [vaultId]);
+      if (!existing.rowCount) vaultId = undefined;
+    }
+    if (!vaultId) {
+      vaultId = crypto.randomBytes(24).toString('hex');
+      await client.query('INSERT INTO device_vaults (vault_id) VALUES ($1)', [vaultId]);
+    }
+
+    const session = await client.query(
+      `INSERT INTO sessions
+        (user_id, token_hash, device_name, user_agent, ip_address, expires_at)
+       VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '30 days')
+       RETURNING id`,
+      [input.userId, input.tokenHash, input.deviceName, input.userAgent, input.ipAddress]
+    );
+    const sessionId = Number(session.rows[0].id);
+
+    await client.query('UPDATE device_accounts SET is_active = 0 WHERE vault_id = $1', [vaultId]);
+    await client.query(
+      `INSERT INTO device_accounts (vault_id, session_id, user_id, is_active)
+       VALUES ($1, $2, $3, 1)
+       ON CONFLICT (vault_id, user_id)
+       DO UPDATE SET session_id = EXCLUDED.session_id, is_active = 1`,
+      [vaultId, sessionId, input.userId]
+    );
+    return { sessionId, vaultId };
+  });
+}
+
+export async function getPostgresVaultAccounts(pool: Pool, vaultId?: string): Promise<any[]> {
+  if (!vaultId) return [];
+  const result = await pool.query(
+    `SELECT da.user_id, da.is_active, u.full_name, u.username, u.avatar_url, u.role,
+            u.is_premium, u.is_verified,
+            (SELECT COUNT(*) FROM notifications n WHERE n.user_id = u.id AND n.is_read = 0) AS unread_notifications
+     FROM device_accounts da
+     JOIN sessions s ON s.id = da.session_id
+     JOIN users u ON u.id = da.user_id
+     WHERE da.vault_id = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       AND u.status = 'approved'
+     ORDER BY da.added_at ASC`,
+    [vaultId]
+  );
+  return result.rows.map((row) => ({
+    id: Number(row.user_id),
+    full_name: row.full_name,
+    username: row.username,
+    avatar_url: row.avatar_url || '',
+    role: row.role,
+    is_premium: Boolean(row.is_premium),
+    is_verified: Boolean(row.is_verified),
+    is_active: Boolean(row.is_active),
+    unread_notifications: Number(row.unread_notifications || 0),
+  }));
+}
