@@ -231,8 +231,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
     try { return typeof value === 'string' ? JSON.parse(value || '') : value ?? fallback; }
     catch { return fallback; }
   };
-  const param = (n: number) => '
- + n;
+  const param = (n: number) => String.fromCharCode(36) + n;
 
   router.get('/store', async (req: AuthReq, res: Response) => {
     const userId = Number(req.authUser!.id);
