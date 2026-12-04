@@ -414,6 +414,11 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     const value = item.stars_amount > 0 ? Number(item.bonus_stars || 0) / item.stars_amount : 0;
     return !best || value > best.value ? { id: item.id, value } : best;
   }, null as { id: number; value: number } | null)?.id;
+  const bestPremiumPlanId = (store?.premiumPlans || []).reduce((best: any, plan: any) => {
+    const duration = Number(plan.duration_days) || 0;
+    const value = duration > 0 ? Number(plan.price_uzs || 0) / duration : Infinity;
+    return !best || value < best.value ? { id: plan.id, value } : best;
+  }, null as { id: number; value: number } | null)?.id;
 
   if (section === 'topups') return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md" onClick={onClose}>
@@ -992,9 +997,9 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {store.starsPackages.map((pkg: any) => (
-                  <div key={pkg.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 flex items-center justify-between">
+                  <div key={pkg.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 flex items-center justify-between gap-3">
                     <div>
-                      <div className="font-display font-semibold text-sm">{pkg.name}</div>
+                      <div className="flex flex-wrap items-center gap-2"><div className="font-display font-semibold text-sm">{pkg.name}</div>{pkg.id === bestStarsPackageId && <span className="rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black tracking-wide text-amber-100">BEST VALUE</span>}</div>
                       <div className="text-xs text-amber-400 font-mono-nums mt-0.5">
                         {pkg.stars_amount} ★ {pkg.bonus_stars > 0 ? `+ ${pkg.bonus_stars} bonus` : ''}
                       </div>
@@ -1053,7 +1058,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 {store.premiumPlans.map((plan: any) => (
                   <div key={plan.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-5 space-y-4 flex flex-col justify-between">
                     <div className="space-y-2.5">
-                      <h4 className="font-display font-bold text-base">{plan.name}</h4>
+                      <div className="flex flex-wrap items-center gap-2"><h4 className="font-display font-bold text-base">{plan.name}</h4>{plan.id === bestPremiumPlanId && <span className="rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black tracking-wide text-amber-100">BEST VALUE</span>}</div>
                       <div className="text-xs font-mono-nums text-slate-400">
                         {plan.price_uzs.toLocaleString()} UZS · or {plan.price_stars} ★ Stars
                       </div>
