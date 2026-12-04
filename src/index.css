@@ -4591,3 +4591,132 @@ html, body, #root {
 .nex-placement-overlay :is([class~="text-white/30"],[class~="text-white/35"],[class~="text-white/40"],[class~="text-white/45"],[class~="text-white/50"],[class~="text-white/55"],[class~="text-white/60"]) {
   color:rgba(255,255,255,.72) !important;
 }
+
+
+/* NEX cross-device final alignment: one shared monochrome dock and safe-area-aware chat. */
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position:fixed !important;
+  inset-inline: auto !important;
+  left:50% !important;
+  right:auto !important;
+  top:auto !important;
+  bottom:calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+  transform:translate3d(-50%, 0, 0) !important;
+  width:min(calc(100vw - 24px), 420px) !important;
+  max-width:420px !important;
+  height:62px !important;
+  min-height:62px !important;
+  max-height:62px !important;
+  box-sizing:border-box !important;
+  display:grid !important;
+  align-items:center !important;
+  gap:3px !important;
+  margin:0 !important;
+  padding:5px !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:999px !important;
+  background:#09090b !important;
+  background-color:rgba(9,9,11,.88) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(30px) saturate(110%) !important;
+  backdrop-filter:blur(30px) saturate(110%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 9px 30px rgba(0,0,0,.58) !important;
+  z-index:100000 !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock {
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(5)) {
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  width:100% !important;
+  min-width:0 !important;
+  height:50px !important;
+  min-height:50px !important;
+  max-height:50px !important;
+  margin:0 !important;
+  padding:3px 1px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:1px !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  color:rgba(255,255,255,.76) !important;
+  box-shadow:none !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  background:rgba(255,255,255,.13) !important;
+  background-color:rgba(255,255,255,.13) !important;
+  border-color:rgba(255,255,255,.19) !important;
+  color:#fff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-icon svg,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-icon svg {
+  color:currentColor !important;
+  flex-shrink:0 !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-label,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-label {
+  color:inherit !important;
+  font-size:10px !important;
+  line-height:12px !important;
+  white-space:nowrap !important;
+}
+
+/* Keep conversation controls below the iOS status area on notched phones.
+   Android and desktop have a zero safe-area inset and retain their normal layout. */
+.nex-chat-screen {
+  box-sizing:border-box !important;
+  padding-top:env(safe-area-inset-top, 0px) !important;
+  min-height:0 !important;
+  min-width:0 !important;
+}
+.nex-chat-screen > header {
+  position:relative !important;
+  top:auto !important;
+  flex:0 0 56px !important;
+  min-height:56px !important;
+  height:56px !important;
+  box-sizing:border-box !important;
+  transform:none !important;
+  margin-top:0 !important;
+  z-index:30 !important;
+}
+.nex-chat-screen > header button,
+.nex-chat-screen > header svg {
+  flex-shrink:0 !important;
+}
+.nex-chat-screen > .relative.z-10.min-h-0.flex-1 {
+  min-height:0 !important;
+  overscroll-behavior-y:contain !important;
+}
+.nex-chat-screen > footer {
+  flex-shrink:0 !important;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+}
+@media (max-width: 380px) {
+  .nex-app-shell > nav.nex-bottom-nav-dock,
+  .nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+    width:calc(100vw - 20px) !important;
+    height:60px !important;
+    min-height:60px !important;
+    max-height:60px !important;
+  }
+  .nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-label,
+  .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-label {
+    font-size:9px !important;
+  }
+}
