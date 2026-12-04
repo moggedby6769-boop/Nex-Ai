@@ -8,7 +8,7 @@ import type { Pool } from 'pg';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
 import { normalizeUsername } from '../auth-shared.ts';
 import { withPostgresTransaction } from '../postgres.ts';
-import { sendPostgresToChatMembers } from '../postgres-realtime.ts';
+import { sendPostgresToChatMembers, sendPostgresToUser, isPostgresUserOnline } from '../postgres-realtime.ts';
 
 async function hydratePostgresMessage(pool: Pool, messageId: number, viewerId: number) {
   const result = await pool.query(
@@ -938,6 +938,45 @@ export function createPostgresMessagingRouter(pool: Pool) {
       );
       return res.json({calls:calls.rows.map(row=>({...row,id:Number(row.id),caller_id:Number(row.caller_id),callee_id:Number(row.callee_id)}))});
     } catch { return res.status(503).json({error:'Call history is temporarily unavailable.'}); }
+  });
+
+
+  router.post('/calls', async (req: Request,res: Response) => {
+    const callerId=Number((req as any).authUser.id);
+    const calleeId=Number(req.body?.calleeId);
+    const callType=req.body?.callType==='video'?'video':'audio';
+    const chatId=req.body?.chatId?Number(req.body.chatId):null;
+    try {
+      const setting=await pool.query("SELECT value_json FROM platform_settings WHERE key='calls_enabled' LIMIT 1");
+      if(setting.rows[0]){
+        let enabled=true;try{enabled=JSON.parse(setting.rows[0].value_json)!==false;}catch{}
+        if(!enabled)return res.status(403).json({error:'Voice & video calls are currently disabled by platform administrators.'});
+      }
+      if(!Number.isSafeInteger(calleeId)||calleeId<1||calleeId===callerId)return res.status(400).json({error:'Invalid call recipient.'});
+      const callee=await pool.query("SELECT id,full_name,status FROM users WHERE id=$1 LIMIT 1",[calleeId]);
+      if(!callee.rows[0]||callee.rows[0].status!=='approved')return res.status(404).json({error:'User not found.'});
+      const blocked=await pool.query('SELECT 1 FROM blocked_users WHERE (user_id=$1 AND blocked_id=$2) OR (user_id=$2 AND blocked_id=$1) LIMIT 1',[callerId,calleeId]);
+      if(blocked.rows[0])return res.status(403).json({error:'Call blocked by user privacy settings.'});
+      if(chatId){
+        const member=await pool.query('SELECT 1 FROM chat_members WHERE chat_id=$1 AND user_id=$2 AND is_banned=0',[chatId,callerId]);
+        if(!member.rows[0])return res.status(403).json({error:'Call chat is not available.'});
+      }
+      const caller=(req as any).authUser;
+      const inserted=await pool.query(
+        "INSERT INTO calls (chat_id,caller_id,callee_id,call_type,status) VALUES ($1,$2,$3,$4,'ringing') RETURNING id",
+        [chatId,callerId,calleeId,callType],
+      );
+      const callId=Number(inserted.rows[0].id);
+      if(!isPostgresUserOnline(calleeId)){
+        await pool.query("UPDATE calls SET status='missed',ended_at=NOW()::text WHERE id=$1",[callId]);
+        return res.status(409).json({error:callee.rows[0].full_name+' is currently offline and unreachable for live WebRTC calls.',callId,peerOnline:false});
+      }
+      sendPostgresToUser(calleeId,'call:incoming',{
+        callId,chatId,callType,
+        caller:{id:callerId,full_name:caller.full_name,username:caller.username,avatar_url:caller.avatar_url},
+      });
+      return res.status(201).json({callId,peerOnline:true});
+    } catch { return res.status(503).json({error:'Call could not be started.'}); }
   });
 
   return router;
