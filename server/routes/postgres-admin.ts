@@ -6,6 +6,7 @@ import { Router, type Request, type Response } from 'express';
 import type { Pool } from 'pg';
 import { createPostgresRequireAdmin, createPostgresRequireSeniorAdmin } from '../postgres-security.ts';
 import { withPostgresTransaction } from '../postgres.ts';
+import { sendPostgresToUser } from '../postgres-realtime.ts';
 
 type AdminReq = Request & { authUser?: any };
 function parsePlatformValue(raw: unknown) {
@@ -131,10 +132,20 @@ export function createPostgresAdminRouter(pool: Pool) {
     if(targetId===adminId)return res.status(403).json({error:'You cannot delete your own administrator account.'});
     try {
       const result=await withPostgresTransaction(pool,async client=>{
-        const target=await client.query('SELECT id,username,role FROM users WHERE id=$1 FOR UPDATE',[targetId]);
+        const target=await client.query('SELECT id,username,phone,role FROM users WHERE id=$1 FOR UPDATE',[targetId]);
         if(!target.rows[0])return 'missing';
         if(target.rows[0].role!=='user')return 'protected';
-        await client.query('DELETE FROM users WHERE id=$1',[targetId]);
+        // Keep a minimal tombstone so the still-valid device session can tell
+        // the client that this account was deleted (instead of looking logged out).
+        await client.query(
+          `UPDATE users
+           SET phone=$1, username=$2, full_name='Deleted account', bio='', avatar_url='',
+               status='rejected', suspended_until=NULL, suspension_reason='deleted_by_admin',
+               updated_at=NOW()::text
+           WHERE id=$3`,
+          [`deleted-${targetId}@invalid.nex`, `deleted_${targetId}`, targetId]
+        );
+        await client.query("UPDATE sessions SET revoked_at=NULL WHERE user_id=$1 AND revoked_at IS NULL",[targetId]);
         await audit(client,adminId,'user_deleted','user',targetId,{username:target.rows[0].username},req.ip||'');
         return 'ok';
       });
