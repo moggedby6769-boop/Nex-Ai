@@ -6661,6 +6661,8 @@ body { position:fixed; inset:0; }
 }
 .nex-store-sheet [class*="text-slate-"],
 .nex-store-sheet [class*="text-gray-"] { color:rgba(255,255,255,.68) !important; }
+.nex-store-sheet [class*="text-emerald-"],
+.nex-store-sheet [class*="text-green-"] { color:rgba(255,255,255,.82) !important; }
 
 
 /* Keep the top inset on App Shell only; its child views start below it already. */
