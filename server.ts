@@ -18,39 +18,33 @@ import { quizRouter } from './server/routes/quiz.ts';
 async function startServer() {
   initDatabase();
 
-  // Auto-approve registrations 30 seconds after signup (configurable; 0 disables it).
-  // The database condition makes this safe across overlapping timer ticks.
+  // Auto-approve registrations after the configured delay (0 disables it).
   const autoApprovePendingRegistrations = () => {
     const seconds = Number(getPlatformSettings().registration_auto_approve_seconds ?? 30);
     if (!Number.isFinite(seconds) || seconds <= 0) return;
-    const approved = db.prepare(`
-      UPDATE users
-      SET status = 'approved', updated_at = datetime('now')
-      WHERE status = 'pending'
-        AND role = 'user'
-        AND datetime(created_at) <= datetime('now', '-' || ? || ' seconds')
-    `).run(Math.floor(seconds));
-    if (approved.changes > 0) {
-      const rows = db.prepare(`
+    const approvedUsers = db.transaction(() => {
+      const candidates = db.prepare(`
         SELECT id, username FROM users
-        WHERE status = 'approved'
-          AND role = 'user'
-          AND datetime(updated_at) >= datetime('now', '-8 seconds')
-          AND NOT EXISTS (
-            SELECT 1 FROM moderation_history mh
-            WHERE mh.user_id = users.id AND mh.action = 'auto_approved'
-          )
-      `).all() as { id: number; username: string }[];
-      const record = db.transaction(() => {
-        for (const user of rows) {
-          db.prepare(`INSERT INTO moderation_history (user_id, admin_id, action, reason)
-            VALUES (?, NULL, 'auto_approved', 'Automatically approved 30 seconds after registration')`).run(user.id);
-        }
+        WHERE status = 'pending' AND role = 'user'
+          AND datetime(created_at) <= datetime('now', '-' || ? || ' seconds')
+      `).all(Math.floor(seconds)) as { id: number; username: string }[];
+      const update = db.prepare(`
+        UPDATE users SET status = 'approved', updated_at = datetime('now')
+        WHERE id = ? AND status = 'pending'
+      `);
+      const history = db.prepare(`
+        INSERT INTO moderation_history (user_id, admin_id, action, reason)
+        VALUES (?, NULL, 'auto_approved', 'Automatically approved after the configured registration delay')
+      `);
+      return candidates.filter((user) => {
+        const result = update.run(user.id);
+        if (result.changes === 0) return false;
+        history.run(user.id);
+        return true;
       });
-      record();
-      for (const user of rows) {
-        createNotification(user.id, 'account_status', 'Account Approved', 'Your NEX account was automatically approved. Welcome!', {});
-      }
+    })();
+    for (const user of approvedUsers) {
+      createNotification(user.id, 'account_status', 'Account Approved', 'Your NEX account was automatically approved. Welcome!', {});
     }
   };
   autoApprovePendingRegistrations();
