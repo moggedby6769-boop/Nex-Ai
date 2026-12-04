@@ -348,3 +348,56 @@ export async function isPostgresAdminClaimNeeded(
   );
   return !result.rows[0]?.password_hash;
 }
+
+
+export function verifyPostgresPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  if (!salt || !keyHex) return false;
+  try {
+    const expected = Buffer.from(keyHex, 'hex');
+    const actual = crypto.scryptSync(password, salt, 64);
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  } catch {
+    return false;
+  }
+}
+
+export async function getPostgresUserForLogin(
+  pool: Pool,
+  identifier: string,
+  normalizedPhone: string | null,
+  normalizedUsername: string | null
+): Promise<any | null> {
+  const phone = normalizedPhone || identifier;
+  const username = normalizedUsername || identifier.toLowerCase();
+  const result = await pool.query(
+    'SELECT * FROM users WHERE phone = $1 OR username = $2 LIMIT 1',
+    [phone, username]
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function getPostgresRegistrationApprovalRequired(pool: Pool): Promise<boolean> {
+  const result = await pool.query(
+    "SELECT value_json FROM platform_settings WHERE key = 'registration_approval_required' LIMIT 1"
+  );
+  if (!result.rows[0]) return true;
+  const raw = result.rows[0].value_json;
+  try {
+    return JSON.parse(raw) !== false;
+  } catch {
+    return raw !== 'false';
+  }
+}
+
+export async function markPostgresUserLogin(pool: Pool, userId: number): Promise<any | null> {
+  return withPostgresTransaction(pool, async (client) => {
+    await client.query(
+      'UPDATE users SET last_login_at = NOW()::text, last_seen_at = NOW()::text, updated_at = NOW()::text WHERE id = $1',
+      [userId]
+    );
+    const result = await client.query('SELECT * FROM users WHERE id = $1 LIMIT 1', [userId]);
+    return result.rows[0] ?? null;
+  });
+}
