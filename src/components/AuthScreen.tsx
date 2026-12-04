@@ -17,6 +17,7 @@ interface AuthScreenProps {
   isAddAccountMode?: boolean;
   onCancelAddAccount?: () => void;
   initialLang?: AppLanguage;
+  initialMode?: 'login' | 'register';
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
@@ -24,9 +25,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   isAddAccountMode = false,
   onCancelAddAccount,
   initialLang = 'en',
+  initialMode = 'login',
 }) => {
   const [lang, setLang] = useState<AppLanguage>(initialLang);
-  const [mode, setMode] = useState<'login' | 'register' | 'admin' | 'forgot'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'admin' | 'forgot'>(initialMode);
   // Regular Login
   const [loginPhone, setLoginPhone] = useState('');
   const [password, setPassword] = useState('');
