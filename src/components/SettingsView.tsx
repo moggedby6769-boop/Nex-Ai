@@ -706,12 +706,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </SettingsGroup>
       </div>
 
-      {/* Email verification is grouped under two-factor protection */}
+      {/* Email verification settings */}
       <div className="max-w-2xl mx-auto px-4 pt-3">
         <details className="group overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1C1C1E]">
           <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><Shield className="h-4 w-4" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">2FA-защита</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Почта и подтверждение входа</span></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold" >Подтверждение почты</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Одноразовый код для проверки email</span></span>
             <span className="rounded-full bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-500">Настроить</span>
             <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
           </summary>
