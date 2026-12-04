@@ -297,7 +297,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     />
                   ))}
                 </div>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2.5 mt-auto">
                   {['1','2','3','4','5','6','7','8','9','clear','0','back'].map((key) => (
                     <button
                       key={key}
@@ -312,7 +312,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                           if (nextCode.length === 4) void handleAdminLogin(undefined, nextCode);
                         }
                       }}
-                      className="h-14 rounded-2xl border border-white/10 bg-white/[0.055] text-xl font-semibold text-white active:scale-[0.97] active:bg-amber-400/15 disabled:opacity-40 transition"
+                      className="h-[58px] rounded-2xl border border-white/10 bg-[#17191f] text-[22px] font-semibold text-white active:bg-[#292d35] disabled:opacity-40 transition-colors"
                       aria-label={key === 'clear' ? 'Clear code' : key === 'back' ? 'Delete last digit' : `Digit ${key}`}
                     >
                       {key === 'clear' ? 'C' : key === 'back' ? '⌫' : key}
