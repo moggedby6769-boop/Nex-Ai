@@ -504,16 +504,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <Video className="w-4 h-4" />
                       <span>Video</span>
                     </button>
-                    <button
-                      onClick={() => {
-                        onClose();
-                        onSendGift(userId);
-                      }}
-                      className="flex flex-col items-center gap-1 py-2.5 rounded-2xl bg-black/25 hover:bg-black/35 backdrop-blur-md transition"
-                    >
-                      <Gift className="w-4 h-4" />
-                      <span>Gift</span>
-                    </button>
                   </div>
                 )}
               </div>
@@ -681,7 +671,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
 
               {/* 3D Collectible Gift Showcase */}
-              <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 space-y-3">
+              <div className="hidden" aria-hidden="true">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-semibold text-slate-500 dark:text-zinc-400 flex items-center gap-1.5 uppercase tracking-wider">
                     <Box className="w-3.5 h-3.5 text-[#007AFF]" />
