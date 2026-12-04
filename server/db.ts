@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { SUPER_ADMIN_PHONE } from './auth-constants.ts';
+import { hashPassword, verifyPassword } from './password.ts';
 export { SUPER_ADMIN_PHONE } from './auth-constants.ts';
 
 // Set these to mounted persistent-volume paths in production so account data and uploads survive redeploys.
