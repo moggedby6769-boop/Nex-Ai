@@ -4414,3 +4414,64 @@ html, body, #root {
   min-height:0 !important;
   padding-bottom:calc(62px + 24px + env(safe-area-inset-bottom,0px)) !important;
 }
+
+
+/* Actual viewport fix: Quiz is rendered inside .nex-screen-transition.
+   That parent can establish a containing block for position:fixed, so make
+   the Quiz host itself cover the complete viewport and remove that transform. */
+.nex-screen-transition:has(> .nex-quiz-view) {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  transform:none !important;
+  animation:none !important;
+  z-index:100 !important;
+  flex:none !important;
+  box-sizing:border-box !important;
+}
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-sizing:border-box !important;
+}
+/* Keep Quiz dock pixel-matched to the main NEX dock. */
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position:fixed !important;
+  left:50% !important;
+  right:auto !important;
+  bottom:10px !important;
+  top:auto !important;
+  transform:translate3d(-50%,0,0) !important;
+  width:calc(100% - 32px) !important;
+  max-width:420px !important;
+  height:62px !important;
+  min-height:62px !important;
+  max-height:62px !important;
+  padding:5px !important;
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:3px !important;
+  border:1px solid rgba(255,255,255,.19) !important;
+  border-radius:999px !important;
+  background:rgba(12,12,15,.38) !important;
+  background-color:rgba(12,12,15,.38) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(30px) saturate(125%) !important;
+  backdrop-filter:blur(30px) saturate(125%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 9px 30px rgba(0,0,0,.52) !important;
+}
