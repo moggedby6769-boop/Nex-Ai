@@ -15,7 +15,6 @@ import {
   HelpCircle,
   Sparkles,
   Star,
-  Gift,
   ChevronRight,
   Upload,
   Trash2,
@@ -52,7 +51,7 @@ interface SettingsViewProps {
   onSwitchAccount: (userId: number) => void;
   onRemoveAccount: (userId: number) => void;
   onLogout: () => void;
-  onOpenStore: (section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory') => void;
+  onOpenStore: (section: 'stars' | 'premium') => void;
   onOpenMyProfile: () => void;
   onOpenSavedMessages: () => void;
   onOpenChatFolders: () => void;
@@ -685,14 +684,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               label={t(currentUser.language, 'nexStars')}
               value={`${currentUser.stars_balance} ★`}
               onClick={() => onOpenStore('stars')}
-            />
-          )}
-          {matchesFilter('Gifts') && (
-            <SettingsRow
-              icon={Gift}
-              iconBg="bg-[#FF2D55]"
-              label={t(currentUser.language, 'giftInventory')}
-              onClick={() => onOpenStore('inventory')}
             />
           )}
           {matchesFilter('Help') && (
