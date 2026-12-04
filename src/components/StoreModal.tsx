@@ -468,7 +468,24 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
   if (section === 'stars') return (
-    <div className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md" onClick={onClose}>
+    <div
+      className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md"
+      onClick={onClose}
+      onTouchStart={(event) => {
+        const touch = event.touches[0];
+        premiumSwipeStartX.current = touch.clientX;
+        premiumSwipeStartY.current = touch.clientY;
+      }}
+      onTouchEnd={(event) => {
+        if (premiumSwipeStartX.current === null || premiumSwipeStartY.current === null) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - premiumSwipeStartX.current;
+        const dy = touch.clientY - premiumSwipeStartY.current;
+        premiumSwipeStartX.current = null;
+        premiumSwipeStartY.current = null;
+        if (dx > 90 && Math.abs(dx) > Math.abs(dy) * 1.35) onClose();
+      }}
+    >
       <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-sheet nex-modal-enter w-full max-w-[420px] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px] border border-white/12 bg-[#101321]/95 p-5 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
