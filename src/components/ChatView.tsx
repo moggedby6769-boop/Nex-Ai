@@ -161,7 +161,6 @@ interface ChatViewProps {
   onClearCustomizePanel?: () => void;
   onStartCall: (peerId: number, callType: 'audio' | 'video', chatId: number) => void;
   onOpenUserProfile: (userId: number) => void;
-  onInspectGift?: (inventoryId: number) => void;
   wsSend: (event: string, payload: any) => void;
 }
 
@@ -256,7 +255,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onClearCustomizePanel,
   onStartCall,
   onOpenUserProfile,
-  onInspectGift,
   wsSend,
 }) => {
   const [text, setText] = useState(chat.draft_text || '');
@@ -1146,43 +1144,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     ) : msg.type === 'sticker' ? (
                       <div className="text-5xl leading-none select-none">{msg.content}</div>
                     ) : msg.type === 'gift' ? (
-                      <div className="space-y-2.5">
-                        <GiftCardVisual
-                          name={msg.metadata?.giftName || '3D Collectible'}
-                          modelType={msg.metadata?.modelType || 'prism'}
-                          rarity={msg.metadata?.rarity || 'rare'}
-                          accentColor={msg.metadata?.accentColor || '#8B5CF6'}
-                          secondaryColor={msg.metadata?.secondaryColor || '#22D3EE'}
-                          materialFinish={msg.metadata?.materialFinish}
-                          backdropStyle={msg.metadata?.backdropStyle}
-                          imageUrl={msg.metadata?.imageUrl}
-                          collectionName={msg.metadata?.collectionName}
-                          serialNumber={msg.metadata?.serialNumber}
-                          priceStars={msg.metadata?.priceStars}
-                          upgradeLevel={msg.metadata?.upgradeLevel || 0}
-                          isOpened={msg.metadata?.isOpened !== false}
-                          compact
-                          onClick={() => {
-                            if (msg.metadata?.inventoryId && onInspectGift) {
-                              onInspectGift(msg.metadata.inventoryId);
-                            }
-                          }}
-                        />
-                        {msg.content && <p className="text-xs leading-relaxed opacity-90 px-0.5">{msg.content}</p>}
-                        {msg.metadata?.inventoryId && onInspectGift && (
-                          <button
-                            onClick={() => onInspectGift(msg.metadata.inventoryId)}
-                            className="w-full min-h-[38px] rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow"
-                          >
-                            <Box className="w-3.5 h-3.5" />
-                            <span>
-                              {msg.metadata?.ownerId === currentUser.id && msg.metadata?.isOpened === false
-                                ? t(currentUser.language, 'openGift')
-                                : t(currentUser.language, 'inspect3d')}
-                            </span>
-                          </button>
-                        )}
-                      </div>
+                      <p className="text-xs italic opacity-65">Подарки больше не поддерживаются в NEX.</p>
                     ) : msg.type === 'image' ? (
                       <div className="space-y-1.5">
                         <img src={msg.media_url} alt={msg.media_name || 'Photo'} className="max-h-72 rounded-xl object-cover" />
