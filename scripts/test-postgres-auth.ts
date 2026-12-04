@@ -260,6 +260,24 @@ try {
   });
   assert.equal(adminOrders.status, 200, 'admin should load marketplace orders');
 
+  const adminEconomy = await request(base, '/api/admin/economy', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminEconomy.status, 200, 'admin should load economy overview');
+  const adminEconomyBody = await adminEconomy.json() as any;
+  assert.ok(Array.isArray(adminEconomyBody.packages));
+  assert.ok(Array.isArray(adminEconomyBody.plans));
+  assert.ok(Array.isArray(adminEconomyBody.payments));
+  assert.ok(Array.isArray(adminEconomyBody.telegramOrders));
+  assert.ok(Array.isArray(adminEconomyBody.ledger));
+
+  const auditLogs = await request(base, '/api/admin/audit-logs', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(auditLogs.status, 200, 'admin should load audit logs');
+  assert.ok(Array.isArray((await auditLogs.json() as any).logs));
+
+
   const confirmOrder = await request(base, `/api/admin/marketplace/orders/${marketplaceOrder.order.id}`, {
     method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
     body: JSON.stringify({ action: 'confirm', adminNote: 'CI payment verification' }),
