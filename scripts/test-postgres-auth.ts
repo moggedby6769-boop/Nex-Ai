@@ -1155,6 +1155,16 @@ try {
   assert.deepEqual(approvedPremium.rows.map((row: any) => [Number(row.duration_days),Number(row.price_uzs)]), [
     [30,29000],[90,79000],[180,139000],[365,249000],
   ], 'approved Premium plans should be seeded');
+  const deleteAccount = await request(base, `/api/admin/users/${secondLogin.user.id}`, {
+    method: 'DELETE',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(deleteAccount.status, 200, 'senior admin should delete a regular account');
+  const deletedSessionCheck = await request(base, '/api/auth/me', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(deletedSessionCheck.status, 200);
+  assert.equal((await deletedSessionCheck.json() as any).accountDeleted, true, 'deleted sessions should return the dedicated account-deleted state');
   console.log('PostgreSQL auth integration tests passed: registration, login, session persistence, device accounts, switching, email request, and password change.');
 } finally {
   for (const socket of wsServer.clients) socket.terminate();
