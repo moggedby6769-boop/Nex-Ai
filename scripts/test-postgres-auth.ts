@@ -524,6 +524,14 @@ try {
   });
   assert.equal(iceConfig.status, 200);
   assert.ok(Array.isArray((await iceConfig.json() as any).iceServers));
+  const startOfflineCall = await request(base, '/api/calls', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ calleeId: secondLogin.user.id, callType: 'audio' }),
+  });
+  assert.equal(startOfflineCall.status, 409, 'offline recipient should produce a missed-call result');
+  const offlineCallBody = await startOfflineCall.json() as any;
+  const offlineCallRow = await pool.query('SELECT status FROM calls WHERE id=$1', [offlineCallBody.callId]);
+  assert.equal(offlineCallRow.rows[0].status, 'missed');
 
   const reportResponse = await request(base, '/api/reports', {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
