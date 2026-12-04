@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Upload,
   ArrowLeft,
   Eye,
   EyeOff,
@@ -10,7 +9,7 @@ import {
   X,
   Lock,
 } from 'lucide-react';
-import { apiFetch, setInMemoryToken, uploadFileWithProgress } from '../lib/api';
+import { apiFetch, setInMemoryToken } from '../lib/api';
 import { t } from '../i18n/translations';
 import type { AppLanguage, SelfUser, VaultAccount } from '../types';
 
@@ -45,8 +44,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [regPassword, setRegPassword] = useState('');
   const [regStep, setRegStep] = useState(1);
   const [showRegPass, setShowRegPass] = useState(false);
-  const [regAvatar, setRegAvatar] = useState('');
-  const [avatarProgress, setAvatarProgress] = useState<number | null>(null);
   const [pendingMessage, setPendingMessage] = useState('');
 
   // Forgot password
@@ -109,21 +106,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError('');
-    setAvatarProgress(0);
-    try {
-      const res = await uploadFileWithProgress('/api/upload-avatar', file, file.name, (p) => setAvatarProgress(p));
-      setRegAvatar(res.url);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setAvatarProgress(null);
-    }
-  };
-
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -132,11 +114,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          phone: regPhone.trim(),
+          phone: `+998${regPhone.replace(/\D/g, '').replace(/^998/, '')}`,
           fullName: regName.trim(),
           username: regUsername.trim(),
           password: regPassword,
-          avatarUrl: regAvatar,
         }),
       });
       setPendingMessage(data.message);
@@ -448,22 +429,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ) : mode === 'register' ? (
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-200">Шаг {regStep} из 2</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300 ${regStep === 1 ? 'w-1/2' : 'w-full'}`} /></div></div>
-              {regStep === 2 && <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-[#0B0D12] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
-                  {regAvatar ? (
-                    <img src={regAvatar} alt="Avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    <Upload className="w-5 h-5 text-slate-500" />
-                  )}
-                </div>
-                <label className="flex-1 cursor-pointer">
-                  <span className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition-colors">
-                    {avatarProgress !== null ? `Uploading ${avatarProgress}%` : 'Optional Profile Photo'}
-                  </span>
-                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                </label>
-              </div>}
-
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'phoneLabel')}</label>
                 <div className="relative">
@@ -471,9 +436,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    placeholder="+998901234567"
+                    value={(() => {
+                      const digits = regPhone.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
+                      return `+998 ${digits.slice(0, 2)}${digits.length > 2 ? ` ${digits.slice(2, 5)}` : ''}${digits.length > 5 ? ` ${digits.slice(5, 7)}` : ''}${digits.length > 7 ? ` ${digits.slice(7, 9)}` : ''}`;
+                    })()}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').replace(/^998/, '').slice(0, 9);
+                      setRegPhone(`+998${digits}`);
+                    }}
+                    onKeyDown={(e) => {
+                      const input = e.currentTarget;
+                      if ((e.key === 'Backspace' && input.selectionStart !== null && input.selectionStart <= 5) ||
+                          (e.key === 'Delete' && input.selectionStart !== null && input.selectionStart < 5)) e.preventDefault();
+                    }}
+                    placeholder="+998 12 345 67 89"
                     className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white font-mono-nums focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
                     required
                   />
