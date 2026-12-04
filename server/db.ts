@@ -2,6 +2,8 @@ import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { SUPER_ADMIN_PHONE } from './auth-constants.ts';
+export { SUPER_ADMIN_PHONE } from './auth-constants.ts';
 
 // Set these to mounted persistent-volume paths in production so account data and uploads survive redeploys.
 const RAILWAY_VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH?.trim();
@@ -761,8 +763,6 @@ export function initDatabase() {
   db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365 AND price_uzs = 420000').run();
   seedPlatformDefaults();
 }
-
-export const SUPER_ADMIN_PHONE = '+998940233377';
 
 function seedPlatformDefaults() {
   // Seed default platform settings if missing
