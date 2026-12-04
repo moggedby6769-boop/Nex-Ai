@@ -161,7 +161,6 @@ interface ChatViewProps {
   onClearCustomizePanel?: () => void;
   onStartCall: (peerId: number, callType: 'audio' | 'video', chatId: number) => void;
   onOpenUserProfile: (userId: number) => void;
-  onOpenSendGift: (userId: number) => void;
   onInspectGift?: (inventoryId: number) => void;
   wsSend: (event: string, payload: any) => void;
 }
@@ -257,7 +256,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onClearCustomizePanel,
   onStartCall,
   onOpenUserProfile,
-  onOpenSendGift,
   onInspectGift,
   wsSend,
 }) => {
@@ -1611,7 +1609,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       {/* IN-CHAT GLASS GIFT SELECTOR MODAL */}
-      {showGiftDrawer && chat.peer && (
+      {false && showGiftDrawer && chat.peer && (
         <div
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-2 sm:p-4"
           onClick={() => setShowGiftDrawer(false)}
