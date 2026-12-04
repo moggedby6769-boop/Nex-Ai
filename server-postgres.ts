@@ -27,9 +27,9 @@ async function startServer() {
 
   const autoApprovePendingRegistrations = async () => {
     try {
-      const setting = await pool.query("SELECT value_json FROM platform_settings WHERE key='registration_auto_approve_seconds' LIMIT 1");
-      const seconds = Number(parseSetting(setting.rows[0]?.value_json, 15));
-      if (!Number.isFinite(seconds) || seconds <= 0) return;
+      // New user registrations are automatically approved after exactly 15 seconds.
+      // Do not let an old platform setting silently extend the waiting period.
+      const seconds = 15;
       const approvedUsers = await withPostgresTransaction(pool, async client => {
         const candidates = await client.query(
           "UPDATE users SET status='approved',updated_at=CURRENT_TIMESTAMP::text WHERE status='pending' AND role='user' AND created_at::timestamptz <= NOW() - ($1::text || ' seconds')::interval RETURNING id",
@@ -37,7 +37,7 @@ async function startServer() {
         );
         for (const user of candidates.rows) {
           await client.query(
-            "INSERT INTO moderation_history (user_id,admin_id,action,reason) VALUES ($1,NULL,'auto_approved','Automatically approved after the configured registration delay')",
+            "INSERT INTO moderation_history (user_id,admin_id,action,reason) VALUES ($1,NULL,'auto_approved','Automatically approved 15 seconds after registration')",
             [Number(user.id)],
           );
           await client.query(
