@@ -101,6 +101,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [marketError, setMarketError] = useState('');
   const [marketNow, setMarketNow] = useState(Date.now());
 
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
+
   const loadStoreMeta = async () => {
     const [sData, wData, cData] = await Promise.all([
       apiFetch('/api/store'),
