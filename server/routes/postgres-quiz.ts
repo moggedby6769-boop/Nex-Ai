@@ -13,6 +13,7 @@ function parseJson(value: unknown, fallback: any) {
   catch { return fallback; }
 }
 function geminiKey() {
+  if (process.env.NEX_POSTGRES_TEST_MODE === 'true') return undefined;
   return process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY ||
     process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
 }
