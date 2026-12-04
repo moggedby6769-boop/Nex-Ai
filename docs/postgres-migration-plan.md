@@ -199,3 +199,10 @@ GitHub Actions run `47314021430` completed the PostgreSQL 16 integration suite s
 The integration test now exercises registration, login, persistent sessions, two accounts attached to one device vault, account switching, Saved Messages, private chats, group creation, public channel creation/discovery/subscription, message sending and deduplication, history retrieval, reactions, edits, cross-connection persistence, email-verification request/status, and password changes.
 
 This confirms the isolated PostgreSQL auth and covered messaging flows against a disposable PostgreSQL 16 CI database. It does **not** mean the live NEX app has been migrated: `server.ts` still mounts the SQLite-backed routers, and the PostgreSQL routers remain intentionally unmounted. Remaining app domains (stories, economy, admin, quiz, realtime, notifications, and the full route parity/security review) still need migration and tests before cutover.
+
+
+## PostgreSQL messaging coverage
+
+Added an isolated `server/routes/postgres-messaging.ts` router with PostgreSQL-backed chat list, Saved Messages, private/group/channel creation, public-channel discovery, subscribe/unsubscribe/invite joining, chat preferences/customization, chat details/settings, member management, message history/send/edit/delete/reactions/pinning/poll voting, and read receipts. The module uses PostgreSQL auth middleware and parameterized queries; it does not import the SQLite-backed realtime or security runtime.
+
+The PostgreSQL 16 CI integration suite now exercises auth/session persistence plus Saved Messages, private/group/channel creation, channel discovery/subscription, message send/history/deduplication/edit/reactions/read receipts, and persistence through a second database connection. Verification passed TypeScript, production build, and PostgreSQL integration tests. The new messaging router remains isolated and unmounted; realtime websocket delivery, scheduled-message dispatch, and remaining messaging endpoints still need porting and tests.
