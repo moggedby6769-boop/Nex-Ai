@@ -693,6 +693,19 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             </div>
           )}
 
+          {(mediaType === 'image' || mediaType === 'video' || mediaType === 'text') && (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={submitting || uploadPct !== null}
+              className="nex-story-publish-float absolute bottom-6 right-3 z-50 grid h-12 w-12 place-items-center rounded-full border border-white/25 bg-gradient-to-br from-violet-500 to-cyan-500 text-white shadow-[0_8px_28px_rgba(88,80,220,.45)] disabled:opacity-50"
+              aria-label={submitting ? 'Publishing story' : 'Publish story'}
+              title="Publish Story"
+            >
+              <Sparkles className="h-5 w-5" />
+            </button>
+          )}
+
           {/* Top Toolbar */}
           <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
             {mediaType === 'image' && mediaUrl && (
