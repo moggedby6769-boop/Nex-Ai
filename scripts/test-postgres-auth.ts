@@ -198,6 +198,37 @@ try {
   });
   assert.ok((await acceptedContacts.json() as any).contacts.some((contact: any) => contact.id === secondLogin.user.id));
 
+  const storyCreate = await request(base, '/api/stories', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ media_type: 'text', text_content: 'NEX PostgreSQL story test', privacy: 'everyone', duration_hours: 6 }),
+  });
+  assert.equal(storyCreate.status, 201, 'story should be published');
+  const storyBody = await storyCreate.json() as any;
+  const storyId = storyBody.story.id;
+  const storyFeed = await request(base, '/api/stories', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(storyFeed.status, 200, 'story feed should load');
+  assert.ok((await storyFeed.json() as any).feeds.some((feed: any) => feed.stories.some((story: any) => story.id === storyId)));
+
+  const storyView = await request(base, `/api/stories/${storyId}/view`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(storyView.status, 200, 'story view should be recorded');
+  const storyReaction = await request(base, `/api/stories/${storyId}/react`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ emoji: '🔥' }),
+  });
+  assert.equal(storyReaction.status, 200, 'story reaction should be saved');
+  const storyViewers = await request(base, `/api/stories/${storyId}/viewers`, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(storyViewers.status, 200);
+  assert.equal((await storyViewers.json() as any).viewers.length, 1);
+
   const savedChatResponse = await request(base, '/api/chats/saved', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
