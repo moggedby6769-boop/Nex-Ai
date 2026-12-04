@@ -190,3 +190,12 @@ GitHub Actions run `47312281338` passed TypeScript and production build after th
 ## PostgreSQL integration test: schema correction
 
 The first real PostgreSQL 16 run exposed a schema/index mismatch: the generated schema created an index referencing `messages.client_msg_id`, but the source SQLite `messages` table has no such column. Replaced it with an index on the existing `chat_id`, `sender_id`, and `created_at` columns. TypeScript and production build had passed before this runtime schema check; the integration suite is being rerun against PostgreSQL 16.
+
+
+## PostgreSQL auth and messaging integration verification
+
+GitHub Actions run `47314021430` completed the PostgreSQL 16 integration suite successfully after adding an idempotent `ALTER TABLE messages ADD COLUMN IF NOT EXISTS client_msg_id TEXT` compatibility step. TypeScript check and production build also passed in the same run.
+
+The integration test now exercises registration, login, persistent sessions, two accounts attached to one device vault, account switching, Saved Messages, private chats, group creation, public channel creation/discovery/subscription, message sending and deduplication, history retrieval, reactions, edits, cross-connection persistence, email-verification request/status, and password changes.
+
+This confirms the isolated PostgreSQL auth and covered messaging flows against a disposable PostgreSQL 16 CI database. It does **not** mean the live NEX app has been migrated: `server.ts` still mounts the SQLite-backed routers, and the PostgreSQL routers remain intentionally unmounted. Remaining app domains (stories, economy, admin, quiz, realtime, notifications, and the full route parity/security review) still need migration and tests before cutover.
