@@ -5,7 +5,6 @@ import {
   MessageCircle,
   Phone,
   Video,
-  Gift,
   UserPlus,
   UserMinus,
   ShieldBan,
@@ -42,7 +41,6 @@ interface ProfileModalProps {
   onClose: () => void;
   onStartChat: (userId: number) => void;
   onStartCall: (userId: number, callType: 'audio' | 'video') => void;
-  onSendGift: (userId: number) => void;
   onInspectGift?: (inventoryId: number) => void;
   onProfileUpdated?: () => void;
 }
@@ -69,7 +67,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onStartChat,
   onStartCall,
-  onSendGift,
   onInspectGift,
   onProfileUpdated,
 }) => {
