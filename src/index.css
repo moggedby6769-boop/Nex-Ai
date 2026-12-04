@@ -6295,3 +6295,25 @@ button, a, [role="button"] {
     transition: none !important;
   }
 }
+
+
+/* Final authority: include both iOS env() and Telegram WebView safe-area sources. */
+.nex-chat-screen > .nex-chat-header {
+  min-height: calc(58px + max(env(safe-area-inset-top,0px), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px))) !important;
+  padding-top: max(env(safe-area-inset-top,0px), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px)) !important;
+  height: auto !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  transform: none !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  bottom: calc(env(safe-area-inset-bottom,0px) + 10px) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+}
+.nex-quiz-view[data-exiting='true'] {
+  filter: none !important;
+  opacity: 0 !important;
+  transform: translate3d(0,10px,0) scale(.995) !important;
+}
