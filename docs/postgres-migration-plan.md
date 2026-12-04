@@ -206,3 +206,12 @@ This confirms the isolated PostgreSQL auth and covered messaging flows against a
 Added an isolated `server/routes/postgres-messaging.ts` router with PostgreSQL-backed chat list, Saved Messages, private/group/channel creation, public-channel discovery, subscribe/unsubscribe/invite joining, chat preferences/customization, chat details/settings, member management, message history/send/edit/delete/reactions/pinning/poll voting, and read receipts. The module uses PostgreSQL auth middleware and parameterized queries; it does not import the SQLite-backed realtime or security runtime.
 
 The PostgreSQL 16 CI integration suite now exercises auth/session persistence plus Saved Messages, private/group/channel creation, channel discovery/subscription, message send/history/deduplication/edit/reactions/read receipts, and persistence through a second database connection. Verification passed TypeScript, production build, and PostgreSQL integration tests. The new messaging router remains isolated and unmounted; realtime websocket delivery, scheduled-message dispatch, and remaining messaging endpoints still need porting and tests.
+
+
+## PostgreSQL Quiz, economy and administration coverage
+
+Added an isolated PostgreSQL Quiz router for learning-session time, quiz events, progress persistence, unread quiz messages, leaderboard, vocabulary cache/generation fallback, practice cache and homework checks. The integration mode disables outbound Gemini calls and verifies the offline vocabulary fallback.
+
+Added PostgreSQL marketplace and wallet routes, plus administrator economy controls for Stars packages, Premium plans, payment records, manual Telegram orders, Stars ledger adjustments and Premium grants. Added the core administrator router for dashboard metrics, registration history, user search, approval/rejection/status/verification/role changes, platform settings, reports, audit logs, student activity, teacher messages, user details, session management, announcements and administrator password resets.
+
+The PostgreSQL 16 integration suite now passes auth, chat/messaging, contacts/profile, stories, marketplace, wallet, Quiz, admin dashboard/economy, teacher tools, user details, sessions and announcements. TypeScript and production build also pass. These routers remain isolated from the live SQLite runtime; they have not yet been mounted in the production server.
