@@ -159,7 +159,7 @@ economyRouter.post('/telegram-orders', (req: AuthenticatedRequest, res) => {
     ? `${item.stars_amount} NEX Stars${item.bonus_stars ? ` + ${item.bonus_stars} bonus` : ''}`
     : `NEX Premium ${item.duration_days} days`;
   const message = `Здравствуйте! Хочу оформить заказ в NEX: ${description}. Сумма: ${Number(item.price_uzs).toLocaleString('en-US')} UZS. Заказ #${order.id}. Пользователь: @${req.authUser!.username} (ID: ${userId}).`;
-  res.status(201).json({ success: true, orderId: order.id, status: order.status, telegramUrl: `https://t.me/SkinPort?text=${encodeURIComponent(message)}` });
+  res.status(201).json({ success: true, orderId: order.id, status: order.status, telegramUrl: `https://t.me/SkinPorts?text=${encodeURIComponent(message)}` });
 });
 
 function marketplacePricing() {
