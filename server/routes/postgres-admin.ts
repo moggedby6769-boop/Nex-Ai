@@ -220,5 +220,107 @@ export function createPostgresAdminRouter(pool: Pool) {
     } catch { return res.status(503).json({error:'Report could not be updated.'}); }
   });
 
+
+  // Teacher dashboard: student progress, study sessions and quiz events.
+  router.get('/quiz/students', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query(
+        "SELECT u.id,u.full_name,u.username,u.avatar_url,u.status,u.last_seen_at,"+
+        "qp.xp,qp.completed,qp.streak,qp.unlocked_level,qp.correct,qp.total,qp.activity_json,"+
+        "qp.updated_at AS quiz_updated_at,qp.last_activity_at,"+
+        "COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id=u.id),0)::bigint AS study_seconds,"+
+        "(SELECT COUNT(*)::int FROM quiz_messages qm WHERE qm.user_id=u.id AND qm.is_read=0) AS unread_messages "+
+        "FROM users u LEFT JOIN quiz_progress qp ON qp.user_id=u.id "+
+        "WHERE u.status='approved' AND u.role='user' ORDER BY COALESCE(qp.updated_at,u.last_seen_at) DESC LIMIT 300");
+      return res.json({students:result.rows.map(row=>{let activity:any={};try{activity=JSON.parse(row.activity_json||'{}')}catch{};const t=Date.parse(String(row.last_activity_at||''));return {...row,id:Number(row.id),xp:Number(row.xp||0),completed:Number(row.completed||0),streak:Number(row.streak||0),unlocked_level:Number(row.unlocked_level||0),correct:Number(row.correct||0),total:Number(row.total||0),study_seconds:Number(row.study_seconds||0),unread_messages:Number(row.unread_messages||0),activity,quiz_active:Number.isFinite(t)&&Date.now()-t<45000,online:false};})});
+    } catch { return res.status(503).json({error:'Student activity is temporarily unavailable.'}); }
+  });
+
+  router.get('/quiz/students/:id/activity', async (req: AdminReq,res: Response) => {
+    const studentId=Number(req.params.id);
+    if(!Number.isInteger(studentId)||studentId<=0)return res.status(400).json({error:'Invalid student.'});
+    try {
+      const student=await pool.query("SELECT id,full_name,username FROM users WHERE id=$1 AND role='user'",[studentId]);
+      if(!student.rows[0])return res.status(404).json({error:'Student not found.'});
+      const [sessions,events,totals,seconds]=await Promise.all([
+        pool.query("SELECT id,started_at,last_seen_at,ended_at,seconds_active,(ended_at IS NULL AND last_seen_at::timestamptz>NOW()-INTERVAL '45 seconds') AS active FROM quiz_sessions WHERE user_id=$1 ORDER BY started_at DESC LIMIT 30",[studentId]),
+        pool.query("SELECT id,session_id,event_type,level_name,topic,question,selected_answer,correct_answer,is_correct,detail,created_at FROM quiz_events WHERE user_id=$1 ORDER BY id DESC LIMIT 150",[studentId]),
+        pool.query("SELECT COUNT(*)::int AS events,COUNT(*) FILTER (WHERE event_type='answer')::int AS answers,COUNT(*) FILTER (WHERE event_type='answer' AND is_correct=1)::int AS correct,COUNT(*) FILTER (WHERE event_type='answer' AND is_correct=0)::int AS wrong,COUNT(*) FILTER (WHERE event_type='lesson_complete')::int AS lessons FROM quiz_events WHERE user_id=$1",[studentId]),
+        pool.query("SELECT COALESCE(SUM(seconds_active),0)::bigint AS seconds FROM quiz_sessions WHERE user_id=$1",[studentId]),
+      ]);
+      const total=totals.rows[0], sec=Number(seconds.rows[0].seconds||0);
+      return res.json({student:student.rows[0],sessions:sessions.rows,events:events.rows,totals:{...total,seconds:sec,minutes:Math.round(sec/60)}});
+    } catch { return res.status(503).json({error:'Student activity is temporarily unavailable.'}); }
+  });
+
+  router.post('/quiz/students/:id/message', async (req: AdminReq,res: Response) => {
+    const studentId=Number(req.params.id),title=String(req.body?.title||'Message from your teacher').trim().slice(0,90)||'Message from your teacher',body=String(req.body?.body||'').trim().slice(0,1200);
+    if(!Number.isInteger(studentId)||studentId<=0||!body)return res.status(400).json({error:'Choose a student and enter a message.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const student=await client.query("SELECT id FROM users WHERE id=$1 AND status='approved' AND role='user'",[studentId]);
+        if(!student.rows[0])return null;
+        const message=await client.query('INSERT INTO quiz_messages (user_id,admin_id,title,body) VALUES ($1,$2,$3,$4) RETURNING id,created_at',[studentId,Number(req.authUser!.id),title,body]);
+        const row=message.rows[0];
+        const notification=await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'quiz_message',$2,$3,$4) RETURNING id,created_at",[studentId,title,body,JSON.stringify({quizMessageId:Number(row.id)})]);
+        await audit(client,Number(req.authUser!.id),'quiz_teacher_message','user',studentId,{messageId:Number(row.id)},req.ip||'');
+        return {message:{id:Number(row.id),title,body,created_at:row.created_at},notification:notification.rows[0]};
+      });
+      if(!result)return res.status(404).json({error:'Student not found.'});
+      return res.json({ok:true,message:result.message});
+    } catch { return res.status(503).json({error:'Teacher message could not be sent.'}); }
+  });
+
+  router.get('/moderation-history', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT mh.*,u.username AS user_username,u.full_name AS user_name,u.status AS current_status,a.username AS actor_username,a.full_name AS actor_name FROM moderation_history mh JOIN users u ON u.id=mh.user_id LEFT JOIN users a ON a.id=mh.admin_id ORDER BY mh.created_at DESC,mh.id DESC LIMIT 100");
+      return res.json({history:result.rows});
+    } catch { return res.status(503).json({error:'Moderation history is unavailable.'}); }
+  });
+
+  router.get('/users/:id/details', async (req: AdminReq,res: Response) => {
+    const targetId=Number(req.params.id);
+    if(!Number.isInteger(targetId)||targetId<=0)return res.status(400).json({error:'Invalid user ID.'});
+    try {
+      const [user,messages,chats,stories,contacts,sessions,ledger,moderation,gifts]=await Promise.all([
+        pool.query("SELECT u.id,u.phone,u.username,u.full_name,u.bio,u.avatar_url,u.role,u.status,u.is_verified,u.is_premium,u.premium_expires_at,u.last_seen_at,u.last_login_at,u.suspended_until,u.suspension_reason,u.created_at,(length(u.password_hash)>0) AS has_password,COALESCE(sw.balance,0)::bigint AS stars_balance,COALESCE(sw.total_earned,0)::bigint AS total_earned,COALESCE(sw.total_spent,0)::bigint AS total_spent FROM users u LEFT JOIN stars_wallets sw ON sw.user_id=u.id WHERE u.id=$1",[targetId]),
+        pool.query("SELECT COUNT(*)::int AS c FROM messages WHERE sender_id=$1",[targetId]),
+        pool.query("SELECT COUNT(*)::int AS c FROM chat_members WHERE user_id=$1 AND is_banned=0",[targetId]),
+        pool.query("SELECT COUNT(*)::int AS c FROM stories WHERE user_id=$1",[targetId]),
+        pool.query("SELECT COUNT(*)::int AS c FROM contacts WHERE user_id=$1",[targetId]),
+        pool.query("SELECT COUNT(*)::int AS c FROM sessions WHERE user_id=$1 AND revoked_at IS NULL AND expires_at::timestamptz>NOW()",[targetId]),
+        pool.query("SELECT * FROM stars_ledger WHERE user_id=$1 ORDER BY created_at DESC LIMIT 12",[targetId]),
+        pool.query("SELECT mh.*,a.username AS actor_username,a.full_name AS actor_name FROM moderation_history mh LEFT JOIN users a ON a.id=mh.admin_id WHERE mh.user_id=$1 ORDER BY mh.created_at DESC,mh.id DESC LIMIT 30",[targetId]),
+        pool.query("SELECT gi.*,g.name,g.rarity,g.price_stars,g.collection_name,g.model_type,g.accent_color,s.username AS sender_username FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id LEFT JOIN users s ON s.id=gi.sender_id WHERE gi.owner_id=$1 ORDER BY gi.purchased_at DESC LIMIT 20",[targetId]),
+      ]);
+      if(!user.rows[0])return res.status(404).json({error:'User not found.'});
+      const u=user.rows[0];
+      return res.json({user:{...u,id:Number(u.id),is_verified:Boolean(u.is_verified),is_premium:Boolean(u.is_premium),hasPassword:Boolean(u.has_password),activeSessionsCount:Number(sessions.rows[0].c)},activity:{messagesCount:Number(messages.rows[0].c),chatsCount:Number(chats.rows[0].c),storiesCount:Number(stories.rows[0].c),contactsCount:Number(contacts.rows[0].c)},moderationHistory:moderation.rows,recentLedger:ledger.rows,gifts:gifts.rows});
+    } catch { return res.status(503).json({error:'User details are temporarily unavailable.'}); }
+  });
+
+  router.post('/users/:id/reset-password', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const targetId=Number(req.params.id),newPassword=String(req.body?.newPassword||''),reason=String(req.body?.reason||'Administrator security password reset').trim().slice(0,240)||'Administrator security password reset';
+    if(!Number.isInteger(targetId)||targetId<=0)return res.status(400).json({error:'Invalid user ID.'});
+    if(newPassword.length<6||newPassword.length>128)return res.status(400).json({error:'New password must be 6–128 characters.'});
+    try {
+      const { hashPassword }=await import('../password.ts');
+      const result=await withPostgresTransaction(pool,async client=>{
+        const target=await client.query('SELECT id,role,username FROM users WHERE id=$1 FOR UPDATE',[targetId]);
+        if(!target.rows[0])return 'missing';
+        if(target.rows[0].role==='super_admin'&&targetId!==Number(req.authUser!.id))return 'protected';
+        await client.query('UPDATE users SET password_hash=$1,updated_at=NOW()::text WHERE id=$2',[hashPassword(newPassword),targetId]);
+        await client.query('UPDATE sessions SET revoked_at=NOW()::text WHERE user_id=$1 AND revoked_at IS NULL',[targetId]);
+        await client.query("INSERT INTO moderation_history (user_id,admin_id,action,reason) VALUES ($1,$2,'password_reset',$3)",[targetId,Number(req.authUser!.id),reason]);
+        await audit(client,Number(req.authUser!.id),'admin_password_reset','user',targetId,{username:target.rows[0].username,reason},req.ip||'');
+        await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'security','Password Reset by Administration','Your NEX account password was reset by an administrator. Active sessions were signed out.','{}')",[targetId]);
+        return 'ok';
+      });
+      if(result==='missing')return res.status(404).json({error:'User not found.'});
+      if(result==='protected')return res.status(403).json({error:'Cannot reset another super administrator password.'});
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Password could not be reset.'}); }
+  });
+
   return router;
 }
