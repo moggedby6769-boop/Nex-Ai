@@ -118,8 +118,11 @@ try {
   const missingMedia = await request(base, '/api/media/nex-ci-missing.pdf');
   assert.equal(missingMedia.status, 404, 'media route should safely report missing files');
 
+  const anonymousMe = await request(base, '/api/auth/me');
+  assert.equal(anonymousMe.status, 200, 'session introspection should allow anonymous visitors');
+  assert.equal((await anonymousMe.json() as any).user, null, 'anonymous session introspection must not invent a user');
+
   const protectedRouteChecks = [
-    '/api/auth/me',
     '/api/me',
     '/api/chats',
     '/api/stories',
