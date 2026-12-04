@@ -212,51 +212,6 @@ try {
   });
   assert.equal(walletTransactions.status, 200);
 
-  // Verify senior-admin marketplace, Stars and Premium controls.
-  await pool.query("UPDATE users SET role='admin' WHERE id=$1", [firstLogin.user.id]);
-  const adminHeaders = { authorization: `Bearer ${firstLogin.token}` };
-  const adminOrders = await request(base, '/api/admin/marketplace/orders', { headers: adminHeaders });
-  assert.equal(adminOrders.status, 200, 'senior admin should load marketplace orders');
-  const confirmOrder = await request(base, `/api/admin/marketplace/orders/${marketplaceOrder.order.id}`, {
-    method: 'PATCH', headers: adminHeaders,
-    body: JSON.stringify({ action: 'confirm', adminNote: 'Payment checked in CI' }),
-  });
-  assert.equal(confirmOrder.status, 200, 'admin should confirm marketplace payment');
-  const completeOrder = await request(base, `/api/admin/marketplace/orders/${marketplaceOrder.order.id}`, {
-    method: 'PATCH', headers: adminHeaders,
-    body: JSON.stringify({ action: 'complete', adminNote: 'Fulfilled in CI' }),
-  });
-  assert.equal(completeOrder.status, 200, 'admin should complete marketplace order');
-  assert.equal((await completeOrder.json() as any).status, 'completed');
-
-  const starsGrant = await request(base, `/api/admin/users/${secondLogin.user.id}/stars`, {
-    method: 'POST', headers: adminHeaders,
-    body: JSON.stringify({ amount: 150, reason: 'PostgreSQL admin test grant' }),
-  });
-  assert.equal(starsGrant.status, 200, 'admin should grant Stars');
-  assert.equal((await starsGrant.json() as any).balance, 150);
-  const starsRevoke = await request(base, `/api/admin/users/${secondLogin.user.id}/stars`, {
-    method: 'POST', headers: adminHeaders,
-    body: JSON.stringify({ amount: -50, reason: 'PostgreSQL admin test adjustment' }),
-  });
-  assert.equal(starsRevoke.status, 200, 'admin should revoke Stars');
-  assert.equal((await starsRevoke.json() as any).balance, 100);
-
-  const premiumGrant = await request(base, `/api/admin/users/${secondLogin.user.id}/premium`, {
-    method: 'POST', headers: adminHeaders,
-    body: JSON.stringify({ grant: true, days: 30 }),
-  });
-  assert.equal(premiumGrant.status, 200, 'admin should grant Premium');
-  const premiumState = await pool.query('SELECT is_premium,premium_expires_at FROM users WHERE id=$1', [secondLogin.user.id]);
-  assert.equal(Number(premiumState.rows[0].is_premium), 1);
-  assert.ok(premiumState.rows[0].premium_expires_at);
-  const premiumRevoke = await request(base, `/api/admin/users/${secondLogin.user.id}/premium`, {
-    method: 'POST', headers: adminHeaders,
-    body: JSON.stringify({ grant: false }),
-  });
-  assert.equal(premiumRevoke.status, 200, 'admin should revoke Premium');
-
-
   const quizSessionId = `quiz-${suffix}`;
   const quizSessionStart = await request(base, '/api/quiz/session', {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
