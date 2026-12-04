@@ -12,8 +12,8 @@ import {
   VAULT_COOKIE_NAME,
   setVaultCookie,
   verifyCsrfForCookieMutation,
-  type AuthenticatedRequest,
-} from './security.ts';
+} from './auth-shared.ts';
+import type { AuthenticatedRequest } from './security.ts';
 import { resolvePostgresSession } from './postgres-auth.ts';
 
 export function createPostgresRequireAuth(pool: Pool): RequestHandler {
