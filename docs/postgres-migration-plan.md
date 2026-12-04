@@ -178,3 +178,10 @@ Extracted the existing scrypt password hash/verification implementation into `se
 Added `server/auth-shared.ts` for rate limiting, phone/username normalization, token generation and hashing, cookie parsing/setting, development-code gating, and CSRF checks. The isolated PostgreSQL router and middleware now import these primitives directly rather than importing runtime helpers from `security.ts`, which imports the SQLite database module. The middleware retains only a type-only reference to the existing request type.
 
 GitHub Actions run `47312008647` passed both the TypeScript check and production build for this decoupling change. The live app is still SQLite-backed; the PostgreSQL router remains unmounted. This is a dependency-isolation milestone, not proof of a completed migration.
+
+
+## Expanded PostgreSQL authentication endpoints
+
+The isolated PostgreSQL router now also contains async equivalents for administrator portal login, administrator bootstrap status/claim, account switching/removal, logout, active session listing/revocation, password changes, password-reset requests, and email-verification request/confirmation/status. These endpoints use parameterized PostgreSQL queries and the shared database-independent auth primitives.
+
+GitHub Actions run `47312281338` passed TypeScript and production build after these additions. This remains compile/build verification only: the PostgreSQL router is still not mounted, and the endpoints have not yet been exercised against a live PostgreSQL test database. The full app still uses SQLite for runtime requests.
