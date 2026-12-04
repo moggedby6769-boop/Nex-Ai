@@ -5136,3 +5136,5 @@ html, body, #root {
 .nex-quiz-view[data-exit-direction="left"] { transform:translate3d(-28px,0,0) scale(.985) !important; }
 .nex-quiz-view[data-exit-direction="right"] { transform:translate3d(28px,0,0) scale(.985) !important; }
 .nex-quiz-view[data-exit-direction="down"] { transform:translate3d(0,18px,0) scale(.985) !important; }
+
+.nex-quiz-view > main.nex-quiz-onboarding-main { padding-bottom:16px !important; }
