@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { formatNexDate, formatNexDateTime, formatNexTime } from './lib/dateFormat';
 import {
   Users,
   MessageSquare,
@@ -1035,12 +1036,7 @@ export default function App() {
                                 <Check className="w-3.5 h-3.5 text-[#34C759]" />
                               ))}
                             <span>
-                              {chat.last_message
-                                ? new Date(chat.last_message.created_at.endsWith('Z') ? chat.last_message.created_at : chat.last_message.created_at + 'Z').toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })
-                                : ''}
+                              {chat.last_message ? formatNexTime(chat.last_message.created_at) : ''}
                             </span>
                           </div>
                         </div>
@@ -1414,7 +1410,7 @@ export default function App() {
                   <div key={n.id} className={`py-3 space-y-1 ${n.is_read ? 'opacity-65' : ''}`}>
                     <div className="text-xs font-semibold">{n.title}</div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{n.body}</p>
-                    <div className="text-[10px] text-slate-400 font-mono-nums">{new Date(n.created_at + 'Z').toLocaleString()}</div>
+                    <div className="text-[10px] text-slate-400 font-mono-nums">{formatNexDateTime(n.created_at)}</div>
                   </div>
                 ))
               )}
@@ -1454,7 +1450,7 @@ export default function App() {
               <div key={st.id} className="p-3 rounded-xl bg-[#0B0D12] border border-white/10 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
                   <div className="font-semibold truncate">{st.text_content || st.caption || st.media_type}</div>
-                  <div className="text-slate-400">{new Date(st.created_at + 'Z').toLocaleDateString()}</div>
+                  <div className="text-slate-400">{formatNexDate(st.created_at)}</div>
                 </div>
                 <button
                   onClick={async () => {
