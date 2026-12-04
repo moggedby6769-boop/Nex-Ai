@@ -552,13 +552,13 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 <div className="min-w-0">
                   <h3 className="text-base font-extrabold">{plan.name}</h3>
                   <p className="mt-1 text-xl font-black tabular-nums">{Number(plan.price_uzs).toLocaleString()} <span className="text-xs font-semibold text-slate-400">UZS</span></p>
-                  <p className="mt-1 text-[11px] text-slate-400">{Number(plan.price_stars || 0).toLocaleString()} ★ Stars</p>
+                  {Number(plan.price_stars || 0) > 0 ? <p className="mt-1 text-[11px] text-slate-400">{Number(plan.price_stars).toLocaleString()} ★ Stars</p> : null}
                 </div>
                 {plan.id === bestPremiumPlanId ? <span className="shrink-0 rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-amber-100">Лучшая выгода</span> : null}
               </div>
               {Array.isArray(plan.benefits) && plan.benefits.length ? <ul className="mt-3 space-y-1.5">{plan.benefits.slice(0,4).map((benefit: string, i: number) => <li key={i} className="flex items-start gap-2 text-[11px] text-slate-300"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" /><span>{benefit}</span></li>)}</ul> : null}
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => handleActivatePremiumStars(plan.id)} disabled={busy} className="min-h-11 rounded-xl border border-violet-200/20 bg-violet-500/15 px-3 text-xs font-bold text-violet-100 disabled:opacity-40">Оплатить Stars</button>
+              <div className={Number(plan.price_stars || 0) > 0 ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid grid-cols-1 gap-2"}>
+                {Number(plan.price_stars || 0) > 0 ? <button type="button" onClick={() => handleActivatePremiumStars(plan.id)} disabled={busy} className="min-h-11 rounded-xl border border-white/15 bg-white/[.06] px-3 text-xs font-bold text-white/85 disabled:opacity-40">Оплатить Stars</button> : null}
                 <button type="button" onClick={() => handleInitiateUzsPayment('premium_plan', plan.id)} disabled={busy} className="nex-pay-button min-h-11 rounded-xl px-3 text-xs font-bold text-white disabled:opacity-40">{busy ? '…' : 'Оформить'}</button>
               </div>
             </article>
