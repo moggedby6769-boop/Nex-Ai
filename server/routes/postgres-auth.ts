@@ -13,6 +13,9 @@ import {
   parseCookies,
   VAULT_COOKIE_NAME,
   setVaultCookie,
+  clearVaultCookie,
+  verifyCsrfForCookieMutation,
+  verifyAdminAccessCode,
   isDevAdminCodeEnabled,
 } from '../auth-shared.ts';
 import {
@@ -23,9 +26,12 @@ import {
   createPostgresSessionAndAttachVault,
   getPostgresVaultAccounts,
   resolvePostgresSession,
+  rotatePostgresSessionToken,
+  revokePostgresSession,
 } from '../postgres-auth.ts';
 import { SUPER_ADMIN_PHONE } from '../auth-constants.ts';
 import { hashPassword, verifyPassword as verifyPostgresPassword } from '../password.ts';
+import { createPostgresRequireAuth } from '../postgres-security.ts';
 
 function getDeviceName(ua: string): string {
   if (/iphone/i.test(ua)) return 'iPhone Safari';
@@ -236,6 +242,147 @@ export function createPostgresAuthRouter(pool: Pool) {
     } catch {
       console.error('NEX PostgreSQL /me lookup failed.');
       return res.status(503).json({ error: 'Authentication service temporarily unavailable.' });
+    }
+  });
+
+
+  const requirePostgresAuth = createPostgresRequireAuth(pool);
+
+  router.post('/admin-login', rateLimit('admin_login', 10, 60_000), async (req: Request, res: Response) => {
+    const accessCode = String(req.body?.accessCode || '').trim();
+    const identifier = String(req.body?.identifier || '').trim();
+    if (!accessCode) return res.status(400).json({ error: 'Administrator access code is required.' });
+    if (!verifyAdminAccessCode(accessCode)) return res.status(401).json({ error: 'Invalid administrator access code.' });
+    try {
+      const user = identifier
+        ? await getPostgresUserForLogin(pool, identifier, normalizeUzPhone(identifier), normalizeUsername(identifier))
+        : await getPostgresUserForLogin(pool, SUPER_ADMIN_PHONE, SUPER_ADMIN_PHONE, null);
+      if (!user) return res.status(401).json({ error: 'Administrator account not found.' });
+      if (!['moderator', 'admin', 'super_admin'].includes(user.role)) {
+        return res.status(403).json({ error: 'Access denied. This account does not have authorized administrator privileges.' });
+      }
+      if (user.status !== 'approved') return res.status(403).json({ error: `Administrator account is currently ${user.status}.` });
+      const refreshed = await markPostgresUserLogin(pool, Number(user.id)) || user;
+      const cookies = parseCookies(req.headers.cookie);
+      const bearer = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
+      const existingVaultId = await resolvePostgresVaultId(pool, cookies[VAULT_COOKIE_NAME], bearer ? hashToken(bearer) : undefined);
+      const token = generateSessionToken();
+      const ua = String(req.headers['user-agent'] || '').slice(0, 240);
+      const ip = String(req.ip || req.socket.remoteAddress || '').slice(0, 80);
+      const session = await createPostgresSessionAndAttachVault(pool, {
+        userId: Number(user.id), tokenHash: hashToken(token), deviceName: getDeviceName(ua),
+        userAgent: ua, ipAddress: ip, existingVaultId,
+      });
+      setVaultCookie(req, res, session.vaultId);
+      return res.json({ token, user: await formatPostgresSelfUser(pool, refreshed), accounts: await getPostgresVaultAccounts(pool, session.vaultId) });
+    } catch {
+      console.error('NEX PostgreSQL admin login failed.');
+      return res.status(503).json({ error: 'Administrator login service temporarily unavailable.' });
+    }
+  });
+
+  router.post('/switch', async (req: Request, res: Response) => {
+    if (!verifyCsrfForCookieMutation(req)) return res.status(403).json({ error: 'CSRF validation failed.' });
+    const targetUserId = Number(req.body?.userId);
+    if (!Number.isInteger(targetUserId)) return res.status(400).json({ error: 'Invalid account switch request.' });
+    try {
+      const bearer = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7).trim() : '';
+      const cookies = parseCookies(req.headers.cookie);
+      const vaultId = await resolvePostgresVaultId(pool, cookies[VAULT_COOKIE_NAME], bearer ? hashToken(bearer) : undefined);
+      if (!vaultId) return res.status(400).json({ error: 'No active device account vault found.' });
+      const target = await pool.query(
+        `SELECT da.session_id, u.* FROM device_accounts da
+         JOIN sessions s ON s.id = da.session_id JOIN users u ON u.id = da.user_id
+         WHERE da.vault_id = $1 AND da.user_id = $2 AND s.revoked_at IS NULL
+           AND s.expires_at::timestamptz > NOW() AND u.status = 'approved' LIMIT 1`,
+        [vaultId, targetUserId],
+      );
+      if (!target.rows[0]) return res.status(404).json({ error: 'Account session is not available on this device.' });
+      await pool.query('UPDATE device_accounts SET is_active = 0 WHERE vault_id = $1', [vaultId]);
+      await pool.query('UPDATE device_accounts SET is_active = 1 WHERE vault_id = $1 AND user_id = $2', [vaultId, targetUserId]);
+      const token = generateSessionToken();
+      const rotated = await rotatePostgresSessionToken(pool, Number(target.rows[0].session_id), hashToken(token));
+      if (!rotated) return res.status(409).json({ error: 'Account session expired. Please sign in again.' });
+      setVaultCookie(req, res, vaultId);
+      return res.json({ token, user: await formatPostgresSelfUser(pool, target.rows[0]), accounts: await getPostgresVaultAccounts(pool, vaultId) });
+    } catch {
+      console.error('NEX PostgreSQL account switch failed.');
+      return res.status(503).json({ error: 'Account switching is temporarily unavailable.' });
+    }
+  });
+
+  router.post('/logout', requirePostgresAuth, async (req: Request, res: Response) => {
+    const auth = req as any;
+    try {
+      const userId = Number(auth.authUser.id);
+      const sessionId = Number(auth.authSessionId);
+      const vaultId = auth.vaultId as string | undefined;
+      await revokePostgresSession(pool, sessionId, userId);
+      if (vaultId) {
+        const remaining = await getPostgresVaultAccounts(pool, vaultId);
+        if (remaining.length) {
+          const nextId = Number(remaining[0].id);
+          await pool.query('UPDATE device_accounts SET is_active = 0 WHERE vault_id = $1', [vaultId]);
+          await pool.query('UPDATE device_accounts SET is_active = 1 WHERE vault_id = $1 AND user_id = $2', [vaultId, nextId]);
+          const next = await pool.query('SELECT session_id FROM device_accounts WHERE vault_id = $1 AND user_id = $2', [vaultId, nextId]);
+          const token = generateSessionToken();
+          if (next.rows[0]) await rotatePostgresSessionToken(pool, Number(next.rows[0].session_id), hashToken(token));
+          const user = await pool.query('SELECT * FROM users WHERE id = $1', [nextId]);
+          setVaultCookie(req, res, vaultId);
+          return res.json({ token: next.rows[0] ? token : null, user: user.rows[0] ? await formatPostgresSelfUser(pool, user.rows[0]) : null, accounts: await getPostgresVaultAccounts(pool, vaultId) });
+        }
+      }
+      clearVaultCookie(req, res);
+      return res.json({ token: null, user: null, accounts: [] });
+    } catch {
+      console.error('NEX PostgreSQL logout failed.');
+      return res.status(503).json({ error: 'Logout service temporarily unavailable.' });
+    }
+  });
+
+  router.get('/sessions', requirePostgresAuth, async (req: Request, res: Response) => {
+    try {
+      const auth = req as any;
+      const result = await pool.query(
+        `SELECT id, device_name, user_agent, ip_address, created_at, last_active_at, expires_at
+         FROM sessions WHERE user_id = $1 AND revoked_at IS NULL AND expires_at::timestamptz > NOW()
+         ORDER BY last_active_at DESC`,
+        [auth.authUser.id],
+      );
+      return res.json({ sessions: result.rows.map(row => ({ ...row, is_current: Number(row.id) === Number(auth.authSessionId) })) });
+    } catch {
+      return res.status(503).json({ error: 'Session list temporarily unavailable.' });
+    }
+  });
+
+  router.delete('/sessions/:id', requirePostgresAuth, async (req: Request, res: Response) => {
+    const auth = req as any;
+    const sessionId = Number(req.params.id);
+    if (!Number.isInteger(sessionId)) return res.status(400).json({ error: 'Invalid session ID.' });
+    if (sessionId === Number(auth.authSessionId)) return res.status(400).json({ error: 'Use Log Out to end the current session.' });
+    try {
+      const revoked = await revokePostgresSession(pool, sessionId, Number(auth.authUser.id));
+      if (!revoked) return res.status(404).json({ error: 'Session not found.' });
+      return res.json({ success: true });
+    } catch {
+      return res.status(503).json({ error: 'Session revocation temporarily unavailable.' });
+    }
+  });
+
+  router.post('/change-password', requirePostgresAuth, async (req: Request, res: Response) => {
+    const auth = req as any;
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    if (newPassword.length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    try {
+      const result = await pool.query('SELECT password_hash FROM users WHERE id = $1 LIMIT 1', [auth.authUser.id]);
+      if (!result.rows[0] || !verifyPostgresPassword(currentPassword, result.rows[0].password_hash)) {
+        return res.status(401).json({ error: 'Current password is incorrect.' });
+      }
+      await pool.query('UPDATE users SET password_hash = $1, updated_at = NOW()::text WHERE id = $2', [hashPassword(newPassword), auth.authUser.id]);
+      return res.json({ success: true });
+    } catch {
+      return res.status(503).json({ error: 'Password service temporarily unavailable.' });
     }
   });
 
