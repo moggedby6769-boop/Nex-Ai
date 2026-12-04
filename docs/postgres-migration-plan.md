@@ -222,3 +222,36 @@ The PostgreSQL 16 integration suite now passes auth, chat/messaging, contacts/pr
 The PostgreSQL social router now includes privacy-aware public user profiles with mutual contacts/groups, private-chat lookup, shared media and displayed gifts. Global search covers users, contacts, chats, public communities and messages. Integration coverage verifies user search, message search and profile relationships.
 
 The PostgreSQL admin core now includes teacher/student progress views, student activity details, teacher messages, user details, moderation history, active-session inspection/revocation and announcements in addition to dashboard, settings, reports and registration moderation. The CI test suite has passed after these additions, including TypeScript, production build and the PostgreSQL 16 integration workflow.
+
+
+## PostgreSQL route parity and staging runtime (2026-12-04)
+
+The isolated PostgreSQL route implementations now cover the current authentication, social, messaging, stories, economy, admin, media, and quiz route sets. Integration coverage includes account/session persistence, private and group messaging, story privacy/replies, media authorization, gift inventory/transfers/resale, Stars and Premium purchases, signed payment callbacks, admin moderation, and quiz workflows.
+
+A separate server-postgres.ts entry point and start:postgres command are available for staging only. It:
+- verifies DATABASE_URL and initializes the PostgreSQL schema;
+- mounts the PostgreSQL route modules and PostgreSQL WebSocket server;
+- mounts the economy router before authenticated routers so signed provider webhooks remain reachable;
+- runs the configured registration auto-approval task;
+- serves the existing built frontend without importing the SQLite database module.
+
+The normal start command and server.ts remain SQLite-backed. Do not change Railway's production start command or merge this branch without explicit approval.
+
+## Explicit SQLite export import
+
+The importer is separate from server startup and defaults to a dry run:
+
+~~~bash
+bun run db:export-sqlite
+bun run db:import-postgres
+~~~
+
+The dry run reports the dependency-ordered table plan and writes no rows. To execute, first point DATABASE_URL at a fresh, empty PostgreSQL database and use:
+
+~~~bash
+bun run db:import-postgres -- --execute
+~~~
+
+The importer refuses to run if any PostgreSQL application table already contains rows. It imports only compatible tables and columns, preserves IDs, follows PostgreSQL foreign-key dependency order, resets identity sequences, and verifies imported row counts inside the same transaction. A failure rolls the import back. SQLite export files contain private account and session hashes; keep them outside Git and restrict access.
+
+The importer has not been run against the production SQLite database or Railway PostgreSQL service. Keep data/nex.db and the uploads directory untouched as rollback material.
