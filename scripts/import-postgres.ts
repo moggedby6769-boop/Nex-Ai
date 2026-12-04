@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createPostgresPool, withPostgresTransaction } from '../server/postgres.ts';
-import { POSTGRES_SCHEMA_TABLES } from '../server/postgres-schema.ts';
+import { POSTGRES_SCHEMA_TABLES, SQLITE_SOURCE_TABLES } from '../server/postgres-schema.ts';
 
 type Manifest = {
   format: string;
@@ -20,9 +20,41 @@ if (manifest.format !== 'nex-sqlite-json-v2' || !Array.isArray(manifest.tables))
   throw new Error('Unsupported SQLite export format.');
 }
 
+const sourceNames = manifest.tables.map(table => table.name);
+if (new Set(sourceNames).size !== sourceNames.length) {
+  throw new Error('Import refused: SQLite export manifest contains duplicate table names.');
+}
+const missingSourceTables = SQLITE_SOURCE_TABLES.filter(name => !sourceNames.includes(name));
+const unexpectedSourceTables = sourceNames.filter(name => !(SQLITE_SOURCE_TABLES as readonly string[]).includes(name));
+if (missingSourceTables.length || unexpectedSourceTables.length) {
+  throw new Error(
+    'Import refused: SQLite source table set does not match the reviewed schema. Missing: ' +
+    (missingSourceTables.join(', ') || 'none') + '; unexpected: ' +
+    (unexpectedSourceTables.join(', ') || 'none')
+  );
+}
 const sourceTables = new Map(manifest.tables.map(table => [table.name, table]));
-const targetTables: string[] = POSTGRES_SCHEMA_TABLES.filter(name => sourceTables.has(name));
-const skippedSourceTables = manifest.tables.filter(table => !(POSTGRES_SCHEMA_TABLES as readonly string[]).includes(table.name));
+const targetTables: string[] = [...SQLITE_SOURCE_TABLES];
+const unmappedTables = targetTables.filter(name => !(POSTGRES_SCHEMA_TABLES as readonly string[]).includes(name));
+if (unmappedTables.length) {
+  throw new Error('Import refused: PostgreSQL schema is missing source tables: ' + unmappedTables.join(', '));
+}
+for (const table of manifest.tables) {
+  if (!Number.isSafeInteger(table.rows) || table.rows < 0) {
+    throw new Error('Import refused: invalid row count for table: ' + table.name);
+  }
+  if (path.basename(table.file) !== table.file || !table.file.endsWith('.json')) {
+    throw new Error('Import refused: unsafe export filename for table: ' + table.name);
+  }
+  const filePath = path.resolve(exportDir, table.file);
+  if (!filePath.startsWith(exportDir + path.sep) || !fs.existsSync(filePath)) {
+    throw new Error('Import refused: missing or invalid export file for table: ' + table.name);
+  }
+  const rows = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  if (!Array.isArray(rows) || rows.length !== table.rows) {
+    throw new Error('Import refused: export row count does not match manifest for table: ' + table.name);
+  }
+}
 const pool = createPostgresPool();
 
 function quoteIdentifier(value: string) {
@@ -93,9 +125,6 @@ async function main() {
   });
   console.log((execute ? 'EXECUTE' : 'DRY RUN') + ': ' + plan.length + ' PostgreSQL tables in foreign-key order.');
   for (const item of plan) console.log(item.table + ': ' + item.rows + ' rows');
-  if (skippedSourceTables.length) {
-    console.log('Skipped SQLite-only tables: ' + skippedSourceTables.map(table => table.name).join(', '));
-  }
   if (!execute) {
     console.log('No data was written. Re-run with --execute to import into an empty PostgreSQL database.');
     return;
