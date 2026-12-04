@@ -25,7 +25,9 @@ The PostgreSQL staging server verifies the connection and initializes missing sc
 
 Check the staging service's `/api/health` endpoint. A successful response should report `ok: true` and `database: postgresql`.
 
-Do not run `db:import-postgres -- --execute` yet. First create and verify a private export from the source SQLite database, then run the importer in dry-run mode against a fresh, empty staging database. Execute an import only after reviewing the dry-run output and confirming the target is the disposable staging database.
+**Fresh-start option (recommended when the existing app contains only disposable test accounts):** leave the new PostgreSQL database empty apart from its initialized schema. Do not run the SQLite importer. Register a fresh test account and verify the app workflows on staging. Keep the original SQLite database and uploads untouched as a rollback/archive copy until the new deployment has been accepted.
+
+**Data-preserving option:** if any existing accounts or records must be retained, create and verify a private SQLite export, run the importer in dry-run mode against a fresh staging database, review the results, and only then execute the import. Never execute an import against production or a database containing data.
 
 ## Post-import validation
 
