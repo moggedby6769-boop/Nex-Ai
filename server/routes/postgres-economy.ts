@@ -655,7 +655,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       });
       if(result.kind==='missing')return res.status(404).json({error:'Selected package or plan not found.'});
       const description=itemType==='stars_package'?(Number(result.item.stars_amount)+' NEX Stars'+(Number(result.item.bonus_stars)?' + '+Number(result.item.bonus_stars)+' bonus':'')):('NEX Premium '+Number(result.item.duration_days)+' days');
-      const message='Здравствуйте! Хочу оформить заказ в NEX: '+description+'. Сумма: '+Number(result.item.price_uzs).toLocaleString('en-US')+' UZS. Заказ #'+result.order.id+'.';
+      const message='Здравствуйте! Хочу оформить заказ в NEX: '+description+'. Сумма: '+Number(result.item.price_uzs).toLocaleString('en-US')+' UZS. Заказ #'+result.order.id+'. Пользователь: @'+(result.order.username || 'user')+' (ID: '+userId+').';
       return res.status(201).json({success:true,orderId:Number(result.order.id),status:result.order.status,telegramUrl:'https://t.me/SkinPorts?text='+encodeURIComponent(message)});
     }catch{return res.status(503).json({error:'Purchase request could not be created.'});}
   });
