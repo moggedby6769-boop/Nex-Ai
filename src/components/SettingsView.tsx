@@ -220,8 +220,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       await onRefreshMe();
       setStatusMsg('Saved');
       setTimeout(() => setStatusMsg(''), 1500);
+      return true;
     } catch (err: any) {
       setErrorMsg(err.message || 'Could not update settings');
+      return false;
     }
   };
 
@@ -273,7 +275,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const res = await uploadFileWithProgress('/api/upload', file, file.name, (p) => setUploadPct(p));
       setAvatarUrl(res.url);
       if (autoSave) {
-        await patchSettings({ avatar_url: res.url });
+        const saved = await patchSettings({ avatar_url: res.url });
+        if (!saved) setAvatarUrl(currentUser.avatar_url || '');
       }
     } catch (err: any) {
       setErrorMsg(err.message || 'Avatar upload failed');
@@ -285,8 +288,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await patchSettings({ full_name: fullName, username, bio, avatar_url: avatarUrl });
-    setSubModal(null);
+    const saved = await patchSettings({ full_name: fullName, username, bio, avatar_url: avatarUrl });
+    if (saved) setSubModal(null);
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
