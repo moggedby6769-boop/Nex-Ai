@@ -14,7 +14,7 @@ import {
   VAULT_COOKIE_NAME,
   setVaultCookie,
   isDevAdminCodeEnabled,
-} from '../security.ts';
+} from '../auth-shared.ts';
 import {
   registerPostgresUser,
   getPostgresUserForLogin,
