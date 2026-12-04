@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createHmac } from 'node:crypto';
 import express from 'express';
 import { createServer } from 'node:http';
@@ -144,6 +146,32 @@ try {
   assert.equal(firstLogin.user.username, username1);
   const firstCookie = cookieFrom(login1);
   assert.ok(firstCookie.startsWith('nex_vault='), 'login should attach a device vault cookie');
+
+  const uploadForm = new FormData();
+  const uploadBytes = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+  uploadForm.append('file', new Blob([uploadBytes], { type: 'image/png' }), 'nex-ci-upload.png');
+  const uploadResponse = await fetch(base + '/api/upload', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: uploadForm,
+  });
+  assert.equal(uploadResponse.status, 201, 'authenticated media upload should succeed');
+  const uploadedMedia = await uploadResponse.json() as any;
+  assert.ok(typeof uploadedMedia.url === 'string' && uploadedMedia.url.startsWith('/api/media/'));
+  const uploadedFilename = uploadedMedia.url.split('/').pop();
+  assert.ok(uploadedFilename && /^[a-zA-Z0-9._-]+$/.test(uploadedFilename));
+  const mediaResponse = await fetch(base + uploadedMedia.url, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(mediaResponse.status, 200, 'uploaded private media should be retrievable by its owner');
+  assert.deepEqual(new Uint8Array(await mediaResponse.arrayBuffer()), uploadBytes);
+  const uploadDirectory = path.resolve(
+    process.env.NEX_UPLOADS_DIR ||
+    (process.env.RAILWAY_VOLUME_MOUNT_PATH
+      ? path.join(process.env.RAILWAY_VOLUME_MOUNT_PATH, 'uploads')
+      : path.resolve(process.cwd(), 'uploads')),
+  );
+  fs.rmSync(path.join(uploadDirectory, uploadedFilename), { force: true });
 
   const me1 = await request(base, '/api/auth/me', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
