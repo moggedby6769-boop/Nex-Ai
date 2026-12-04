@@ -983,6 +983,43 @@ function seedPlatformDefaults() {
     );
   }
 
+  // Keep the public Stars and Premium catalog aligned with the approved NEX offers.
+  const syncStars = db.prepare(`UPDATE stars_packages SET name = ?, price_uzs = ?, bonus_stars = ?, is_popular = ?, is_enabled = 1 WHERE stars_amount = ?`);
+  const starsOffers = [
+    ['100 Stars', 18000, 0, 0, 100],
+    ['250 Stars', 42000, 0, 0, 250],
+    ['1,000 Stars · Best Offer', 155000, 100, 1, 1000],
+  ] as const;
+  for (const [name, price, bonus, popular, amount] of starsOffers) {
+    const existing = db.prepare('SELECT id FROM stars_packages WHERE stars_amount = ? ORDER BY id LIMIT 1').get(amount);
+    if (existing) syncStars.run(name, price, bonus, popular, amount);
+    else db.prepare('INSERT INTO stars_packages (name, stars_amount, price_uzs, bonus_stars, is_popular, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, amount, price, bonus, popular);
+  }
+  db.prepare('UPDATE stars_packages SET is_enabled = 0 WHERE stars_amount NOT IN (100, 250, 1000)').run();
+
+  const premiumBenefits = JSON.stringify([
+    'Verified Premium profile badge',
+    'Exclusive avatar rings & profile themes',
+    '50 MB media & document upload limit',
+    '48-hour & 72-hour story lifetimes',
+    'Exclusive animated stickers & reactions',
+  ]);
+  const premiumOffers = [
+    ['NEX Premium · 1 Month', 30, 29000, 300],
+    ['NEX Premium · 3 Months', 90, 79000, 0],
+    ['NEX Premium · 6 Months', 180, 139000, 0],
+    ['NEX Premium · 1 Year', 365, 249000, 2800],
+  ] as const;
+  for (const [name, days, price, starsPrice] of premiumOffers) {
+    const existing = db.prepare('SELECT id FROM premium_plans WHERE duration_days = ? ORDER BY id LIMIT 1').get(days);
+    if (existing) {
+      db.prepare('UPDATE premium_plans SET name = ?, price_uzs = ?, price_stars = ?, benefits_json = ?, is_enabled = 1 WHERE duration_days = ?').run(name, price, starsPrice, premiumBenefits, days);
+    } else {
+      db.prepare('INSERT INTO premium_plans (name, duration_days, price_uzs, price_stars, benefits_json, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, days, price, starsPrice, premiumBenefits);
+    }
+  }
+  db.prepare('UPDATE premium_plans SET is_enabled = 0 WHERE duration_days NOT IN (30, 90, 180, 365)').run();
+
   // 5. Seed Store Items if empty
   const storeCount = (db.prepare('SELECT COUNT(*) as c FROM store_items').get() as { c: number }).c;
   if (storeCount === 0) {
