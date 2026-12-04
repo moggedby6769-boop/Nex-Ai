@@ -491,6 +491,37 @@ try {
   });
   assert.ok((await acceptedContacts.json() as any).contacts.some((contact: any) => contact.id === secondLogin.user.id));
 
+  const shareLocation = await request(base, '/api/friends/location', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ enabled: true, latitude: 40.38, longitude: 71.78, accuracy: 20 }),
+  });
+  assert.equal(shareLocation.status, 200, 'friend location sharing should save');
+  const friendLocations = await request(base, '/api/friends/locations', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(friendLocations.status, 200);
+  assert.ok((await friendLocations.json() as any).friends.some((friend: any) => friend.id === firstLogin.user.id));
+  const disableLocation = await request(base, '/api/friends/location', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ enabled: false }),
+  });
+  assert.equal(disableLocation.status, 200);
+
+  const storageUsage = await request(base, '/api/storage-usage', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(storageUsage.status, 200);
+  const calls = await request(base, '/api/calls', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(calls.status, 200);
+
+  const reportResponse = await request(base, '/api/reports', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ targetType: 'user', targetId: secondLogin.user.id, reason: 'CI moderation test', details: 'Automated PostgreSQL test report' }),
+  });
+  assert.equal(reportResponse.status, 201, 'user report should be saved');
+
   const globalSearch = await request(base, '/api/search?q=ci_user2', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
