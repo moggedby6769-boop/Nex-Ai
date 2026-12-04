@@ -106,7 +106,7 @@ export async function resolvePostgresVaultId(
       `SELECT da.vault_id
        FROM sessions s
        JOIN device_accounts da ON da.session_id = s.id
-       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at::timestamptz > NOW()
        LIMIT 1`,
       [bearerTokenHash]
     );
@@ -133,7 +133,7 @@ export async function createPostgresSessionAndAttachVault(
     const session = await client.query(
       `INSERT INTO sessions
         (user_id, token_hash, device_name, user_agent, ip_address, expires_at)
-       VALUES ($1, $2, $3, $4, $5, NOW() + INTERVAL '30 days')
+       VALUES ($1, $2, $3, $4, $5, (NOW() + INTERVAL '30 days')::text)
        RETURNING id`,
       [input.userId, input.tokenHash, input.deviceName, input.userAgent, input.ipAddress]
     );
@@ -160,7 +160,7 @@ export async function getPostgresVaultAccounts(pool: Pool, vaultId?: string): Pr
      FROM device_accounts da
      JOIN sessions s ON s.id = da.session_id
      JOIN users u ON u.id = da.user_id
-     WHERE da.vault_id = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+     WHERE da.vault_id = $1 AND s.revoked_at IS NULL AND s.expires_at::timestamptz > NOW()
        AND u.status = 'approved'
      ORDER BY da.added_at ASC`,
     [vaultId]
@@ -185,7 +185,7 @@ export async function getPostgresSessionByToken(pool: Pool, tokenHash: string): 
      FROM sessions s
      JOIN users u ON u.id = s.user_id
      LEFT JOIN device_accounts da ON da.session_id = s.id
-     WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+     WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at::timestamptz > NOW()
      LIMIT 1`,
     [tokenHash]
   );
@@ -199,7 +199,7 @@ export async function getPostgresActiveVaultSession(pool: Pool, vaultId: string)
      JOIN sessions s ON s.id = da.session_id
      JOIN users u ON u.id = da.user_id
      WHERE da.vault_id = $1 AND da.is_active = 1
-       AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       AND s.revoked_at IS NULL AND s.expires_at::timestamptz > NOW()
      LIMIT 1`,
     [vaultId]
   );
@@ -273,7 +273,7 @@ async function resolvePostgresSessionRow(
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        LEFT JOIN device_accounts da ON da.session_id = s.id
-       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+       WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at::timestamptz > NOW()
        LIMIT 1`,
       [tokenHash]
     );
@@ -286,7 +286,7 @@ async function resolvePostgresSessionRow(
        JOIN sessions s ON s.id = da.session_id
        JOIN users u ON u.id = da.user_id
        WHERE da.vault_id = $1 AND da.is_active = 1
-         AND s.revoked_at IS NULL AND s.expires_at > NOW()
+         AND s.revoked_at IS NULL AND s.expires_at::timestamptz > NOW()
        LIMIT 1`,
       [vaultId]
     );
