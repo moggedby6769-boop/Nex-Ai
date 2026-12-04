@@ -4874,3 +4874,52 @@ html, body, #root {
   .nex-story-preview { flex:1 1 0% !important; }
   .nex-story-controls { flex:0 0 auto !important; }
 }
+
+/* Subtle outlines across all NEX surfaces, without reintroducing accent-blue panels. */
+.nex-app-shell .nex-settings-screen :is(button,input,select,textarea),
+.nex-app-shell .nex-contacts-screen :is(button,input,select,textarea),
+.nex-app-shell .nex-admin-screen :is(button,input,select,textarea),
+.nex-profile-panel :is(button,input,select,textarea),
+.nex-quiz-view :is(button,input,select,textarea) {
+  border-color:rgba(255,255,255,.18) !important;
+}
+.nex-app-shell .nex-settings-screen button,
+.nex-app-shell .nex-contacts-screen button,
+.nex-profile-panel button,
+.nex-quiz-view button {
+  outline-color:rgba(255,255,255,.28) !important;
+}
+.nex-app-shell .nex-settings-screen :is(.rounded-2xl,.rounded-3xl),
+.nex-app-shell .nex-contacts-screen :is(.rounded-2xl,.rounded-3xl),
+.nex-profile-panel :is(.rounded-2xl,.rounded-3xl),
+.nex-quiz-view :is(.rounded-2xl,.rounded-3xl) {
+  border-color:rgba(255,255,255,.15) !important;
+}
+.nex-app-shell .nex-settings-screen input,
+.nex-app-shell .nex-settings-screen select,
+.nex-app-shell .nex-settings-screen textarea,
+.nex-app-shell .nex-contacts-screen input,
+.nex-profile-panel input,
+.nex-profile-panel select,
+.nex-profile-panel textarea,
+.nex-quiz-view input,
+.nex-quiz-view select,
+.nex-quiz-view textarea {
+  border:1px solid rgba(255,255,255,.18) !important;
+  background:rgba(255,255,255,.055) !important;
+  color:#fff !important;
+}
+.nex-app-shell .nex-settings-screen :is(button,[role="button"]) {
+  border-width:1px !important;
+  border-style:solid !important;
+  border-color:rgba(255,255,255,.13) !important;
+}
+.nex-app-shell .nex-contacts-screen > div.flex-1 > section > div,
+.nex-app-shell .nex-contacts-screen > div.flex-1 > div > section > div {
+  border:1px solid rgba(255,255,255,.14) !important;
+  border-radius:18px !important;
+}
+.nex-chat-screen > header button {
+  border:1px solid rgba(255,255,255,.13) !important;
+  background:rgba(255,255,255,.045) !important;
+}
