@@ -279,6 +279,36 @@ try {
   assert.equal(adminOverview.status, 200, 'admin dashboard overview should load');
   assert.ok((await adminOverview.json() as any).overview.totalUsers >= 2);
 
+  const adminStudents = await request(base, '/api/admin/quiz/students', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminStudents.status, 200, 'admin should load quiz students');
+  assert.ok(Array.isArray((await adminStudents.json() as any).students));
+
+  const studentActivity = await request(base, `/api/admin/quiz/students/${secondLogin.user.id}/activity`, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(studentActivity.status, 200, 'admin should load student activity');
+  assert.ok(Array.isArray((await studentActivity.json() as any).sessions));
+
+  const teacherMessage = await request(base, `/api/admin/quiz/students/${secondLogin.user.id}/message`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ title: 'NEX CI teacher note', body: 'Keep learning!' }),
+  });
+  assert.equal(teacherMessage.status, 200, 'admin should send a teacher message');
+
+  const userDetails = await request(base, `/api/admin/users/${secondLogin.user.id}/details`, {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(userDetails.status, 200, 'admin should load user details');
+  assert.equal((await userDetails.json() as any).user.id, secondLogin.user.id);
+
+  const moderationHistory = await request(base, '/api/admin/moderation-history', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(moderationHistory.status, 200, 'admin should load moderation history');
+  assert.ok(Array.isArray((await moderationHistory.json() as any).history));
+
   const adminUsers = await request(base, '/api/admin/users', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
