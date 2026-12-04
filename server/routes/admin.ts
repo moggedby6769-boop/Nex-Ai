@@ -325,9 +325,21 @@ adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest,
   if (!target) return res.status(404).json({ error: 'User not found.' });
   if (target.role !== 'user') return res.status(403).json({ error: 'Only ordinary user accounts can be deleted.' });
   try {
-    db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
-    logAdminAudit(adminId, 'user_deleted', 'user', targetId, { username: target.username }, req.ip || '');
-    return res.json({ success: true });
+    // Keep a minimal tombstone for the active session so the client can show
+    // the dedicated deleted-account screen instead of falling into a dead session.
+    // Release the original unique identifiers so the person can register again.
+    db.transaction(() => {
+      db.prepare(
+        `UPDATE users
+         SET phone = ?, username = ?, full_name = 'Deleted account',
+             bio = '', avatar_url = '', password_hash = ?,
+             status = 'rejected', suspended_until = NULL,
+             suspension_reason = 'deleted_by_admin', updated_at = datetime('now')
+         WHERE id = ?`
+      ).run(`deleted-${targetId}@invalid.nex`, `deleted_${targetId}`, hashPassword(crypto.randomBytes(32).toString('hex')), targetId);
+      logAdminAudit(adminId, 'user_deleted', 'user', targetId, { username: target.username }, req.ip || '');
+    })();
+    return res.json({ success: true, accountDeleted: true });
   } catch {
     return res.status(503).json({ error: 'Account could not be deleted. Check related account data and try again.' });
   }
