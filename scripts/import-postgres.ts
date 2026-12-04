@@ -101,7 +101,7 @@ async function main() {
     return;
   }
 
-  const imported = await withPostgresTransaction(pool, async client => {
+  await withPostgresTransaction(pool, async client => {
     const results: Array<{ table: string; rows: number }> = [];
     for (const table of order) {
       const entry = sourceTables.get(table)!;
