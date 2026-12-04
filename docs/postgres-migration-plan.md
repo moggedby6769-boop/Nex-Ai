@@ -73,7 +73,7 @@ The first code audit confirms the scope before changing the database driver:
 | `server/realtime.ts` | 6 | 0 |
 | `server/security.ts` | 10 | 0 |
 
-The schema also contains 17 declared indexes and 33 calls to the SQLite-only `ensureColumn` migration helper. Some authentication helpers perform database reads and writes synchronously outside route handlers, so converting only Express handlers would still leave SQLite calls in the request path.
+The SQLite schema also contains 17 declared indexes and 33 calls to the SQLite-only `ensureColumn` migration helper. The PostgreSQL schema currently defines 18 indexes to cover the reviewed query paths. Some authentication helpers perform database reads and writes synchronously outside route handlers, so converting only Express handlers would still leave SQLite calls in the request path.
 
 ### Required implementation approach
 
@@ -94,7 +94,7 @@ A standalone check is now available:
 bun run db:verify-postgres-schema
 ```
 
-It checks that all 49 source tables are represented exactly once, all 17 indexes are present, foreign keys target declared tables in dependency order, the expected 29 generated identity columns exist, and obvious SQLite-only syntax has not leaked into the PostgreSQL DDL.
+It checks that the PostgreSQL DDL declares 51 tables, maps all 49 current SQLite source tables, includes the two PostgreSQL-only Quiz caches, defines 18 indexes and 31 generated identity columns, keeps foreign keys within the declared schema and in dependency-safe order (allowing self-references), and contains no obvious SQLite-only syntax.
 
 This is a static schema check only. It does not connect to Railway, execute DDL, or prove that runtime queries have been ported.
 
@@ -189,7 +189,7 @@ GitHub Actions run `47312281338` passed TypeScript and production build after th
 
 ## PostgreSQL integration test: schema correction
 
-The first real PostgreSQL 16 run exposed a schema/index mismatch: the generated schema created an index referencing `messages.client_msg_id`, but the source SQLite `messages` table has no such column. Replaced it with an index on the existing `chat_id`, `sender_id`, and `created_at` columns. TypeScript and production build had passed before this runtime schema check; the integration suite is being rerun against PostgreSQL 16.
+The first real PostgreSQL 16 run exposed a schema/index mismatch: the generated schema created an index referencing `messages.client_msg_id`, but the source SQLite `messages` table has no such column. Added the compatibility column explicitly and indexed `(chat_id, sender_id, client_msg_id)`. The current PostgreSQL schema is 51 tables: the 49 SQLite source tables plus two Quiz cache tables.
 
 
 ## PostgreSQL auth and messaging integration verification
@@ -256,3 +256,13 @@ bun run db:import-postgres -- --execute
 The importer refuses to run if any PostgreSQL application table already contains rows. It imports only compatible tables and columns, preserves IDs, follows PostgreSQL foreign-key dependency order, resets identity sequences, and verifies imported row counts inside the same transaction. A failure rolls the import back. SQLite export files contain private account and session hashes; keep them outside Git and restrict access.
 
 The importer has not been run against the production SQLite database or Railway PostgreSQL service. Keep data/nex.db and the uploads directory untouched as rollback material.
+
+
+## SQLite-to-PostgreSQL import safeguards and test coverage
+
+- The importer now requires the exact reviewed set of 49 SQLite source tables. Missing, duplicate, or unexpected source tables stop the import rather than silently omitting data.
+- Every manifest row count and JSON file is validated before connecting to PostgreSQL. File names must be plain JSON basenames within the export directory.
+- The target must contain zero rows in every PostgreSQL schema table. The importer repeats this check after acquiring exclusive table locks inside its transaction.
+- Import is dependency-ordered, preserves explicit IDs, resets identity sequences, and verifies imported row counts before commit.
+- PostgreSQL CI now tests a complete 49-table export fixture in a separate disposable database. Coverage includes dry-run non-mutation, users and sessions, device vault/account relationships, chats and members, messages/replies, identity sequence advancement, and refusal to import into a non-empty target.
+- The import integration test database is created and dropped by the test itself; it does not share data with the auth integration suite.
