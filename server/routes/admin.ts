@@ -148,6 +148,26 @@ adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
   });
 });
 
+adminRouter.get('/registrations-history', (_req: AuthenticatedRequest, res) => {
+  const registrations = db.prepare(`
+    SELECT u.id, u.phone, u.username, u.full_name, u.avatar_url, u.role, u.status,
+           u.created_at, u.last_login_at,
+           (SELECT mh.action FROM moderation_history mh WHERE mh.user_id = u.id
+            ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS last_action,
+           (SELECT mh.created_at FROM moderation_history mh WHERE mh.user_id = u.id
+            ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS last_action_at,
+           (SELECT a.username FROM moderation_history mh
+            LEFT JOIN users a ON a.id = mh.admin_id
+            WHERE mh.user_id = u.id
+            ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS action_by
+    FROM users u
+    WHERE u.role = 'user'
+    ORDER BY u.created_at DESC
+    LIMIT 300
+  `).all();
+  res.json({ registrations });
+});
+
 adminRouter.get('/users', (req: AuthenticatedRequest, res) => {
   const q = String(req.query.q || '').trim();
   const status = String(req.query.status || '').trim();

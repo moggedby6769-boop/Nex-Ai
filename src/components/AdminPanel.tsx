@@ -112,6 +112,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [overview, setOverview] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [pendingUsers, setPendingUsers] = useState<any[]>([]);
+  const [registrationHistory, setRegistrationHistory] = useState<any[]>([]);
   const [resets, setResets] = useState<any[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState('');
@@ -235,12 +236,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         setOverview(ov.overview);
         setEconomy(ec);
       } else if (tab === 'pending') {
-        const [uPending, rData] = await Promise.all([
+        const [uPending, rData, historyData] = await Promise.all([
           apiFetch('/api/admin/users?status=pending'),
           apiFetch('/api/admin/password-resets'),
+          apiFetch('/api/admin/registrations-history'),
         ]);
         setPendingUsers(uPending.users || []);
         setResets(rData.resets || []);
+        setRegistrationHistory(historyData.registrations || []);
       } else if (tab === 'users') {
         const [uData, gData] = await Promise.all([
           apiFetch(`/api/admin/users?q=${encodeURIComponent(userSearch)}&status=${encodeURIComponent(userStatusFilter)}`),
@@ -358,13 +361,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       if (refreshing) return;
       refreshing = true;
       try {
-        const [usersData, resetsData] = await Promise.all([
+        const [usersData, resetsData, historyData] = await Promise.all([
           apiFetch('/api/admin/users?status=pending'),
           apiFetch('/api/admin/password-resets'),
+          apiFetch('/api/admin/registrations-history'),
         ]);
         if (active) {
           setPendingUsers(usersData.users || []);
           setResets(resetsData.resets || []);
+          setRegistrationHistory(historyData.registrations || []);
           setErrorBanner('');
         }
       } catch (err: any) {
@@ -374,7 +379,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       }
     };
     refreshPending();
-    const timer = window.setInterval(refreshPending, 30000);
+    const timer = window.setInterval(refreshPending, 5000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -794,6 +799,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   </div>
                 ))
               )}
+            </div>
+
+            <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E] overflow-hidden">
+              <div className="p-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <div className="text-sm font-bold">Registration history</div>
+                <div className="text-xs text-slate-500 mt-1">Latest 300 accounts · newest first</div>
+              </div>
+              {registrationHistory.length === 0 ? (
+                <p className="p-5 text-xs text-slate-500">No registrations yet.</p>
+              ) : registrationHistory.map((u) => (
+                <div key={u.id} className="px-4 py-3 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">{u.full_name} · @{u.username}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{u.phone} · {new Date(u.created_at + 'Z').toLocaleString()}</div>
+                    {u.last_action && <div className="text-[10px] text-slate-400 mt-0.5">{u.last_action.replace('_', ' ')}{u.action_by ? ' by @' + u.action_by : ' · system'}</div>}
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${u.status === 'approved' ? 'bg-green-500/10 text-green-500' : u.status === 'pending' ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>{u.status}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}

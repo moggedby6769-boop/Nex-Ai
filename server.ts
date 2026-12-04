@@ -3,7 +3,8 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
-import { initDatabase } from './server/db.ts';
+import { db, getPlatformSettings, initDatabase } from './server/db.ts';
+import { createNotification } from './server/security.ts';
 import { attachWebSocketServer } from './server/realtime.ts';
 import { authRouter } from './server/routes/auth.ts';
 import { socialRouter } from './server/routes/social.ts';
@@ -16,6 +17,39 @@ import { quizRouter } from './server/routes/quiz.ts';
 
 async function startServer() {
   initDatabase();
+
+  // Auto-approve registrations after the configured delay (0 disables it).
+  const autoApprovePendingRegistrations = () => {
+    const seconds = Number(getPlatformSettings().registration_auto_approve_seconds ?? 30);
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const approvedUsers = db.transaction(() => {
+      const candidates = db.prepare(`
+        SELECT id, username FROM users
+        WHERE status = 'pending' AND role = 'user'
+          AND datetime(created_at) <= datetime('now', '-' || ? || ' seconds')
+      `).all(Math.floor(seconds)) as { id: number; username: string }[];
+      const update = db.prepare(`
+        UPDATE users SET status = 'approved', updated_at = datetime('now')
+        WHERE id = ? AND status = 'pending'
+      `);
+      const history = db.prepare(`
+        INSERT INTO moderation_history (user_id, admin_id, action, reason)
+        VALUES (?, NULL, 'auto_approved', 'Automatically approved after the configured registration delay')
+      `);
+      return candidates.filter((user) => {
+        const result = update.run(user.id);
+        if (result.changes === 0) return false;
+        history.run(user.id);
+        return true;
+      });
+    })();
+    for (const user of approvedUsers) {
+      createNotification(user.id, 'account_status', 'Account Approved', 'Your NEX account was automatically approved. Welcome!', {});
+    }
+  };
+  autoApprovePendingRegistrations();
+  const registrationApprovalTimer = setInterval(autoApprovePendingRegistrations, 5000);
+  registrationApprovalTimer.unref?.();
 
   const app = express();
   app.set('trust proxy', 1);
