@@ -3,6 +3,7 @@
  * Accepts ISO strings, SQL-style UTC strings, Unix seconds and Unix milliseconds.
  */
 export function parseNexDate(value: unknown): Date | null {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (value === null || value === undefined || value === '') return null;
 
   let date: Date;
