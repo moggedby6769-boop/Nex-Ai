@@ -309,7 +309,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     <button
                       key={key}
                       type="button"
-                      disabled={loading || (key !== 'clear' && key !== 'back' && adminCode.length >= 12)}
+                      disabled={loading || (key !== 'clear' && key !== 'back' && adminCode.length >= 4)}
                       onClick={() => {
                         if (key === 'clear') setAdminCode('');
                         else if (key === 'back') setAdminCode((value) => value.slice(0, -1));
