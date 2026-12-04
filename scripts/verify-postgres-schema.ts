@@ -98,15 +98,20 @@ for (const match of postgresRuntime.matchAll(/ALTER TABLE\s+([a-z_][a-z0-9_]*)([
   }
 }
 
-assert.deepEqual(
-  [...sqliteColumns.keys()].sort(),
-  [...SQLITE_SOURCE_TABLES].sort(),
+const sourceTableNames = [...sqliteColumns.keys()].sort();
+const expectedSourceTableNames = [...SQLITE_SOURCE_TABLES].sort();
+assert(
+  sourceTableNames.length === expectedSourceTableNames.length &&
+    sourceTableNames.every((table, index) => table === expectedSourceTableNames[index]),
   'SQLite source table registry does not match server/db.ts',
 );
 for (const table of SQLITE_SOURCE_TABLES) {
   const source = [...(sqliteColumns.get(table) || [])].sort();
   const target = [...(postgresColumns.get(table) || [])].sort();
-  assert.deepEqual(target, source, `SQLite/PostgreSQL column mismatch in ${table}`);
+  assert(
+    source.length === target.length && source.every((column, index) => column === target[index]),
+    `SQLite/PostgreSQL column mismatch in ${table}: SQLite=[${source.join(', ')}], PostgreSQL=[${target.join(', ')}]`,
+  );
 }
 console.log(`SQLite/PostgreSQL column parity verified for ${SQLITE_SOURCE_TABLES.length} source tables.`);
 
