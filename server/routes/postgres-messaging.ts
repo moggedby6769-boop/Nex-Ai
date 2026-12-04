@@ -3,8 +3,10 @@
  * This router is not mounted until the complete API migration is verified.
  */
 import { Router, type Request, type Response } from 'express';
+import crypto from 'crypto';
 import type { Pool } from 'pg';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
+import { normalizeUsername } from '../auth-shared.ts';
 import { withPostgresTransaction } from '../postgres.ts';
 
 async function hydratePostgresMessage(pool: Pool, messageId: number, viewerId: number) {
@@ -250,6 +252,85 @@ export function createPostgresMessagingRouter(pool: Pool) {
     } catch {
       console.error('NEX PostgreSQL private chat creation failed.');
       return res.status(503).json({ error: 'Private chat could not be created.' });
+    }
+  });
+
+
+  router.post('/chats/group', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const actorName = String((req as any).authUser.full_name || 'A user');
+    const title = String(req.body?.title || '').trim();
+    const description = String(req.body?.description || '').trim().slice(0, 300);
+    const avatarUrl = String(req.body?.avatar_url || '').trim();
+    const isPublic = req.body?.is_public ? 1 : 0;
+    const memberIds: number[] = Array.isArray(req.body?.memberIds) ? req.body.memberIds.map(Number) : [];
+    if (title.length < 2 || title.length > 80) return res.status(400).json({ error: 'Group name must be 2–80 characters.' });
+    const inviteCode = crypto.randomBytes(6).toString('hex');
+    try {
+      const chatId = await withPostgresTransaction(pool, async client => {
+        const created = await client.query(
+          "INSERT INTO chats (type, title, description, avatar_url, is_public, invite_code, created_by) VALUES ('group', $1, $2, $3, $4, $5, $6) RETURNING id",
+          [title, description, avatarUrl, isPublic, inviteCode, userId],
+        );
+        const id = Number(created.rows[0].id);
+        await client.query(
+          "INSERT INTO chat_members (chat_id, user_id, role, can_post, can_delete, can_ban, can_invite) VALUES ($1, $2, 'owner', 1, 1, 1, 1)",
+          [id, userId],
+        );
+        for (const targetId of [...new Set(memberIds)]) {
+          if (!Number.isSafeInteger(targetId) || targetId < 1 || targetId === userId) continue;
+          const exists = await client.query("SELECT 1 FROM users WHERE id = $1 AND status = 'approved'", [targetId]);
+          if (exists.rows[0]) {
+            await client.query(
+              "INSERT INTO chat_members (chat_id, user_id, role, can_post, can_delete, can_ban, can_invite) VALUES ($1, $2, 'member', 1, 0, 0, 1) ON CONFLICT (chat_id, user_id) DO NOTHING",
+              [id, targetId],
+            );
+          }
+        }
+        await client.query(
+          "INSERT INTO messages (chat_id, sender_id, type, content) VALUES ($1, $2, 'system', $3)",
+          [id, userId, `${actorName} created group "${title}"`],
+        );
+        return id;
+      });
+      const row = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE c.id = $1 AND cm.user_id = $2`, [chatId, userId]);
+      return res.status(201).json({ chat: await buildPostgresChatSummary(pool, row.rows[0], userId) });
+    } catch {
+      console.error('NEX PostgreSQL group creation failed.');
+      return res.status(503).json({ error: 'Group could not be created.' });
+    }
+  });
+
+  router.post('/chats/channel', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const title = String(req.body?.title || '').trim();
+    const description = String(req.body?.description || '').trim().slice(0, 300);
+    const avatarUrl = String(req.body?.avatar_url || '').trim();
+    const isPublic = req.body?.is_public ? 1 : 0;
+    const username = req.body?.username ? normalizeUsername(String(req.body.username)) : null;
+    if (title.length < 2 || title.length > 80) return res.status(400).json({ error: 'Channel name must be 2–80 characters.' });
+    if (isPublic && !username) return res.status(400).json({ error: 'Public channels require a valid @username.' });
+    const inviteCode = crypto.randomBytes(6).toString('hex');
+    try {
+      const created = await withPostgresTransaction(pool, async client => {
+        const result = await client.query(
+          "INSERT INTO chats (type, title, description, avatar_url, username, is_public, invite_code, created_by) VALUES ('channel', $1, $2, $3, $4, $5, $6, $7) RETURNING id",
+          [title, description, avatarUrl, username, isPublic, inviteCode, userId],
+        );
+        const id = Number(result.rows[0].id);
+        await client.query(
+          "INSERT INTO chat_members (chat_id, user_id, role, can_post, can_delete, can_ban, can_invite) VALUES ($1, $2, 'owner', 1, 1, 1, 1)",
+          [id, userId],
+        );
+        await client.query("INSERT INTO messages (chat_id, sender_id, type, content) VALUES ($1, $2, 'system', $3)", [id, userId, `Channel "${title}" created`]);
+        return id;
+      });
+      const row = await pool.query(`SELECT ${POSTGRES_CHAT_SELECT} FROM chats c JOIN chat_members cm ON cm.chat_id = c.id WHERE c.id = $1 AND cm.user_id = $2`, [created, userId]);
+      return res.status(201).json({ chat: await buildPostgresChatSummary(pool, row.rows[0], userId) });
+    } catch (error: any) {
+      if (error?.code === '23505') return res.status(409).json({ error: 'Channel username is already taken.' });
+      console.error('NEX PostgreSQL channel creation failed.');
+      return res.status(503).json({ error: 'Channel could not be created.' });
     }
   });
 
