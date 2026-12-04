@@ -2234,7 +2234,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       {/* Explicit Confirmation Dialog Before Granting / Adjusting Stars */}
       {confirmStarsPayload && (
