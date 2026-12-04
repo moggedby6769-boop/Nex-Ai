@@ -2710,5 +2710,5 @@ body { position:relative !important; overflow-y:hidden !important; }
   background-size:320px 290px;
   animation:nex-global-twinkle 7s ease-in-out infinite alternate;
 }
-.nex-quiz-view > :not(style):not(::before) { position:relative; z-index:1; }
+.nex-quiz-view > header, .nex-quiz-view > main { position:relative; z-index:1; }
 .nex-quiz-view > nav { z-index:120 !important; }
