@@ -121,3 +121,16 @@ A deeper comparison of `formatSelfUser`, login status handling, and SQLite `ensu
 The explicit `initializePostgresSchema(pool)` operation now adds these columns with idempotent `ADD COLUMN IF NOT EXISTS` statements inside the same transaction as base schema creation. It remains opt-in and is not called at server startup. This correction is necessary before auth queries can safely rely on the PostgreSQL schema.
 
 The auth route and security middleware audit also confirmed that login, `/me`, session refresh, account switching/removal, logout, session revocation, password changes, password-reset requests, and email verification all use synchronous SQLite calls. They must be converted as one async request-path workflow; no runtime switch is safe yet.
+
+
+## Session resolution progress
+
+The isolated PostgreSQL auth repository now also has an async session resolver for bearer-token and active device-vault authentication. It:
+- rejects revoked or expired sessions;
+- checks that the account is approved;
+- automatically clears an elapsed temporary suspension;
+- refreshes session expiry and last-seen timestamps;
+- expires premium status when its end date has passed;
+- includes an async equivalent of the admin-claim-needed check.
+
+These are repository functions only. The existing `security.ts` middleware still uses SQLite and has not been switched. The next safe step is to port the auth routes and middleware together, then run integration tests against a non-production PostgreSQL database.
