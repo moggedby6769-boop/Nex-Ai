@@ -21,6 +21,25 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 }
 
 const DB_PATH = path.join(DATA_DIR, 'nex.db');
+
+// When a Railway Volume is first attached, preserve the existing ephemeral SQLite
+// database and uploaded files by copying them into the mounted persistent directory.
+if (RAILWAY_VOLUME_DIR) {
+  const legacyDbPath = path.resolve(process.cwd(), 'data', 'nex.db');
+  if (path.resolve(legacyDbPath) !== path.resolve(DB_PATH) && !fs.existsSync(DB_PATH) && fs.existsSync(legacyDbPath)) {
+    fs.copyFileSync(legacyDbPath, DB_PATH);
+    for (const suffix of ['-wal', '-shm']) {
+      const source = legacyDbPath + suffix;
+      if (fs.existsSync(source)) fs.copyFileSync(source, DB_PATH + suffix);
+    }
+  }
+
+  const legacyUploadsDir = path.resolve(process.cwd(), 'uploads');
+  if (path.resolve(legacyUploadsDir) !== path.resolve(UPLOADS_DIR) && fs.existsSync(legacyUploadsDir)) {
+    fs.cpSync(legacyUploadsDir, UPLOADS_DIR, { recursive: true, force: false, errorOnExist: false });
+  }
+}
+
 export const db = new Database(DB_PATH);
 
 db.pragma('journal_mode = WAL');
