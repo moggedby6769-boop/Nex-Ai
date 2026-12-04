@@ -198,17 +198,8 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     }, 12000);
     return () => window.clearInterval(timer);
   }, []);
-  useEffect(() => {
-    if (!syncReady) return;
-    const today = (() => { const d = new Date(); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); })();
-    const yesterdayDate = new Date(); yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-    const yesterday = [yesterdayDate.getFullYear(), String(yesterdayDate.getMonth() + 1).padStart(2, '0'), String(yesterdayDate.getDate()).padStart(2, '0')].join('-');
-    setData(prev => {
-      if (prev.lastDay === today) return prev;
-      const activityDays = [...new Set([...(prev.activityDays || []), today])].slice(-365);
-      return { ...prev, lastDay: today, streak: prev.lastDay === yesterday ? prev.streak + 1 : 1, activityDays };
-    });
-  }, [syncReady]);
+  // A streak is recorded only after a lesson is completed.
+  // Opening Quiz or refreshing the app must never count as a study day.
   useEffect(() => {
     if (tab !== 'leaderboard') return;
     apiFetch('/api/quiz/leaderboard').then((result) => {
