@@ -246,12 +246,12 @@ try {
     [realtimeChatId, firstLogin.user.id, 'owner', secondLogin.user.id, 'member'],
   );
   const firstSocket = await connectPostgresSocket(base, firstLogin.token);
-  const secondSocket = await connectPostgresSocket(base, secondLogin.token);
   const secondPresence = waitForPostgresSocketEvent(
     firstSocket,
     'presence:update',
     payload => Number(payload.userId) === Number(secondLogin.user.id) && payload.online === true,
   );
+  const secondSocket = await connectPostgresSocket(base, secondLogin.token);
   await secondPresence;
   const typingUpdate = waitForPostgresSocketEvent(
     secondSocket,
@@ -1098,6 +1098,7 @@ try {
 
   console.log('PostgreSQL auth integration tests passed: registration, login, session persistence, device accounts, switching, email request, and password change.');
 } finally {
+  for (const socket of wsServer.clients) socket.terminate();
   await new Promise<void>(resolve => wsServer.close(() => resolve()));
   if (listening) await new Promise<void>(resolve => server.close(() => resolve()));
   await pool.end();
