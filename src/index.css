@@ -2404,3 +2404,277 @@ body { overscroll-behavior:none; }
   background-size:340px 300px;
   animation:nex-global-twinkle 7s ease-in-out infinite alternate;
 }
+
+
+/* NEX stage 3 — authoritative viewport + navigation rules.
+   Earlier iterations left conflicting capsule transforms and duplicate safe-area padding. */
+html, body, #root {
+  width:100% !important;
+  max-width:100% !important;
+  height:100% !important;
+  min-height:100dvh !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow-x:hidden !important;
+  background:#000 !important;
+}
+body { position:relative !important; overflow-y:hidden !important; }
+#root { height:100dvh !important; min-height:100dvh !important; }
+.nex-app-shell {
+  position:relative !important;
+  inset:auto !important;
+  display:flex !important;
+  flex-direction:column !important;
+  width:100% !important;
+  max-width:100% !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  transform:none !important;
+  filter:none !important;
+  perspective:none !important;
+  background:#000 !important;
+  isolation:isolate;
+}
+.nex-global-stars {
+  position:absolute !important;
+  inset:0 !important;
+  z-index:0 !important;
+  pointer-events:none !important;
+  opacity:.52;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  position:relative !important;
+  z-index:1 !important;
+  display:flex !important;
+  flex:1 1 0% !important;
+  width:100% !important;
+  height:0 !important;
+  min-height:0 !important;
+  max-width:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  transform:none !important;
+  filter:none !important;
+  background:transparent !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 > main {
+  display:flex !important;
+  flex:1 1 0% !important;
+  width:100% !important;
+  height:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  max-width:100% !important;
+  margin:0 !important;
+  padding:0 0 calc(84px + env(safe-area-inset-bottom,0px)) !important;
+  overflow:hidden !important;
+  background:transparent !important;
+}
+.nex-app-shell :is(.nex-chat-screen,.nex-contacts-screen,.nex-settings-screen,.nex-admin-screen) {
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  min-height:0 !important;
+  background:transparent !important;
+}
+.nex-app-shell aside > div:first-child {
+  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+}
+.nex-chat-screen > header {
+  height:auto !important;
+  min-height:calc(56px + env(safe-area-inset-top,0px)) !important;
+  padding-top:max(10px,env(safe-area-inset-top,0px)) !important;
+  background:#000 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.nex-contacts-screen > header,
+.nex-admin-screen > header,
+.nex-settings-screen > div:first-child {
+  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+}
+.nex-app-shell :is(.nex-chat-screen,.nex-contacts-screen,.nex-settings-screen,.nex-admin-screen) {
+  overflow-x:hidden !important;
+}
+.nex-app-shell aside,
+.nex-app-shell aside > div,
+.nex-app-shell aside > div > div {
+  min-width:0 !important;
+  max-width:100% !important;
+}
+.nex-app-shell aside { background:#000 !important; }
+.nex-app-shell aside > div:first-child,
+.nex-app-shell aside > div:nth-child(2),
+.nex-app-shell aside > div:nth-child(3) { background:#000 !important; }
+.nex-chat-screen > .pointer-events-none.absolute.-inset-4 {
+  display:none !important;
+}
+.nex-app-shell :is([class*="bg-[#20222E"],[class*="bg-[#1a1c26"],[class*="bg-[#1A1C26"],[class*="bg-[#1C1C1E"],[class*="bg-[#2C2C2E"],[class*="bg-slate-800"],[class*="bg-slate-900"],[class*="bg-zinc-800"],[class*="bg-gray-800"]) {
+  background-color:#0b0c10 !important;
+}
+.nex-app-shell :is([class*="bg-[#F2F2F7"],[class*="bg-[#E5E5EA"],[class*="bg-white"]) {
+  background-color:#0b0c10 !important;
+}
+.nex-app-shell :is(input,textarea,select) {
+  max-width:100% !important;
+  min-width:0 !important;
+  background:#101116 !important;
+  color:#fff !important;
+  border-color:rgba(255,255,255,.1) !important;
+}
+
+/* Never use a translated, centered capsule for the main app bar. */
+.nex-bottom-nav-dock {
+  position:absolute !important;
+  inset:auto 0 0 0 !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  transform:none !important;
+  translate:none !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:auto !important;
+  min-height:76px !important;
+  margin:0 !important;
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px)) !important;
+  display:grid !important;
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+  gap:3px !important;
+  border:0 !important;
+  border-top:1px solid rgba(255,255,255,.1) !important;
+  border-radius:0 !important;
+  background:#000 !important;
+  box-shadow:0 -8px 26px rgba(0,0,0,.45) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  z-index:120 !important;
+}
+.nex-bottom-nav-item {
+  display:flex !important;
+  flex:1 1 0% !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:58px !important;
+  padding:5px 1px !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:3px !important;
+  border:1px solid transparent !important;
+  border-radius:14px !important;
+  background:transparent !important;
+  color:rgba(255,255,255,.62) !important;
+  overflow:hidden !important;
+  transform:none !important;
+}
+.nex-bottom-nav-item.is-active {
+  color:#fff !important;
+  border-color:rgba(117,103,255,.22) !important;
+  background:rgba(108,92,255,.13) !important;
+  box-shadow:inset 0 0 0 1px rgba(117,103,255,.08) !important;
+}
+.nex-bottom-nav-icon { width:24px !important;height:24px !important;flex:0 0 24px !important; }
+.nex-bottom-nav-label {
+  width:100% !important;
+  font-size:11px !important;
+  line-height:14px !important;
+  white-space:nowrap !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  text-align:center !important;
+}
+.nex-app-shell > div:has(> nav.nex-bottom-nav-dock) {
+  display:block !important;
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:0 !important;
+  padding:0 !important;
+  margin:0 !important;
+  overflow:visible !important;
+  transform:none !important;
+  filter:none !important;
+}
+.nex-app-shell > div:has(> nav.nex-bottom-nav-dock) > nav.nex-bottom-nav-dock {
+  position:absolute !important;
+}
+.nex-app-shell > div:has(> nav.nex-bottom-nav-dock) ~ * { position:relative; }
+
+/* Quiz uses the same opaque, full-width bottom strip and safe-area contract. */
+.nex-quiz-view {
+  position:fixed !important;
+  inset:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  margin:0 !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  background:#000 !important;
+}
+.nex-quiz-view > header {
+  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  background:#000 !important;
+}
+.nex-quiz-view > main {
+  flex:1 1 0% !important;
+  height:0 !important;
+  min-height:0 !important;
+  width:100% !important;
+  max-width:100% !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  padding-bottom:calc(92px + env(safe-area-inset-bottom,0px) + 16px) !important;
+}
+.nex-quiz-view > nav {
+  position:absolute !important;
+  inset:auto 0 0 0 !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  transform:none !important;
+  width:100% !important;
+  max-width:none !important;
+  min-height:76px !important;
+  padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px)) !important;
+  border:0 !important;
+  border-top:1px solid rgba(255,255,255,.1) !important;
+  border-radius:0 !important;
+  background:#000 !important;
+  box-shadow:0 -8px 26px rgba(0,0,0,.45) !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+  z-index:120 !important;
+}
+.nex-quiz-view > nav button { border-radius:14px !important; }
+.nex-quiz-view .nex-quiz-home-streak,
+.nex-quiz-view .nex-quiz-home-streak :is(div,span) {
+  background-color:transparent !important;
+}
+.nex-quiz-view .nex-quiz-home-streak {
+  background:#0b0c10 !important;
+  border-color:rgba(255,255,255,.1) !important;
+}
+.nex-quiz-view .nex-quiz-home-streak :is(.text-orange-200,.text-orange-100,.text-orange-200\\/70) {
+  color:rgba(255,255,255,.78) !important;
+}
+.nex-quiz-view [class*="from-[#2aabee]"] {
+  background:linear-gradient(120deg,#6c5cff,#3d8bff) !important;
+}
+@media(max-width:639px) {
+  .nex-bottom-nav-dock { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nex-global-stars { animation:none !important; }
+  .nex-bottom-nav-item,.nex-app-shell button,.nex-quiz-view button { transition:none !important; }
+}
