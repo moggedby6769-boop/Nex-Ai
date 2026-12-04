@@ -67,13 +67,23 @@ async function main() {
     pool = createPostgresPool(testDatabaseUrl);
     await initializePostgresSchema(pool);
     const rowsByTable = new Map(tables.map(table => [table.name, table.rows]));
+    const columnInfo = await pool.query(
+      'SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position'
+    );
+    const columnsByTable = new Map<string, string[]>();
+    for (const column of columnInfo.rows) {
+      const columns = columnsByTable.get(column.table_name) || [];
+      columns.push(column.column_name);
+      columnsByTable.set(column.table_name, columns);
+    }
     const manifest = {
       format: 'nex-sqlite-json-v2',
       exportedAt: new Date().toISOString(),
       sourceDatabase: 'fixture.db',
       tables: SQLITE_SOURCE_TABLES.map(name => {
         const rows = rowsByTable.get(name) || [];
-        return { name, rows: rows.length, file: name + '.json' };
+        const columns = columnsByTable.get(name) || [];
+        return { name, rows: rows.length, file: name + '.json', columns: columns.map(column => ({ name: column })) };
       }),
     };
     fs.writeFileSync(path.join(exportDir, 'manifest.json'), JSON.stringify(manifest));
