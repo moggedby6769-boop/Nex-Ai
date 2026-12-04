@@ -7116,3 +7116,16 @@ body > .nex-bottom-nav-dock .nex-bottom-nav-item {
 body > .nex-bottom-nav-dock.nex-quiz-bottom-nav-dock {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
+
+
+/* Main and Quiz bottom docks: near-full-width layout with matching 7px edge/bottom spacing. */
+body > nav.nex-bottom-nav-dock,
+body > .nex-bottom-nav-dock {
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+  width: calc(100% - 14px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: translate3d(-50%, 0, 0) !important;
+}
