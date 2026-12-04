@@ -86,7 +86,10 @@ async function main() {
       return {
         name, rows: rows.length, file,
         sha256: createHash('sha256').update(serializedRows).digest('hex'),
+        createSql: 'CREATE TABLE "' + name + '" ()',
         columns: columns.map(column => ({ name: column })),
+        foreignKeys: [],
+        indexes: [],
       };
     });
     const manifest = {
@@ -94,8 +97,15 @@ async function main() {
       exportedAt: new Date().toISOString(),
       sourceDatabase: 'fixture.db',
       tables: manifestTables,
+      schemaObjects: manifestTables.map(table => ({ type: 'table', name: table.name, tbl_name: table.name, sql: table.createSql })),
     };
     fs.writeFileSync(path.join(exportDir, 'manifest.json'), JSON.stringify(manifest));
+
+    const verifiedExport = spawnSync('bun', ['run', 'scripts/verify-sqlite-export.ts', exportDir], {
+      encoding: 'utf8',
+      env: { ...process.env },
+    });
+    assert.equal(verifiedExport.status, 0, 'Standalone export verifier should accept a valid fixture: ' + verifiedExport.stderr);
 
     const dryRun = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.equal(dryRun.status, 0, 'Importer dry-run should succeed: ' + dryRun.stderr);
@@ -111,6 +121,12 @@ async function main() {
     });
     assert.notEqual(checksumRefused.status, 0, 'Importer must reject a modified export file');
     assert.match(checksumRefused.stderr + checksumRefused.stdout, /SHA-256 checksum mismatch/i);
+    const verifierRefused = spawnSync('bun', ['run', 'scripts/verify-sqlite-export.ts', exportDir], {
+      encoding: 'utf8',
+      env: { ...process.env },
+    });
+    assert.notEqual(verifierRefused.status, 0, 'Standalone verifier must reject a modified export file');
+    assert.match(verifierRefused.stderr + verifierRefused.stdout, /SHA-256 checksum mismatch/i);
     fs.writeFileSync(usersFile, originalUsersFile);
 
     const execute = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
@@ -145,7 +161,7 @@ async function main() {
     assert.notEqual(refused.status, 0, 'Importer must refuse a non-empty target database');
     assert.match(refused.stderr + refused.stdout, /target PostgreSQL tables are not empty/i);
 
-    console.log('PostgreSQL import integration test passed: dry-run, FK-linked data, IDs, self-reply, identity sequence, and non-empty-target refusal.');
+    console.log('PostgreSQL import integration test passed: export verification, checksum tamper rejection, dry-run, FK-linked data, IDs, self-reply, identity sequence, and non-empty-target refusal.');
   } finally {
     if (pool) await pool.end();
     try {
