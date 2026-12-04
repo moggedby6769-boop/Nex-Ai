@@ -1181,7 +1181,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             <div className="absolute bottom-0 inset-x-0 z-20 px-6 pt-12 pb-[max(28px,env(safe-area-inset-bottom))] flex items-center justify-between gap-4 bg-gradient-to-t from-black/75 to-transparent">
               <label className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1">
                 <ImageIcon className="w-5 h-5" />Gallery
-                <input type="file" accept={cameraMode === 'video' ? 'video/*' : 'image/*'} onChange={(e) => handleFileChange(e, cameraMode === 'video' ? 'video' : 'image')} className="hidden" />
+                <input type="file" accept={cameraMode === 'video' ? 'video/*' : 'image/*'} onChange={async (e) => { await handleFileChange(e, cameraMode === 'video' ? 'video' : 'image'); stopCameraStream(); }} className="hidden" />
               </label>
               {cameraMode === 'photo' ? (
                 <button onClick={captureCameraPhoto} aria-label="Take photo" className="w-[76px] h-[76px] rounded-full border-[5px] border-white bg-white/20 shadow-[0_0_0_3px_rgba(255,255,255,.25)]" />
