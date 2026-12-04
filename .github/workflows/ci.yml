@@ -51,5 +51,27 @@ jobs:
         run: bun run lint
       - name: Production build
         run: bun run build
+      - name: PostgreSQL runtime smoke test
+        run: |
+          set -e
+          bun run start:postgres > /tmp/nex-postgres-server.log 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/health; then
+              exit 0
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat /tmp/nex-postgres-server.log
+              exit 1
+            fi
+            sleep 1
+          done
+          cat /tmp/nex-postgres-server.log
+          exit 1
       - name: PostgreSQL auth integration tests
         run: bun run db:test-postgres-auth
