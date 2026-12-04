@@ -599,7 +599,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(result.kind==='stock')return res.status(409).json({error:'Limited edition gift is sold out.'});
       if(result.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
       if(result.kind==='chat')return res.status(403).json({error:'Target chat is not available.'});
-      if(result.notification)sendPostgresToUser(recipientId,'notification:new',result.notification);
+      if(result.notification)sendPostgresToUser(Number(recipientId),'notification:new',result.notification);
       if(result.chatId&&result.msgId)await sendPostgresToChatMembers(pool,Number(result.chatId),'message:new',{chatId:result.chatId,message:{id:result.msgId,chat_id:result.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+result.gift.name),metadata:result.giftMeta,reactions:[],created_at:new Date().toISOString()}});
       return res.status(201).json({success:true,balance:result.balance,inventoryId:result.inventoryId,serialNumber:result.serial,chatId:result.chatId});
     }catch(error:any){if(error?.code==='OUT_OF_STOCK')return res.status(409).json({error:'Limited edition gift is sold out.'});if(error?.code==='TARGET_CHAT_INVALID')return res.status(403).json({error:'Target chat is not available.'});return res.status(503).json({error:'Gift purchase failed.'});}
