@@ -42,7 +42,7 @@ for (const match of sql.matchAll(/CREATE TABLE IF NOT EXISTS\s+([a-z_]+)\s*\(([\
 
 function extractTableColumns(source: string): Map<string, Set<string>> {
   const result = new Map<string, Set<string>>();
-  const pattern = /CREATE TABLE(?: IF NOT EXISTS)?\\s+["`]?([a-z_][a-z0-9_]*)["`]?\\s*\\(/gi;
+  const pattern = /CREATE TABLE(?: IF NOT EXISTS)?\s+["`]?([a-z_][a-z0-9_]*)["`]?\s*\(/gi;
   for (const match of source.matchAll(pattern)) {
     const table = match[1];
     const open = match.index! + match[0].lastIndexOf('(');
@@ -68,7 +68,7 @@ function extractTableColumns(source: string): Map<string, Set<string>> {
     parts.push(body.slice(start));
     const columns = new Set<string>();
     for (const part of parts) {
-      const name = part.trim().match(/^["`]?([a-z_][a-z0-9_]*)["`]?\\s+/i)?.[1];
+      const name = part.trim().match(/^["`]?([a-z_][a-z0-9_]*)["`]?\s+/i)?.[1];
       if (name && !['PRIMARY', 'FOREIGN', 'UNIQUE', 'CHECK', 'CONSTRAINT'].includes(name.toUpperCase())) {
         columns.add(name);
       }
@@ -84,16 +84,16 @@ const postgresRuntime = fs.readFileSync(path.join(projectRoot, 'server/postgres.
 const sqliteColumns = extractTableColumns(sqliteSource);
 const postgresColumns = extractTableColumns(POSTGRES_SCHEMA_SQL);
 
-for (const match of sqliteSource.matchAll(/ensureColumn\\(\\s*['"]([^'"]+)['"]\\s*,\\s*['"]([^'"]+)['"]/gi)) {
+for (const match of sqliteSource.matchAll(/ensureColumn\(\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]+)['"]/gi)) {
   sqliteColumns.get(match[1])?.add(match[2]);
 }
-for (const match of POSTGRES_SCHEMA_SQL.matchAll(/ALTER TABLE\\s+([a-z_][a-z0-9_]*)[\\s\\S]*?;/gi)) {
-  for (const column of match[0].matchAll(/ADD COLUMN(?: IF NOT EXISTS)?\\s+([a-z_][a-z0-9_]*)/gi)) {
+for (const match of POSTGRES_SCHEMA_SQL.matchAll(/ALTER TABLE\s+([a-z_][a-z0-9_]*)[\s\S]*?;/gi)) {
+  for (const column of match[0].matchAll(/ADD COLUMN(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)/gi)) {
     postgresColumns.get(match[1])?.add(column[1]);
   }
 }
-for (const match of postgresRuntime.matchAll(/ALTER TABLE\\s+([a-z_][a-z0-9_]*)([\\s\\S]*?);/gi)) {
-  for (const column of match[2].matchAll(/ADD COLUMN(?: IF NOT EXISTS)?\\s+([a-z_][a-z0-9_]*)/gi)) {
+for (const match of postgresRuntime.matchAll(/ALTER TABLE\s+([a-z_][a-z0-9_]*)([\s\S]*?);/gi)) {
+  for (const column of match[2].matchAll(/ADD COLUMN(?: IF NOT EXISTS)?\s+([a-z_][a-z0-9_]*)/gi)) {
     postgresColumns.get(match[1])?.add(column[1]);
   }
 }
