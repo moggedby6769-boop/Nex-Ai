@@ -279,6 +279,62 @@ try {
   assert.equal(auditLogs.status, 200, 'admin should load audit logs');
   assert.ok(Array.isArray((await auditLogs.json() as any).logs));
 
+  const packageSeed = await pool.query(
+    "INSERT INTO stars_packages (name,stars_amount,price_uzs,bonus_stars,is_popular,is_enabled) VALUES ('CI Stars',100,10000,10,0,1) RETURNING id"
+  );
+  const packageId = Number(packageSeed.rows[0].id);
+  const patchPackage = await request(base, `/api/admin/economy/packages/${packageId}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ price_uzs: 12000, bonus_stars: 20 }),
+  });
+  assert.equal(patchPackage.status, 200, 'admin should update Stars package');
+
+  const planSeed = await pool.query(
+    "INSERT INTO premium_plans (name,duration_days,price_uzs,price_stars,benefits_json,is_enabled) VALUES ('CI Premium',30,50000,500,'[]',1) RETURNING id"
+  );
+  const planId = Number(planSeed.rows[0].id);
+  const patchPlan = await request(base, `/api/admin/economy/plans/${planId}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ price_uzs: 55000, is_enabled: true }),
+  });
+  assert.equal(patchPlan.status, 200, 'admin should update Premium plan');
+
+  const paymentSeed = await pool.query(
+    "INSERT INTO payment_transactions (user_id,provider,item_type,item_id,amount_uzs,status,idempotency_key) VALUES ($1,'click','stars_package',$2,12000,'verified',$3) RETURNING id",
+    [secondLogin.user.id,packageId,`ci-payment-${suffix}`],
+  );
+  const refundPayment = await request(base, `/api/admin/economy/payments/${paymentSeed.rows[0].id}/refund`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(refundPayment.status, 200, 'admin should refund verified payment');
+  const refunded = await pool.query('SELECT status FROM payment_transactions WHERE id=$1',[paymentSeed.rows[0].id]);
+  assert.equal(refunded.rows[0].status,'refunded');
+
+  const telegramStarsOrder = await pool.query(
+    "INSERT INTO telegram_purchase_orders (user_id,item_type,item_id,item_name,amount_uzs,reason,status,idempotency_key) VALUES ($1,'stars_package',$2,'CI Stars',12000,'manual payment','pending',$3) RETURNING id",
+    [secondLogin.user.id,packageId,`ci-telegram-stars-${suffix}`],
+  );
+  const resolveStarsOrder = await request(base, `/api/admin/economy/telegram-orders/${telegramStarsOrder.rows[0].id}/resolve`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ action: 'confirm' }),
+  });
+  assert.equal(resolveStarsOrder.status,200,'admin should confirm Telegram Stars order');
+  assert.equal((await resolveStarsOrder.json() as any).credited,120);
+
+  const telegramPremiumOrder = await pool.query(
+    "INSERT INTO telegram_purchase_orders (user_id,item_type,item_id,item_name,amount_uzs,reason,status,idempotency_key) VALUES ($1,'premium_plan',$2,'CI Premium',55000,'manual payment','pending',$3) RETURNING id",
+    [secondLogin.user.id,planId,`ci-telegram-premium-${suffix}`],
+  );
+  const resolvePremiumOrder = await request(base, `/api/admin/economy/telegram-orders/${telegramPremiumOrder.rows[0].id}/resolve`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ action: 'confirm' }),
+  });
+  assert.equal(resolvePremiumOrder.status,200,'admin should confirm Telegram Premium order');
+  const premiumAfterTelegramOrder = await pool.query('SELECT is_premium,premium_expires_at FROM users WHERE id=$1',[secondLogin.user.id]);
+  assert.equal(Number(premiumAfterTelegramOrder.rows[0].is_premium),1);
+  assert.ok(premiumAfterTelegramOrder.rows[0].premium_expires_at);
+
+
 
   const confirmOrder = await request(base, `/api/admin/marketplace/orders/${marketplaceOrder.order.id}`, {
     method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
