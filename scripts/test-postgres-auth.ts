@@ -85,8 +85,8 @@ try {
   );
   assert.ok(savedChat.rows[0], 'registration should create Saved Messages');
   const insertedMessage = await pool.query(
-    "INSERT INTO messages (chat_id, sender_id, type, content) VALUES ($1, $2, 'text', $3) RETURNING id",
-    [savedChat.rows[0].id, firstLogin.user.id, 'NEX PostgreSQL persistence check'],
+    "INSERT INTO messages (chat_id, sender_id, type, content, client_msg_id) VALUES ($1, $2, 'text', $3, $4) RETURNING id",
+    [savedChat.rows[0].id, firstLogin.user.id, 'NEX PostgreSQL persistence check', `ci-${suffix}`],
   );
   const secondPool = createPostgresPool(databaseUrl);
   try {
