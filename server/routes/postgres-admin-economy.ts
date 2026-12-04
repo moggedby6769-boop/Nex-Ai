@@ -21,6 +21,40 @@ export function createPostgresAdminEconomyRouter(pool: Pool) {
     );
   }
 
+  router.get('/economy', async (_req: AdminRequest, res: Response) => {
+    try {
+      await pool.query("UPDATE marketplace_orders SET status='expired',updated_at=CURRENT_TIMESTAMP::text WHERE status='awaiting_payment' AND expires_at::timestamptz <= NOW()");
+      const [packages, plans, payments, telegramOrders, ledger] = await Promise.all([
+        pool.query('SELECT * FROM stars_packages ORDER BY stars_amount ASC'),
+        pool.query('SELECT * FROM premium_plans ORDER BY duration_days ASC'),
+        pool.query(`SELECT pt.*,u.username,u.full_name FROM payment_transactions pt JOIN users u ON u.id=pt.user_id ORDER BY pt.created_at DESC LIMIT 80`),
+        pool.query(`SELECT o.*,u.username,u.full_name,u.phone FROM telegram_purchase_orders o JOIN users u ON u.id=o.user_id ORDER BY o.created_at DESC LIMIT 100`),
+        pool.query(`SELECT sl.*,u.username,a.username AS actor_username FROM stars_ledger sl JOIN users u ON u.id=sl.user_id LEFT JOIN users a ON a.id=sl.actor_id ORDER BY sl.created_at DESC LIMIT 100`),
+      ]);
+      const parsedPlans = plans.rows.map(plan => {
+        let benefits: unknown = [];
+        try { benefits = JSON.parse(plan.benefits_json || '[]'); } catch { benefits = []; }
+        return { ...plan, benefits };
+      });
+      return res.json({ packages: packages.rows, plans: parsedPlans, payments: payments.rows, telegramOrders: telegramOrders.rows, ledger: ledger.rows });
+    } catch {
+      return res.status(503).json({ error: 'Economy data is temporarily unavailable.' });
+    }
+  });
+
+  router.get('/audit-logs', async (_req: AdminRequest, res: Response) => {
+    try {
+      const result = await pool.query(`
+        SELECT l.*,u.username AS admin_username,u.full_name AS admin_name
+        FROM admin_audit_logs l LEFT JOIN users u ON u.id=l.admin_id
+        ORDER BY l.created_at DESC,l.id DESC LIMIT 150
+      `);
+      return res.json({ logs: result.rows });
+    } catch {
+      return res.status(503).json({ error: 'Audit logs are temporarily unavailable.' });
+    }
+  });
+
   router.get('/marketplace/orders', async (_req: AdminRequest, res: Response) => {
     try {
       await pool.query("UPDATE marketplace_orders SET status='expired',updated_at=CURRENT_TIMESTAMP::text WHERE status='awaiting_payment' AND expires_at::timestamptz <= NOW()");
