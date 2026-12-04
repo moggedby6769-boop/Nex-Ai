@@ -175,7 +175,6 @@ export function createPostgresStoriesRouter(pool: Pool) {
       const storyResult = await client.query('SELECT * FROM stories WHERE id=$1', [storyId]);
       const story = storyResult.rows[0];
       if (!story || Number(story.user_id) === userId || !(await canView(story, userId))) {
-        client.release();
         return res.status(404).json({ error: 'Story not available for reply.' });
       }
       await client.query('BEGIN');
