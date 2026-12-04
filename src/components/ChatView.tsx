@@ -923,7 +923,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       />
 
       {/* Telegram iOS Frosted Header */}
-      <header className="nex-chat-header relative h-14 px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
+      <header className="nex-chat-header relative min-h-[58px] px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBack}
