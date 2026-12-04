@@ -2678,3 +2678,37 @@ body { position:relative !important; overflow-y:hidden !important; }
   .nex-global-stars { animation:none !important; }
   .nex-bottom-nav-item,.nex-app-shell button,.nex-quiz-view button { transition:none !important; }
 }
+
+
+/* Reveal the shared star layer through the app's major screen surfaces. */
+.nex-app-shell aside {
+  background:transparent !important;
+}
+.nex-app-shell aside > div.flex-1 {
+  background:transparent !important;
+}
+.nex-app-shell aside > div:not(:first-child) {
+  background-color:transparent !important;
+}
+.nex-app-shell aside > div:first-child {
+  background:rgba(0,0,0,.84) !important;
+}
+.nex-chat-screen {
+  background:transparent !important;
+}
+.nex-quiz-view::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 8% 18%,rgba(255,255,255,.7) 45%,transparent 100%),
+    radial-gradient(1px 1px at 27% 62%,rgba(255,255,255,.48) 45%,transparent 100%),
+    radial-gradient(1.3px 1.3px at 53% 31%,rgba(255,255,255,.58) 45%,transparent 100%),
+    radial-gradient(1px 1px at 79% 73%,rgba(255,255,255,.48) 45%,transparent 100%);
+  background-size:320px 290px;
+  animation:nex-global-twinkle 7s ease-in-out infinite alternate;
+}
+.nex-quiz-view > :not(style):not(::before) { position:relative; z-index:1; }
+.nex-quiz-view > nav { z-index:120 !important; }
