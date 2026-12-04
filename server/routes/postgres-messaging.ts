@@ -237,32 +237,42 @@ export function createPostgresMessagingRouter(pool: Pool) {
   router.post('/chats/:id/read', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
     const chatId = Number(req.params.id);
-    const messageId = Number(req.body?.messageId);
-    if (!Number.isSafeInteger(chatId) || chatId < 1 || !Number.isSafeInteger(messageId) || messageId < 0) {
+    const requestedId = Number(req.body?.messageId) || 0;
+    if (!Number.isSafeInteger(chatId) || chatId < 1 || !Number.isSafeInteger(requestedId) || requestedId < 0) {
       return res.status(400).json({ error: 'Invalid read receipt.' });
     }
     try {
       const member = await pool.query(
-        'SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2 AND is_banned = 0',
+        'SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2',
         [chatId, userId],
       );
-      if (!member.rows[0]) return res.status(403).json({ error: 'You are not a member of this chat.' });
-      if (messageId > 0) {
-        await pool.query(
-          'INSERT INTO message_reads (message_id, user_id) SELECT id, $2 FROM messages WHERE id = $1 AND chat_id = $3 ON CONFLICT (message_id, user_id) DO NOTHING',
-          [messageId, userId, chatId],
+      if (!member.rows[0]) return res.status(403).json({ error: 'Access denied.' });
+      let latestId = requestedId;
+      if (!latestId) {
+        const latest = await pool.query(
+          'SELECT COALESCE(MAX(id), 0) AS max_id FROM messages WHERE chat_id = $1 AND scheduled_for IS NULL',
+          [chatId],
         );
+        latestId = Number(latest.rows[0]?.max_id || 0);
       }
-      await pool.query(
-        'UPDATE chat_members SET last_read_message_id = GREATEST(last_read_message_id, $1), marked_unread = 0 WHERE chat_id = $2 AND user_id = $3',
-        [messageId, chatId, userId],
-      );
-      return res.json({ success: true });
+      await withPostgresTransaction(pool, async client => {
+        await client.query(
+          'UPDATE chat_members SET last_read_message_id = GREATEST(last_read_message_id, $1), marked_unread = 0 WHERE chat_id = $2 AND user_id = $3',
+          [latestId, chatId, userId],
+        );
+        await client.query(
+          `INSERT INTO message_reads (message_id, user_id)
+           SELECT id, $2 FROM messages
+           WHERE chat_id = $1 AND id <= $3 AND sender_id <> $2
+           ON CONFLICT (message_id, user_id) DO NOTHING`,
+          [chatId, userId, latestId],
+        );
+      });
+      return res.json({ success: true, lastReadMessageId: latestId });
     } catch {
       return res.status(503).json({ error: 'Read status could not be updated.' });
     }
   });
-
 
   router.patch('/messages/:id', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
