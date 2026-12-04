@@ -126,7 +126,17 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const [lessonAnswers, setLessonAnswers] = useState<boolean[]>([]);
   const [lastResult, setLastResult] = useState<{ score: number; total: number; label: string } | null>(null);
   const activeLevel = LEVELS[levelIndex];
-  const currentQuestions = customQuestions?.length ? customQuestions : (QUESTIONS[category] || QUESTIONS.Vocabulary);
+  const QUESTION_BANK_ALIASES: Record<string, string> = {
+    Grammar: 'Basic grammar',
+    Vocabulary: 'First words',
+    Reading: 'Reading skills',
+    Listening: 'Listening skills',
+    Writing: 'Writing Task 1',
+    'Phrasal verbs': 'Advanced vocabulary',
+    Collocations: 'Advanced vocabulary',
+  };
+  const fallbackQuestions = QUESTIONS[category] || QUESTIONS[QUESTION_BANK_ALIASES[category] || 'First words'] || QUESTIONS['First words'];
+  const currentQuestions = customQuestions?.length ? customQuestions : fallbackQuestions;
   const question = currentQuestions[qIndex];
   const xpPercent = data.xp % 100;
   const band = data.completed < 3 ? 'Not assessed' : data.correct / Math.max(1, data.total) >= .85 ? '6.5–7.5 (rough)' : data.correct / Math.max(1, data.total) >= .65 ? '5.5–6.5 (rough)' : 'Below 5.5 (rough)';
@@ -203,7 +213,21 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
         method: 'POST',
         body: JSON.stringify({ level: LEVELS[idx].name, category: cat }),
       });
-      if (Array.isArray(generated.questions) && generated.questions.length >= 3 && !lessonStartedRef.current) { setCustomQuestions(generated.questions); trackEvent('question_view', { question: generated.questions[0].prompt }); } else if (QUESTIONS[cat]?.[0]) trackEvent('question_view', { question: QUESTIONS[cat][0].prompt });
+      const validQuestions = Array.isArray(generated.questions)
+        ? generated.questions.filter((item: any) =>
+            item && typeof item.prompt === 'string' && item.prompt.trim() &&
+            Array.isArray(item.options) && item.options.length >= 2 &&
+            Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length &&
+            item.options.every((option: unknown) => typeof option === 'string') &&
+            typeof item.note === 'string'
+          )
+        : [];
+      if (validQuestions.length >= 3 && !lessonStartedRef.current) {
+        setCustomQuestions(validQuestions);
+        trackEvent('question_view', { question: validQuestions[0].prompt });
+      } else if (fallbackQuestions[0]) {
+        trackEvent('question_view', { question: fallbackQuestions[0].prompt });
+      }
     } catch {}
   };
   const finishRound = (answers: boolean[], total: number, label: string) => {
