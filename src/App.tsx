@@ -1503,7 +1503,6 @@ export default function App() {
           onClose={() => setProfileModalUserId(null)}
           onStartChat={openPrivateChatWith}
           onStartCall={(uid, type) => startCall(uid, type)}
-          onSendGift={() => {}}
           onProfileUpdated={loadMe}
         />
       )}
