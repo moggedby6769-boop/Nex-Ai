@@ -159,3 +159,10 @@ The credential helper commit passed GitHub Actions TypeScript check and producti
 Added `server/postgres-security.ts` with PostgreSQL-backed async equivalents for authenticated, administrator, and senior-administrator route guards. The middleware resolves bearer-token or device-vault sessions through the PostgreSQL session repository, preserves the existing CSRF check and vault cookie behavior, and returns a temporary service error if the database lookup fails.
 
 The middleware is deliberately separate from `security.ts`; no existing route or live SQLite middleware has been replaced. It must be exercised against a PostgreSQL test database before any route is switched.
+
+
+## Isolated PostgreSQL register/login routes
+
+Added `server/routes/postgres-auth.ts` with a router factory that implements PostgreSQL-backed `/register`, `/login`, and `/me` endpoints. It reuses the existing phone/username normalization and password-hash format, preserves pending/rejected/suspended account behavior, creates a PostgreSQL session and device-vault attachment transactionally, and returns the same general user/account response structure.
+
+The router is not mounted in `server.ts`; the existing production routes continue using SQLite. The new router requires TypeScript/build verification and PostgreSQL integration tests before it can be enabled. Admin notifications and the remaining account/session/password endpoints are not yet ported.
