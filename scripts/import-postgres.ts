@@ -46,7 +46,7 @@ async function main() {
   }
 
   const dependencies = await pool.query(
-    "SELECT DISTINCT tc.table_name,ccu.table_name AS referenced_table FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.constraint_schema=kcu.constraint_schema AND tc.table_name=kcu.table_name JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name=tc.constraint_name AND ccu.constraint_schema=tc.constraint_schema WHERE tc.constraint_type='FOREIGN KEY' AND tc.table_schema=current_schema()"
+    "SELECT DISTINCT child.relname AS table_name,parent.relname AS referenced_table FROM pg_constraint con JOIN pg_class child ON child.oid=con.conrelid JOIN pg_class parent ON parent.oid=con.confrelid JOIN pg_namespace ns ON ns.oid=child.relnamespace WHERE con.contype='f' AND ns.nspname=current_schema()"
   );
   const targetSet = new Set(targetTables);
   const incoming = new Map(targetTables.map(name => [name, 0]));
