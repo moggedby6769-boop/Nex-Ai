@@ -5,7 +5,7 @@ import { createHmac } from 'node:crypto';
 import express from 'express';
 import { createServer } from 'node:http';
 import { WebSocket } from 'ws';
-import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
+import { createPostgresPool, initializePostgresSchema, initializePostgresEconomyCatalog } from '../server/postgres.ts';
 import { attachPostgresWebSocketServer } from '../server/postgres-realtime.ts';
 import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
 import { createPostgresMessagingRouter } from '../server/routes/postgres-messaging.ts';
@@ -1146,6 +1146,15 @@ try {
   });
   assert.equal(relogin.status, 200, 'changed password should work for a new login');
 
+  await initializePostgresEconomyCatalog(pool);
+  const approvedStars = await pool.query("SELECT stars_amount,price_uzs,bonus_stars FROM stars_packages WHERE is_enabled=1 ORDER BY stars_amount");
+  assert.deepEqual(approvedStars.rows.map((row: any) => [Number(row.stars_amount),Number(row.price_uzs),Number(row.bonus_stars)]), [
+    [100,18000,0],[250,42000,0],[1000,155000,100],
+  ], 'approved Stars catalogue should be seeded and fulfill bonus credits');
+  const approvedPremium = await pool.query("SELECT duration_days,price_uzs FROM premium_plans WHERE is_enabled=1 ORDER BY duration_days");
+  assert.deepEqual(approvedPremium.rows.map((row: any) => [Number(row.duration_days),Number(row.price_uzs)]), [
+    [30,29000],[90,79000],[180,139000],[365,249000],
+  ], 'approved Premium plans should be seeded');
   console.log('PostgreSQL auth integration tests passed: registration, login, session persistence, device accounts, switching, email request, and password change.');
 } finally {
   for (const socket of wsServer.clients) socket.terminate();
