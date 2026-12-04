@@ -57,3 +57,32 @@ bun run db:export-sqlite ./private-nex-export
 ```
 
 Set `NEX_SQLITE_PATH` if the database is not at `data/nex.db`. The output contains account and session hashes, so keep the export private and never commit it to Git. The utility stops if SQLite's integrity check fails.
+
+## Implementation audit (2026-12-04)
+
+The first code audit confirms the scope before changing the database driver:
+
+| Module | `db.prepare` calls | `db.transaction` calls |
+|---|---:|---:|
+| `server/routes/auth.ts` | 39 | 0 |
+| `server/routes/social.ts` | 27 | 2 |
+| `server/routes/messaging.ts` | 81 | 4 |
+| `server/routes/stories.ts` | 19 | 1 |
+| `server/routes/economy.ts` | 94 | 8 |
+| `server/routes/admin.ts` | 128 | 8 |
+| `server/routes/quiz.ts` | 19 | 1 |
+| `server/realtime.ts` | 6 | 0 |
+| `server/security.ts` | 10 | 0 |
+
+The schema also contains 17 declared indexes and 33 calls to the SQLite-only `ensureColumn` migration helper. Some authentication helpers perform database reads and writes synchronously outside route handlers, so converting only Express handlers would still leave SQLite calls in the request path.
+
+### Required implementation approach
+
+- Use the official `pg` Pool with parameterized PostgreSQL queries.
+- Make database operations explicitly asynchronous and propagate `await` through route handlers and helper functions.
+- Replace SQLite transaction callbacks with explicit PostgreSQL transactions using one checked-out client per transaction (`BEGIN` / `COMMIT` / `ROLLBACK`).
+- Convert SQLite SQL deliberately: positional `?` parameters, `INSERT OR IGNORE`, date arithmetic, generated IDs, boolean handling, and conflict clauses each need reviewed PostgreSQL equivalents.
+- Build the PostgreSQL schema in dependency-safe order; the current SQLite schema creates some tables before the tables they reference, which PostgreSQL does not allow for inline foreign keys.
+- Keep startup migrations idempotent and non-destructive. Do not create or drop tables based on assumptions about an existing production database.
+
+No runtime database code has been switched in this audit commit. This is intentional: a partial adapter would make the app appear migrated while unconverted synchronous calls still depend on SQLite.
