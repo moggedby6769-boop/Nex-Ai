@@ -5770,3 +5770,15 @@ body { position:relative; overflow:hidden; }
     padding-right: 8px;
   }
 }
+
+
+.nex-story-viewer {
+  width: 100%;
+  height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+.nex-story-viewer-header {
+  padding-top: max(16px, env(safe-area-inset-top, 0px));
+}
