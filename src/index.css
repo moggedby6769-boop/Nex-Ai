@@ -5256,6 +5256,7 @@ body { position:relative; touch-action:pan-y; }
   overflow-x:hidden !important; overflow-y:auto !important; overscroll-behavior:contain !important;
   -webkit-overflow-scrolling:touch !important; touch-action:pan-y !important;
 }
+.nex-app-shell .nex-chat-composer { padding-bottom:8px !important; }
 .nex-chat-screen > .nex-chat-composer,
 .nex-chat-screen > footer {
   position:relative !important; display:block !important; flex:0 0 auto !important;
