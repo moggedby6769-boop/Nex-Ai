@@ -60,6 +60,15 @@ for (const table of manifest.tables) {
   if (!Array.isArray(rows) || rows.length !== table.rows) {
     throw new Error('Import refused: export row count does not match manifest for table: ' + table.name);
   }
+  if (rows.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
+    throw new Error('Import refused: export contains a non-object row in table: ' + table.name);
+  }
+  const declaredColumns = new Set(table.columns.map(column => column.name));
+  const unexpectedRowColumns = [...new Set((rows as Array<Record<string, unknown>>).flatMap(row => Object.keys(row)))]
+    .filter(column => !declaredColumns.has(column));
+  if (unexpectedRowColumns.length) {
+    throw new Error('Import refused: row contains undeclared columns in ' + table.name + ': ' + unexpectedRowColumns.join(', '));
+  }
 }
 const pool = createPostgresPool();
 
