@@ -1,0 +1,169 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { createPostgresPool, withPostgresTransaction } from '../server/postgres.ts';
+import { POSTGRES_SCHEMA_TABLES } from '../server/postgres-schema.ts';
+
+type Manifest = {
+  format: string;
+  tables: Array<{ name: string; rows: number; file: string }>;
+};
+
+const exportDir = path.resolve(process.env.NEX_SQLITE_EXPORT_DIR || process.argv[2] || 'nex-sqlite-export');
+const execute = process.argv.includes('--execute');
+const manifestPath = path.join(exportDir, 'manifest.json');
+
+if (!fs.existsSync(manifestPath)) {
+  throw new Error('SQLite export manifest not found. Run bun run db:export-sqlite first.');
+}
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Manifest;
+if (manifest.format !== 'nex-sqlite-json-v2' || !Array.isArray(manifest.tables)) {
+  throw new Error('Unsupported SQLite export format.');
+}
+
+const sourceTables = new Map(manifest.tables.map(table => [table.name, table]));
+const targetTables = POSTGRES_SCHEMA_TABLES.filter(name => sourceTables.has(name));
+const skippedSourceTables = manifest.tables.filter(table => !(POSTGRES_SCHEMA_TABLES as readonly string[]).includes(table.name));
+const pool = createPostgresPool();
+
+function quoteIdentifier(value: string) {
+  return '"' + value.replaceAll('"', '""') + '"';
+}
+
+async function main() {
+  const tableInfo = await pool.query(
+    "SELECT table_name,column_name,is_identity,is_generated,ordinal_position FROM information_schema.columns WHERE table_schema=current_schema() ORDER BY table_name,ordinal_position"
+  );
+  const columnsByTable = new Map<string, Array<{ name: string; identity: string; generated: string }>>();
+  for (const row of tableInfo.rows) {
+    const list = columnsByTable.get(row.table_name) || [];
+    list.push({ name: row.column_name, identity: row.is_identity, generated: row.is_generated });
+    columnsByTable.set(row.table_name, list);
+  }
+
+  const missingTables = targetTables.filter(name => !columnsByTable.has(name));
+  if (missingTables.length) {
+    throw new Error('PostgreSQL schema is incomplete. Missing tables: ' + missingTables.join(', '));
+  }
+
+  const dependencies = await pool.query(
+    "SELECT DISTINCT tc.table_name,ccu.table_name AS referenced_table FROM information_schema.table_constraints tc JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.constraint_schema=kcu.constraint_schema JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name=tc.constraint_name AND ccu.constraint_schema=tc.constraint_schema WHERE tc.constraint_type='FOREIGN KEY' AND tc.table_schema=current_schema()"
+  );
+  const targetSet = new Set(targetTables);
+  const incoming = new Map(targetTables.map(name => [name, 0]));
+  const outgoing = new Map(targetTables.map(name => [name, [] as string[]]));
+  for (const edge of dependencies.rows) {
+    const child = String(edge.table_name), parent = String(edge.referenced_table);
+    if (!targetSet.has(child) || !targetSet.has(parent) || child === parent) continue;
+    if (!outgoing.get(parent)!.includes(child)) {
+      outgoing.get(parent)!.push(child);
+      incoming.set(child, (incoming.get(child) || 0) + 1);
+    }
+  }
+
+  const ready = targetTables.filter(name => incoming.get(name) === 0).sort();
+  const order: string[] = [];
+  while (ready.length) {
+    const table = ready.shift()!;
+    order.push(table);
+    for (const child of outgoing.get(table) || []) {
+      const next = (incoming.get(child) || 0) - 1;
+      incoming.set(child, next);
+      if (next === 0) ready.push(child);
+    }
+    ready.sort();
+  }
+  if (order.length !== targetTables.length) {
+    const cyclic = targetTables.filter(name => !order.includes(name));
+    throw new Error('Foreign-key dependency cycle prevents a safe import: ' + cyclic.join(', '));
+  }
+
+  const counts = new Map<string, number>();
+  for (const table of targetTables) {
+    const count = await pool.query('SELECT COUNT(*)::bigint AS count FROM ' + quoteIdentifier(table));
+    counts.set(table, Number(count.rows[0].count));
+  }
+  const occupied = [...counts].filter(([, count]) => count > 0);
+  if (occupied.length) {
+    throw new Error('Import refused: target PostgreSQL tables are not empty: ' + occupied.map(([name,count]) => name + '=' + count).join(', '));
+  }
+
+  const plan = order.map(name => {
+    const entry = sourceTables.get(name)!;
+    return { table: name, rows: Number(entry.rows), file: entry.file };
+  });
+  console.log((execute ? 'EXECUTE' : 'DRY RUN') + ': ' + plan.length + ' PostgreSQL tables in foreign-key order.');
+  for (const item of plan) console.log(item.table + ': ' + item.rows + ' rows');
+  if (skippedSourceTables.length) {
+    console.log('Skipped SQLite-only tables: ' + skippedSourceTables.map(table => table.name).join(', '));
+  }
+  if (!execute) {
+    console.log('No data was written. Re-run with --execute to import into an empty PostgreSQL database.');
+    return;
+  }
+
+  const imported = await withPostgresTransaction(pool, async client => {
+    const results: Array<{ table: string; rows: number }> = [];
+    for (const table of order) {
+      const entry = sourceTables.get(table)!;
+      const filePath = path.resolve(exportDir, entry.file);
+      if (!filePath.startsWith(exportDir + path.sep) || !fs.existsSync(filePath)) {
+        throw new Error('Invalid or missing export file for table: ' + table);
+      }
+      const rows = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      if (!Array.isArray(rows) || rows.length !== Number(entry.rows)) {
+        throw new Error('Export row count does not match manifest for table: ' + table);
+      }
+      if (!rows.length) {
+        results.push({ table, rows: 0 });
+        continue;
+      }
+      const available = columnsByTable.get(table)!;
+      const allowed = new Set(available.filter(column => column.generated !== 'ALWAYS').map(column => column.name));
+      const columns = Object.keys(rows[0]).filter(column => allowed.has(column));
+      if (!columns.length) throw new Error('No compatible columns found for table: ' + table);
+      const quotedColumns = columns.map(quoteIdentifier).join(',');
+      const insertPrefix = 'INSERT INTO ' + quoteIdentifier(table) + ' (' + quotedColumns + ') VALUES ';
+      const chunkSize = Math.max(1, Math.min(250, Math.floor(60000 / columns.length)));
+      for (let offset = 0; offset < rows.length; offset += chunkSize) {
+        const chunk = rows.slice(offset, offset + chunkSize);
+        const values: unknown[] = [];
+        const valueRows = chunk.map((row: Record<string, unknown>) => '(' + columns.map(column => {
+          values.push(Object.prototype.hasOwnProperty.call(row, column) ? row[column] : null);
+          return '$' + values.length;
+        }).join(',') + ')').join(',');
+        await client.query(insertPrefix + valueRows, values);
+      }
+      results.push({ table, rows: rows.length });
+      console.log('Imported ' + table + ': ' + rows.length + ' rows');
+    }
+
+    for (const table of order) {
+      const identityColumns = columnsByTable.get(table)!.filter(column => column.identity === 'YES');
+      for (const column of identityColumns) {
+        const sequence = await client.query('SELECT pg_get_serial_sequence($1,$2) AS name',[table,column.name]);
+        if (!sequence.rows[0]?.name) continue;
+        const max = await client.query('SELECT MAX(' + quoteIdentifier(column.name) + ') AS value FROM ' + quoteIdentifier(table));
+        const value = max.rows[0].value === null ? 1 : Number(max.rows[0].value);
+        await client.query('SELECT setval($1::regclass,$2,$3)',[sequence.rows[0].name,value,max.rows[0].value !== null]);
+      }
+    }
+    return results;
+  });
+
+  for (const item of imported) {
+    const check = await pool.query('SELECT COUNT(*)::bigint AS count FROM ' + quoteIdentifier(item.table));
+    if (Number(check.rows[0].count) !== item.rows) {
+      throw new Error('Post-import row-count mismatch for table: ' + item.table);
+    }
+  }
+  console.log('PostgreSQL import completed and all imported row counts verified.');
+}
+
+main()
+  .catch(error => {
+    console.error('PostgreSQL import stopped:', error instanceof Error ? error.message : 'Unknown error.');
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await pool.end();
+  });
