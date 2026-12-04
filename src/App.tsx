@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { formatNexDate, formatNexDateTime, formatNexTime } from './lib/dateFormat';
 import {
   Users,
@@ -1566,14 +1567,15 @@ export default function App() {
       )}
 
       {/* Store Modal */}
-      {storeModalConfig.open && (
+      {storeModalConfig.open && createPortal(
         <StoreModal
           currentUser={currentUser}
           initialSection={storeModalConfig.section}
           preselectedRecipientId={storeModalConfig.recipientId}
           onClose={() => setStoreModalConfig({ open: false, section: 'stars', recipientId: null })}
           onRefreshUser={loadMe}
-        />
+        />,
+        document.body
       )}
 
       {/* WebRTC Call Overlay */}
