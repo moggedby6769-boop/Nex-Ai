@@ -634,14 +634,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           {/* Primary Store Navigation */}
           <nav className="relative z-10 mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
             {[
-              { id: 'gifts', label: 'All Gifts', icon: Gift },
-              { id: 'collections', label: 'Collections', icon: Layers },
-              { id: 'marketplace', label: 'Marketplace', icon: Tag },
-              { id: 'favorites', label: 'Favorites', icon: Heart },
-              { id: 'inventory', label: 'My Inventory', icon: Send },
               { id: 'stars', label: 'NEX Stars', icon: Star },
-              { id: 'premium', label: 'Premium', icon: Sparkles },
-              { id: 'items', label: 'Themes', icon: Palette },
+              { id: 'premium', label: 'NEX Premium', icon: Sparkles },
             ].map((tabItem) => {
               const Icon = tabItem.icon;
               return (
