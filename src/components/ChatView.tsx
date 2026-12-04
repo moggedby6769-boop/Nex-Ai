@@ -1294,8 +1294,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       {msg.scheduled_for && <Clock className="w-3 h-3" />}
                       {chat.type === 'channel' && <span>{msg.views_count} views ·</span>}
                       {msg.is_edited && <span>edited</span>}
+                      <span className="opacity-75">{messageDate.toLocaleDateString([], { day: '2-digit', month: '2-digit' })}</span>
                       <span>
-                        {new Date(msg.created_at.endsWith('Z') ? msg.created_at : msg.created_at + 'Z').toLocaleTimeString([], {
+                        {messageDate.toLocaleTimeString([], {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
