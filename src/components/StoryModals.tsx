@@ -108,7 +108,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
   const [overlayTextInput, setOverlayTextInput] = useState('');
 
   // Interactive Camera Capture / Recording Modal
-  const [cameraMode, setCameraMode] = useState<'none' | 'photo' | 'video'>('none');
+  const [cameraMode, setCameraMode] = useState<'none' | 'photo' | 'video'>('none');\n  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [cameraRecording, setCameraRecording] = useState(false);
   const [cameraSec, setCameraSec] = useState(0);
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -212,7 +212,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     setError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1080 }, height: { ideal: 1920 } },
+        video: { facingMode: cameraFacing, width: { ideal: 1080 }, height: { ideal: 1920 } },
         audio: mode === 'video',
       });
       cameraStreamRef.current = stream;
@@ -227,7 +227,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     }
   };
 
-  const captureCameraPhoto = async () => {
+  const switchCamera = async () => {\n    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';\n    try {\n      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());\n      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: cameraMode === 'video' });\n      cameraStreamRef.current = stream;\n      setCameraFacing(nextFacing);\n      if (cameraVideoRef.current) cameraVideoRef.current.srcObject = stream;\n    } catch { setError('Could not switch camera on this device.'); }\n  };\n\n  const captureCameraPhoto = async () => {
     const vid = cameraVideoRef.current;
     if (!vid) return;
     const canvas = document.createElement('canvas');
@@ -695,7 +695,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
         </div>
 
         {/* Right: Controls & Tools */}
-        <div className="w-full md:w-96 bg-[#13161E]/95 border-t md:border-t-0 md:border-l border-white/10 p-5 flex flex-col justify-between gap-4 overflow-y-auto">
+        <div className="nex-story-controls w-full md:w-96 bg-[#09090b]/96 border-t md:border-t-0 md:border-l border-white/15 p-4 sm:p-5 flex flex-col justify-between gap-4 overflow-y-auto">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-white">Create Story</h3>
@@ -1135,7 +1135,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
       {cameraMode !== 'none' && (
         <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl bg-[#13161E] border border-white/15 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 flex items-center justify-between border-b border-white/10">
+            <div className="absolute top-0 inset-x-0 z-20 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-4 flex items-center justify-between bg-gradient-to-b from-black/65 to-transparent">
               <span className="text-xs font-semibold text-white">
                 {cameraMode === 'photo' ? 'Take Story Photo' : `Record Story Video ${cameraRecording ? `· ${cameraSec}s` : ''}`}
               </span>
@@ -1143,8 +1143,8 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
                 <X className="w-4 h-4 text-white" />
               </button>
             </div>
-            <video ref={cameraVideoRef} autoPlay muted playsInline className="w-full aspect-[9/16] max-h-[65vh] object-cover bg-black" />
-            <div className="p-4 flex justify-center gap-3">
+            <video ref={cameraVideoRef} autoPlay muted playsInline className="absolute inset-0 w-full h-full object-cover bg-black" />
+            <div className="absolute bottom-0 inset-x-0 z-20 px-6 pt-12 pb-[max(28px,env(safe-area-inset-bottom))] flex items-center justify-between gap-4 bg-gradient-to-t from-black/75 to-transparent">\n              <label className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1">\n                <ImageIcon className="w-5 h-5" />Gallery\n                <input type="file" accept={cameraMode === "video" ? "video/*" : "image/*"} onChange={(e) => handleFileChange(e, cameraMode === "video" ? "video" : "image")} className="hidden" />\n              </label>
               {cameraMode === 'photo' ? (
                 <button
                   onClick={captureCameraPhoto}
