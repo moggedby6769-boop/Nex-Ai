@@ -36,7 +36,6 @@ export const Avatar: React.FC<AvatarProps> = ({
 }) => {
   const [imageFailed, setImageFailed] = React.useState(false);
   React.useEffect(() => setImageFailed(false), [src]);
-  React.useEffect(() => setImageFailed(false), [src]);
   const initials = (name || 'N')
     .split(' ')
     .filter(Boolean)
