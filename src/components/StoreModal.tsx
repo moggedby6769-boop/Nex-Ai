@@ -468,14 +468,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
   if (section === 'stars') return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md" onClick={onClose}>
-      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+    <div className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md" onClick={onClose}>
+      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-sheet nex-modal-enter w-full max-w-[420px] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px] border border-white/12 bg-[#101321]/95 p-5 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
             <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
           </div>
-          <div className="flex items-center gap-2">{marketConfig?.enabled ? <button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button> : null}<button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button></div>
+          <div className="flex items-center gap-2"><button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button></div>
         </header>
 
         <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
@@ -514,6 +514,46 @@ export const StoreModal: React.FC<StoreModalProps> = ({
       </section>
     </div>
   );
+  if (section === 'premium') return (
+    <div className="nex-store-fullscreen fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-0 sm:p-4 backdrop-blur-md" onClick={onClose}>
+      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-sheet nex-modal-enter w-full max-w-[440px] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px] border border-white/12 p-5 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-300/25 to-cyan-400/20 text-violet-100 ring-1 ring-violet-200/20"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0"><h2 className="text-lg font-black tracking-tight">NEX Premium</h2><p className="text-[11px] text-slate-400">Membership & benefits</p></div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button>
+        </header>
+        <div className="mt-4 rounded-2xl border border-violet-200/15 bg-gradient-to-r from-violet-400/10 to-cyan-400/10 px-4 py-3">
+          <div className="text-sm font-bold">{currentUser.is_premium ? 'Premium активен' : 'Открой больше возможностей NEX'}</div>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{currentUser.is_premium ? (currentUser.premium_expires_at ? 'Действует до ' + new Date(currentUser.premium_expires_at + 'Z').toLocaleDateString() : 'Ваш Premium активен') : 'Эксклюзивные значки, темы профиля, увеличенный лимит загрузок и расширенные Stories.'}</p>
+        </div>
+        <div className="mt-4 space-y-3">
+          {!store ? <div className="py-10 text-center text-xs text-slate-400">Загружаем тарифы…</div> : (store.premiumPlans || []).map((plan: any) => (
+            <article key={plan.id} className={\`relative overflow-hidden rounded-2xl border p-4 \${plan.id === bestPremiumPlanId ? 'border-amber-200/40 bg-gradient-to-r from-amber-300/10 via-violet-400/10 to-cyan-300/10 shadow-lg shadow-violet-950/20' : 'border-white/10 bg-white/[.045]'}\`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold">{plan.name}</h3>
+                  <p className="mt-1 text-xl font-black tabular-nums">{Number(plan.price_uzs).toLocaleString()} <span className="text-xs font-semibold text-slate-400">UZS</span></p>
+                  <p className="mt-1 text-[11px] text-slate-400">{Number(plan.price_stars || 0).toLocaleString()} ★ Stars</p>
+                </div>
+                {plan.id === bestPremiumPlanId ? <span className="shrink-0 rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-amber-100">Лучшая выгода</span> : null}
+              </div>
+              {Array.isArray(plan.benefits) && plan.benefits.length ? <ul className="mt-3 space-y-1.5">{plan.benefits.slice(0,4).map((benefit: string, i: number) => <li key={i} className="flex items-start gap-2 text-[11px] text-slate-300"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" /><span>{benefit}</span></li>)}</ul> : null}
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => handleActivatePremiumStars(plan.id)} disabled={busy} className="min-h-11 rounded-xl border border-violet-200/20 bg-violet-500/15 px-3 text-xs font-bold text-violet-100 disabled:opacity-40">Оплатить Stars</button>
+                <button type="button" onClick={() => handleInitiateUzsPayment('premium_plan', plan.id)} disabled={busy} className="nex-pay-button min-h-11 rounded-xl px-3 text-xs font-bold text-white disabled:opacity-40">{busy ? '…' : 'Оформить'}</button>
+              </div>
+            </article>
+          ))}
+          {store && (!store.premiumPlans || store.premiumPlans.length === 0) ? <div className="rounded-2xl border border-white/10 bg-white/[.04] p-5 text-center text-xs text-slate-400">Тарифы Premium пока недоступны.</div> : null}
+        </div>
+        {feedback ? <div className={\`mt-3 rounded-xl border px-3 py-2.5 text-[11px] \${feedback.type === 'err' ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-cyan-400/20 bg-cyan-500/10 text-cyan-100'}\`}><div>{feedback.text}</div>{feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}</div> : null}
+        <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Заказ создаётся через существующий поток NEX и подтверждается администратором.</p>
+      </section>
+    </div>
+  );
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
