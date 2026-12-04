@@ -283,7 +283,7 @@ export function createPostgresAdminRouter(pool: Pool) {
         "(SELECT COUNT(*)::int FROM quiz_messages qm WHERE qm.user_id=u.id AND qm.is_read=0) AS unread_messages "+
         "FROM users u LEFT JOIN quiz_progress qp ON qp.user_id=u.id "+
         "WHERE u.status='approved' AND u.role='user' ORDER BY COALESCE(qp.updated_at,u.last_seen_at) DESC LIMIT 300");
-      return res.json({students:result.rows.map(row=>{let activity:any={};try{activity=JSON.parse(row.activity_json||'{}')}catch{};const t=Date.parse(String(row.last_activity_at||''));return {...row,id:Number(row.id),xp:Number(row.xp||0),completed:Number(row.completed||0),streak:Number(row.streak||0),unlocked_level:Number(row.unlocked_level||0),correct:Number(row.correct||0),total:Number(row.total||0),study_seconds:Number(row.study_seconds||0),unread_messages:Number(row.unread_messages||0),activity,quiz_active:Number.isFinite(t)&&Date.now()-t<45000,online:false};})});
+      return res.json({students:result.rows.map(row=>{let activity:any={};try{activity=JSON.parse(row.activity_json||'{}')}catch{};const t=Date.parse(String(row.last_activity_at||''));return {...row,id:Number(row.id),xp:Number(row.xp||0),completed:Number(row.completed||0),streak:Number(row.streak||0),unlocked_level:Number(row.unlocked_level||0),correct:Number(row.correct||0),total:Number(row.total||0),study_seconds:Number(row.study_seconds||0),unread_messages:Number(row.unread_messages||0),activity,quiz_active:Number.isFinite(t)&&Date.now()-t<45000,online:Number.isFinite(t)&&Date.now()-t<45000};})});
     } catch { return res.status(503).json({error:'Student activity is temporarily unavailable.'}); }
   });
 
