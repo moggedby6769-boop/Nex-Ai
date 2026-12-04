@@ -177,3 +177,80 @@ export async function getPostgresVaultAccounts(pool: Pool, vaultId?: string): Pr
     unread_notifications: Number(row.unread_notifications || 0),
   }));
 }
+
+
+export async function getPostgresSessionByToken(pool: Pool, tokenHash: string): Promise<any | null> {
+  const result = await pool.query(
+    `SELECT s.id AS session_id, da.vault_id, u.*
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     LEFT JOIN device_accounts da ON da.session_id = s.id
+     WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > NOW()
+     LIMIT 1`,
+    [tokenHash]
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function getPostgresActiveVaultSession(pool: Pool, vaultId: string): Promise<any | null> {
+  const result = await pool.query(
+    `SELECT s.id AS session_id, da.vault_id, u.*
+     FROM device_accounts da
+     JOIN sessions s ON s.id = da.session_id
+     JOIN users u ON u.id = da.user_id
+     WHERE da.vault_id = $1 AND da.is_active = 1
+       AND s.revoked_at IS NULL AND s.expires_at > NOW()
+     LIMIT 1`,
+    [vaultId]
+  );
+  return result.rows[0] ?? null;
+}
+
+export async function touchPostgresSession(
+  pool: Pool,
+  sessionId: number,
+  userId: number
+): Promise<void> {
+  await withPostgresTransaction(pool, async (client) => {
+    await client.query(
+      "UPDATE sessions SET last_active_at = NOW()::text, expires_at = (NOW() + INTERVAL '30 days')::text WHERE id = $1",
+      [sessionId]
+    );
+    await client.query('UPDATE users SET last_seen_at = NOW()::text WHERE id = $1', [userId]);
+  });
+}
+
+export async function rotatePostgresSessionToken(
+  pool: Pool,
+  sessionId: number,
+  newTokenHash: string
+): Promise<boolean> {
+  const result = await pool.query(
+    'UPDATE sessions SET token_hash = $1, last_active_at = NOW()::text WHERE id = $2 AND revoked_at IS NULL AND expires_at > NOW()',
+    [newTokenHash, sessionId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+export async function revokePostgresSession(
+  pool: Pool,
+  sessionId: number,
+  userId?: number
+): Promise<boolean> {
+  return withPostgresTransaction(pool, async (client) => {
+    const result = userId === undefined
+      ? await client.query(
+          'UPDATE sessions SET revoked_at = NOW()::text WHERE id = $1 AND revoked_at IS NULL',
+          [sessionId]
+        )
+      : await client.query(
+          'UPDATE sessions SET revoked_at = NOW()::text WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL',
+          [sessionId, userId]
+        );
+    if ((result.rowCount ?? 0) > 0) {
+      await client.query('DELETE FROM device_accounts WHERE session_id = $1', [sessionId]);
+      return true;
+    }
+    return false;
+  });
+}
