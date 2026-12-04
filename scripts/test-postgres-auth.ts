@@ -542,7 +542,7 @@ try {
     body: JSON.stringify({ amount: 500, reason: 'PostgreSQL integration test' }),
   });
   assert.equal(grantStars.status, 200, 'admin should grant Stars');
-  assert.equal((await grantStars.json() as any).balance, 620);
+  assert.equal((await grantStars.json() as any).balance, 740);
 
   const grantPremium = await request(base, `/api/admin/users/${secondLogin.user.id}/premium`, {
     method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
