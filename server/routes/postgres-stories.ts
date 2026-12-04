@@ -162,6 +162,58 @@ export function createPostgresStoriesRouter(pool: Pool) {
     } catch { return res.status(503).json({ error: 'Story reaction could not be saved.' }); }
   });
 
+
+  router.post('/stories/:id/reply', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const storyId = Number(req.params.id);
+    const messageText = String(req.body?.text || '').trim().slice(0, 1000);
+    if (!Number.isSafeInteger(storyId) || storyId < 1 || !messageText) {
+      return res.status(400).json({ error: 'Reply text is required.' });
+    }
+    const client = await pool.connect();
+    try {
+      const storyResult = await client.query('SELECT * FROM stories WHERE id=$1', [storyId]);
+      const story = storyResult.rows[0];
+      if (!story || Number(story.user_id) === userId || !(await canView(story, userId))) {
+        client.release();
+        return res.status(404).json({ error: 'Story not available for reply.' });
+      }
+      await client.query('BEGIN');
+      const existing = await client.query(
+        `SELECT c.id FROM chats c
+         JOIN chat_members cm1 ON cm1.chat_id=c.id AND cm1.user_id=$1 AND cm1.is_banned=0
+         JOIN chat_members cm2 ON cm2.chat_id=c.id AND cm2.user_id=$2 AND cm2.is_banned=0
+         WHERE c.type='private' ORDER BY c.id LIMIT 1`,
+        [userId, Number(story.user_id)],
+      );
+      let chatId: number;
+      if (existing.rows[0]) {
+        chatId = Number(existing.rows[0].id);
+      } else {
+        const created = await client.query("INSERT INTO chats (type,title,created_by) VALUES ('private','',$1) RETURNING id", [userId]);
+        chatId = Number(created.rows[0].id);
+        await client.query("INSERT INTO chat_members (chat_id,user_id,role,can_post,can_delete) VALUES ($1,$2,'member',1,1),($1,$3,'member',1,1)", [chatId,userId,Number(story.user_id)]);
+      }
+      const metadata = { storyReply: { storyId, caption: story.caption || story.text_content || '' } };
+      const inserted = await client.query(
+        "INSERT INTO messages (chat_id,sender_id,type,content,metadata_json) VALUES ($1,$2,'text',$3,$4) RETURNING id,chat_id,sender_id,type,content,metadata_json,created_at",
+        [chatId,userId,messageText,JSON.stringify(metadata)],
+      );
+      await client.query('UPDATE chats SET updated_at=CURRENT_TIMESTAMP::text WHERE id=$1',[chatId]);
+      await client.query(
+        "INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'message','New message',$2,$3)",
+        [Number(story.user_id),String((req as any).authUser.full_name || 'Someone') + ' replied to your story.',JSON.stringify({chatId,messageId:Number(inserted.rows[0].id),storyId})],
+      );
+      await client.query('COMMIT');
+      return res.status(201).json({ success: true, chatId, message: { ...inserted.rows[0], metadata } });
+    } catch {
+      await client.query('ROLLBACK').catch(() => undefined);
+      return res.status(503).json({ error: 'Story reply could not be sent.' });
+    } finally {
+      client.release();
+    }
+  });
+
   router.get('/stories/:id/viewers', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
     const storyId = Number(req.params.id);
