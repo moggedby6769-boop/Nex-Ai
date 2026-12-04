@@ -309,6 +309,24 @@ try {
   assert.equal(moderationHistory.status, 200, 'admin should load moderation history');
   assert.ok(Array.isArray((await moderationHistory.json() as any).history));
 
+  const adminAuditLogs = await request(base, '/api/admin/audit-logs', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminAuditLogs.status, 200, 'admin should load audit logs');
+  assert.ok(Array.isArray((await adminAuditLogs.json() as any).logs));
+
+  const activeSessions = await request(base, '/api/admin/sessions', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(activeSessions.status, 200, 'admin should load active sessions');
+
+  const announcement = await request(base, '/api/admin/announcements', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ title: 'NEX CI announcement', body: 'Test announcement', targetScope: 'selected', selectedUserIds: [secondLogin.user.id] }),
+  });
+  assert.equal(announcement.status, 201, 'admin should publish a selected-user announcement');
+  assert.equal((await announcement.json() as any).recipients, 1);
+
   const adminUsers = await request(base, '/api/admin/users', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
