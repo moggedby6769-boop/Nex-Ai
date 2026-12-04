@@ -179,5 +179,194 @@ export function createPostgresEconomyRouter(pool: Pool) {
     }
   });
 
+
+  const parseJson = (value: unknown, fallback: any) => {
+    try { return typeof value === 'string' ? JSON.parse(value || '') : value ?? fallback; }
+    catch { return fallback; }
+  };
+  const param = (n: number) => '
+ + n;
+
+  router.get('/store', async (req: AuthReq, res: Response) => {
+    const userId = Number(req.authUser!.id);
+    try {
+      const [settingRows,giftsResult,totalResult,collectionsResult,packagesResult,plansResult,itemsResult,walletResult,ownedResult,favoritesResult,inventoryResult] = await Promise.all([
+        pool.query("SELECT key,value_json FROM platform_settings WHERE key='gifts_enabled'"),
+        pool.query("SELECT g.*,EXISTS(SELECT 1 FROM gift_favorites gf WHERE gf.user_id=$1 AND gf.gift_id=g.id) AS is_favorite FROM gifts g WHERE g.is_enabled=1 AND g.is_admin_only=0 ORDER BY g.is_featured DESC,g.id ASC LIMIT 36",[userId]),
+        pool.query("SELECT COUNT(*)::int AS c FROM gifts WHERE is_enabled=1 AND is_admin_only=0"),
+        pool.query("SELECT collection_name AS name,COUNT(*)::int AS count FROM gifts WHERE is_enabled=1 AND is_admin_only=0 GROUP BY collection_name ORDER BY count DESC,collection_name ASC"),
+        pool.query("SELECT * FROM stars_packages WHERE is_enabled=1 ORDER BY stars_amount ASC"),
+        pool.query("SELECT * FROM premium_plans WHERE is_enabled=1 ORDER BY duration_days ASC"),
+        pool.query("SELECT * FROM store_items WHERE is_enabled=1 ORDER BY category,price_stars ASC"),
+        pool.query("SELECT * FROM stars_wallets WHERE user_id=$1",[userId]),
+        pool.query("SELECT item_id FROM user_purchases WHERE user_id=$1",[userId]),
+        pool.query("SELECT gift_id FROM gift_favorites WHERE user_id=$1",[userId]),
+        pool.query("SELECT gi.*,g.name,g.description,g.image_url,g.emoji_fallback,g.collection_name,g.model_type,g.accent_color,g.secondary_color,g.material_finish,g.backdrop_style,g.animation_type,g.pattern_type,g.price_stars,g.rarity,g.total_supply,g.item_code,s.full_name AS sender_name,s.username AS sender_username,ml.id AS listing_id,ml.price_stars AS listing_price_stars FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id LEFT JOIN users s ON s.id=gi.sender_id LEFT JOIN gift_marketplace_listings ml ON ml.inventory_id=gi.id AND ml.status='active' WHERE gi.owner_id=$1 ORDER BY gi.is_pinned DESC,gi.display_order ASC,gi.purchased_at DESC",[userId]),
+      ]);
+      const platformValue = settingRows.rows[0] ? parseJson(settingRows.rows[0].value_json, true) : true;
+      const owned = new Set(ownedResult.rows.map(r=>Number(r.item_id)));
+      return res.json({
+        wallet:walletResult.rows[0] || {user_id:userId,balance:0,total_earned:0,total_spent:0},
+        giftsEnabled:Boolean(platformValue),
+        gifts:giftsResult.rows.map(g=>({...g,is_favorite:Boolean(g.is_favorite)})),
+        totalCatalogGifts:Number(totalResult.rows[0]?.c||0),
+        collections:collectionsResult.rows,
+        favoriteGiftIds:favoritesResult.rows.map(r=>Number(r.gift_id)),
+        starsPackages:packagesResult.rows,
+        premiumPlans:plansResult.rows.map(p=>({...p,benefits:parseJson(p.benefits_json,[])})),
+        storeItems:itemsResult.rows.map(i=>({...i,preview:parseJson(i.preview_json,{}),owned:owned.has(Number(i.id))})),
+        inventory:inventoryResult.rows.map(inv=>({...inv,is_opened:Boolean(inv.is_opened),is_pinned:Boolean(inv.is_pinned),attributes:parseJson(inv.attributes_json,{})})),
+        paymentProviders:{
+          click:{configured:Boolean(process.env.CLICK_MERCHANT_ID&&process.env.CLICK_SERVICE_ID&&process.env.CLICK_SECRET_KEY),missingCredentials:process.env.CLICK_MERCHANT_ID&&process.env.CLICK_SERVICE_ID&&process.env.CLICK_SECRET_KEY?[]:['CLICK_MERCHANT_ID','CLICK_SERVICE_ID','CLICK_SECRET_KEY'],requirementNote:'Requires registered merchant contract and service approval from Click Uzbekistan.'},
+          payme:{configured:Boolean(process.env.PAYME_MERCHANT_ID&&process.env.PAYME_SECRET_KEY),missingCredentials:process.env.PAYME_MERCHANT_ID&&process.env.PAYME_SECRET_KEY?[]:['PAYME_MERCHANT_ID','PAYME_SECRET_KEY'],requirementNote:'Requires active Payme Business merchant ID and Subscribe/Merchant API approval.'},
+          paynet:{configured:Boolean(process.env.PAYNET_MERCHANT_ID&&process.env.PAYNET_SECRET_KEY),missingCredentials:process.env.PAYNET_MERCHANT_ID&&process.env.PAYNET_SECRET_KEY?[]:['PAYNET_MERCHANT_ID','PAYNET_SECRET_KEY'],requirementNote:'Requires active Paynet merchant onboarding and callback secret.'}
+        }
+      });
+    } catch { return res.status(503).json({error:'Store is temporarily unavailable.'}); }
+  });
+
+  router.get('/gifts/catalog', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),search=String(req.query.search||'').trim(),collection=String(req.query.collection||'all').trim(),rarity=String(req.query.rarity||'all').trim(),sort=String(req.query.sort||'featured').trim();
+    const favoritesOnly=req.query.favoritesOnly==='true'||req.query.favoritesOnly==='1',limitedOnly=req.query.limitedOnly==='true'||req.query.limitedOnly==='1';
+    const page=Math.max(1,Number(req.query.page)||1),limit=Math.max(6,Math.min(60,Number(req.query.limit)||24)),offset=(page-1)*limit;
+    const where:string[]=['g.is_enabled=1','g.is_admin_only=0'],values:any[]=[];
+    if(collection!=='all'){values.push(collection);where.push('g.collection_name='+param(values.length));}
+    if(rarity!=='all'&&['common','rare','epic','legendary','limited'].includes(rarity)){values.push(rarity);where.push('g.rarity='+param(values.length));}
+    if(limitedOnly){values.push('limited');where.push('(g.total_supply IS NOT NULL OR g.rarity='+param(values.length)+')');}
+    if(favoritesOnly){values.push(userId);where.push('EXISTS (SELECT 1 FROM gift_favorites gf WHERE gf.user_id='+param(values.length)+' AND gf.gift_id=g.id)');}
+    if(search){values.push('%'+search+'%');const n=param(values.length);where.push('(g.name ILIKE '+n+' OR g.description ILIKE '+n+' OR g.collection_name ILIKE '+n+' OR g.item_code ILIKE '+n+' OR g.material_finish ILIKE '+n+')');}
+    let orderBy='g.is_featured DESC,g.is_new DESC,g.id ASC';
+    if(sort==='price_asc')orderBy='g.price_stars ASC,g.id ASC';else if(sort==='price_desc')orderBy='g.price_stars DESC,g.id ASC';else if(sort==='newest')orderBy='g.is_new DESC,g.id DESC';else if(sort==='limited')orderBy='CASE WHEN g.total_supply IS NOT NULL THEN 0 ELSE 1 END,g.remaining_supply ASC,g.price_stars DESC';else if(sort==='rarity')orderBy="CASE g.rarity WHEN 'limited' THEN 0 WHEN 'legendary' THEN 1 WHEN 'epic' THEN 2 WHEN 'rare' THEN 3 ELSE 4 END,g.price_stars DESC";
+    try{
+      const sql=where.join(' AND ');
+      const [total,rows,collections]=await Promise.all([
+        pool.query('SELECT COUNT(*)::int AS c FROM gifts g WHERE '+sql,values),
+        pool.query('SELECT g.*,EXISTS(SELECT 1 FROM gift_favorites gf WHERE gf.user_id='+param(values.length+1)+' AND gf.gift_id=g.id) AS is_favorite FROM gifts g WHERE '+sql+' ORDER BY '+orderBy+' LIMIT '+param(values.length+2)+' OFFSET '+param(values.length+3),[...values,userId,limit,offset]),
+        pool.query("SELECT collection_name AS name,COUNT(*)::int AS count FROM gifts WHERE is_enabled=1 AND is_admin_only=0 GROUP BY collection_name ORDER BY collection_name ASC")
+      ]);
+      const count=Number(total.rows[0]?.c||0);
+      return res.json({gifts:rows.rows.map(g=>({...g,is_favorite:Boolean(g.is_favorite)})),total:count,page,limit,totalPages:Math.max(1,Math.ceil(count/limit)),collections:collections.rows});
+    }catch{return res.status(503).json({error:'Gift catalog is temporarily unavailable.'});}
+  });
+
+  router.post('/gifts/:id/favorite', async (req: AuthReq,res: Response) => {
+    const giftId=Number(req.params.id),userId=Number(req.authUser!.id);
+    if(!Number.isSafeInteger(giftId)||giftId<1)return res.status(400).json({error:'Invalid gift ID.'});
+    try{
+      const found=await pool.query('SELECT 1 FROM gifts WHERE id=$1 AND is_enabled=1 AND is_admin_only=0',[giftId]);
+      if(!found.rowCount)return res.status(404).json({error:'Gift not found.'});
+      const deleted=await pool.query('DELETE FROM gift_favorites WHERE user_id=$1 AND gift_id=$2 RETURNING gift_id',[userId,giftId]);
+      if(deleted.rowCount)return res.json({is_favorite:false});
+      await pool.query('INSERT INTO gift_favorites (user_id,gift_id) VALUES ($1,$2) ON CONFLICT DO NOTHING',[userId,giftId]);
+      return res.json({is_favorite:true});
+    }catch{return res.status(503).json({error:'Favorite could not be updated.'});}
+  });
+
+  router.get('/gifts/marketplace', async (req: AuthReq,res: Response) => {
+    const search=String(req.query.search||'').trim(),collection=String(req.query.collection||'all').trim(),rarity=String(req.query.rarity||'all').trim(),sort=String(req.query.sort||'newest').trim();
+    const where:string[]=["ml.status='active'"],values:any[]=[];
+    if(collection!=='all'){values.push(collection);where.push('g.collection_name='+param(values.length));}
+    if(rarity!=='all'){values.push(rarity);where.push('g.rarity='+param(values.length));}
+    if(search){values.push('%'+search+'%');const n=param(values.length);where.push('(g.name ILIKE '+n+' OR gi.serial_number ILIKE '+n+' OR u.username ILIKE '+n+')');}
+    const order=sort==='price_asc'?'ml.price_stars ASC':sort==='price_desc'?'ml.price_stars DESC':'ml.created_at DESC';
+    try{
+      const rows=await pool.query("SELECT ml.id AS listing_id,ml.inventory_id,ml.seller_id,ml.price_stars AS listing_price_stars,ml.created_at AS listed_at,gi.serial_number,gi.upgrade_level,gi.custom_finish,gi.custom_backdrop,gi.attributes_json,g.id AS gift_id,g.name,g.description,g.collection_name,g.model_type,g.accent_color,g.secondary_color,g.material_finish,g.backdrop_style,g.animation_type,g.pattern_type,g.rarity,g.total_supply,g.item_code,u.full_name AS seller_name,u.username AS seller_username FROM gift_marketplace_listings ml JOIN gift_inventory gi ON gi.id=ml.inventory_id JOIN gifts g ON g.id=gi.gift_id JOIN users u ON u.id=ml.seller_id WHERE "+where.join(' AND ')+" ORDER BY "+order+" LIMIT 60",values);
+      return res.json({listings:rows.rows.map(r=>({...r,attributes:parseJson(r.attributes_json,{})}))});
+    }catch{return res.status(503).json({error:'Gift marketplace is temporarily unavailable.'});}
+  });
+
+  router.post('/gifts/marketplace/list', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),inventoryId=Number(req.body?.inventoryId),priceStars=Math.floor(Number(req.body?.priceStars));
+    if(!Number.isSafeInteger(inventoryId)||inventoryId<1||!Number.isFinite(priceStars)||priceStars<5||priceStars>250000)return res.status(400).json({error:'Listing price must be between 5 and 250,000 Stars.'});
+    try{
+      const result=await withPostgresTransaction(pool,async client=>{
+        const inv=await client.query('SELECT id,owner_id FROM gift_inventory WHERE id=$1 AND owner_id=$2 FOR UPDATE',[inventoryId,userId]);
+        if(!inv.rows[0])return {kind:'missing'};
+        const existing=await client.query('SELECT id,status FROM gift_marketplace_listings WHERE inventory_id=$1 FOR UPDATE',[inventoryId]);
+        if(existing.rows[0]?.status==='active')return {kind:'active'};
+        if(existing.rows[0]){
+          const updated=await client.query("UPDATE gift_marketplace_listings SET seller_id=$1,price_stars=$2,status='active',sold_at=NULL,created_at=CURRENT_TIMESTAMP::text WHERE inventory_id=$3 RETURNING id",[userId,priceStars,inventoryId]);
+          return {kind:'ok',id:Number(updated.rows[0].id)};
+        }
+        const inserted=await client.query("INSERT INTO gift_marketplace_listings (inventory_id,seller_id,price_stars,status) VALUES ($1,$2,$3,'active') RETURNING id",[inventoryId,userId,priceStars]);
+        return {kind:'ok',id:Number(inserted.rows[0].id)};
+      });
+      if(result.kind==='missing')return res.status(404).json({error:'Collectible not found in your inventory.'});
+      if(result.kind==='active')return res.status(409).json({error:'This collectible is already listed for sale.'});
+      return res.status(201).json({success:true,listingId:result.id});
+    }catch{return res.status(503).json({error:'Listing could not be created.'});}
+  });
+
+  router.delete('/gifts/marketplace/:listingId', async (req: AuthReq,res: Response) => {
+    const id=Number(req.params.listingId);
+    if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid listing ID.'});
+    try{
+      const result=await pool.query("UPDATE gift_marketplace_listings SET status='cancelled' WHERE id=$1 AND seller_id=$2 AND status='active' RETURNING id",[id,Number(req.authUser!.id)]);
+      if(!result.rowCount)return res.status(404).json({error:'Active listing not found.'});
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Listing could not be cancelled.'});}
+  });
+
+  router.get('/gifts/inventory/:id', async (req: AuthReq,res: Response) => {
+    const viewerId=Number(req.authUser!.id),id=Number(req.params.id);
+    if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'Invalid inventory ID.'});
+    try{
+      const found=await pool.query("SELECT gi.*,g.name,g.description,g.image_url,g.emoji_fallback,g.collection_name,g.model_type,g.accent_color,g.secondary_color,g.material_finish,g.backdrop_style,g.animation_type,g.pattern_type,g.price_stars,g.rarity,g.total_supply,g.item_code,o.full_name AS owner_name,o.username AS owner_username,CASE WHEN gi.is_anonymous=1 AND gi.sender_id<>$1 THEN NULL ELSE s.full_name END AS sender_name,CASE WHEN gi.is_anonymous=1 AND gi.sender_id<>$1 THEN NULL ELSE s.username END AS sender_username,ml.id AS listing_id,ml.price_stars AS listing_price_stars FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id JOIN users o ON o.id=gi.owner_id LEFT JOIN users s ON s.id=gi.sender_id LEFT JOIN gift_marketplace_listings ml ON ml.inventory_id=gi.id AND ml.status='active' WHERE gi.id=$2",[viewerId,id]);
+      const item=found.rows[0];
+      if(!item)return res.status(404).json({error:'Gift item not found.'});
+      if(Number(item.owner_id)!==viewerId&&Number(item.sender_id)!==viewerId&&!Number(item.is_displayed_on_profile)&&!item.listing_id)return res.status(403).json({error:'This collectible gift is private.'});
+      const history=await pool.query("SELECT h.*,fu.username AS from_username,fu.full_name AS from_name,tu.username AS to_username,tu.full_name AS to_name FROM gift_ownership_history h LEFT JOIN users fu ON fu.id=h.from_user_id LEFT JOIN users tu ON tu.id=h.to_user_id WHERE h.inventory_id=$1 ORDER BY h.created_at DESC,h.id DESC",[id]);
+      return res.json({gift:{...item,is_opened:Boolean(item.is_opened),is_pinned:Boolean(item.is_pinned),attributes:parseJson(item.attributes_json,{}),ownershipHistory:history.rows}});
+    }catch{return res.status(503).json({error:'Gift item is temporarily unavailable.'});}
+  });
+
+  router.post('/gifts/inventory/:id/open', async (req: AuthReq,res: Response) => {
+    const id=Number(req.params.id),userId=Number(req.authUser!.id);
+    try{
+      const updated=await pool.query("UPDATE gift_inventory SET is_opened=1,opened_at=COALESCE(opened_at,CURRENT_TIMESTAMP::text),is_displayed_on_profile=1 WHERE id=$1 AND owner_id=$2 RETURNING *",[id,userId]);
+      if(!updated.rows[0])return res.status(404).json({error:'Only the gift recipient can open this collectible.'});
+      const result=await pool.query("SELECT gi.*,g.name,g.description,g.image_url,g.emoji_fallback,g.collection_name,g.model_type,g.accent_color,g.secondary_color,g.material_finish,g.backdrop_style,g.animation_type,g.pattern_type,g.price_stars,g.rarity,g.total_supply FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id WHERE gi.id=$1",[id]);
+      return res.json({success:true,gift:{...result.rows[0],is_opened:Boolean(result.rows[0].is_opened),is_pinned:Boolean(result.rows[0].is_pinned)}});
+    }catch{return res.status(503).json({error:'Gift could not be opened.'});}
+  });
+
+  router.patch('/gifts/inventory/:id', async (req: AuthReq,res: Response) => {
+    const id=Number(req.params.id),userId=Number(req.authUser!.id),body=req.body||{};
+    try{
+      const current=await pool.query('SELECT is_displayed_on_profile,is_pinned,display_order FROM gift_inventory WHERE id=$1 AND owner_id=$2',[id,userId]);
+      if(!current.rows[0])return res.status(404).json({error:'Inventory item not found.'});
+      const display=typeof body.is_displayed_on_profile==='boolean'?(body.is_displayed_on_profile?1:0):Number(current.rows[0].is_displayed_on_profile);
+      const pinned=typeof body.is_pinned==='boolean'?(body.is_pinned?1:0):Number(current.rows[0].is_pinned);
+      const order=typeof body.display_order==='number'&&Number.isFinite(body.display_order)?Math.floor(body.display_order):Number(current.rows[0].display_order);
+      await pool.query('UPDATE gift_inventory SET is_displayed_on_profile=$1,is_pinned=$2,display_order=$3 WHERE id=$4 AND owner_id=$5',[display,pinned,order,id,userId]);
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Inventory item could not be updated.'});}
+  });
+
+  router.post('/gifts/inventory/reorder', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),ids=Array.isArray(req.body?.orderedIds)?req.body.orderedIds.map((v:any)=>Number(v)).filter((v:number)=>Number.isSafeInteger(v)&&v>0):[];
+    if(!ids.length)return res.status(400).json({error:'orderedIds array is required.'});
+    try{
+      await withPostgresTransaction(pool,async client=>{for(let i=0;i<ids.length;i++)await client.query('UPDATE gift_inventory SET display_order=$1 WHERE id=$2 AND owner_id=$3',[i+1,ids[i],userId]);});
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Inventory order could not be saved.'});}
+  });
+
+  router.get('/notifications', async (req: AuthReq,res: Response) => {
+    try{
+      const rows=await pool.query('SELECT * FROM notifications WHERE user_id=$1 ORDER BY created_at DESC,id DESC LIMIT 60',[Number(req.authUser!.id)]);
+      return res.json({notifications:rows.rows});
+    }catch{return res.status(503).json({error:'Notifications are temporarily unavailable.'});}
+  });
+
+  router.post('/notifications/read', async (req: AuthReq,res: Response) => {
+    const id=req.body?.id?Number(req.body.id):null,userId=Number(req.authUser!.id);
+    try{
+      if(id)await pool.query('UPDATE notifications SET is_read=1 WHERE id=$1 AND user_id=$2',[id,userId]);
+      else await pool.query('UPDATE notifications SET is_read=1 WHERE user_id=$1',[userId]);
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Notifications could not be marked as read.'});}
+  });
+
   return router;
 }
