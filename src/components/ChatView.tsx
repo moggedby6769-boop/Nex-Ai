@@ -319,6 +319,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const videoPreviewRef = useRef<HTMLVideoElement | null>(null);
   const recordTimerRef = useRef<number | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+  const chatScreenRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -346,8 +348,27 @@ export const ChatView: React.FC<ChatViewProps> = ({
   }, [initialCustomizePanel, onClearCustomizePanel]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: currentUser.animations_enabled !== false ? 'smooth' : 'auto' });
+    const list = messageListRef.current;
+    if (!list) return;
+    list.scrollTo({ top: list.scrollHeight, behavior: currentUser.animations_enabled !== false ? 'smooth' : 'auto' });
   }, [messages.length, chat.id]);
+
+  useEffect(() => {
+    const root = chatScreenRef.current;
+    const viewport = window.visualViewport;
+    if (!root || !viewport) return;
+    const syncViewport = () => root.style.setProperty('--nex-chat-viewport-height', `${Math.max(240, viewport.height)}px`);
+    syncViewport();
+    viewport.addEventListener('resize', syncViewport);
+    viewport.addEventListener('scroll', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      viewport.removeEventListener('resize', syncViewport);
+      viewport.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      root.style.removeProperty('--nex-chat-viewport-height');
+    };
+  }, [chat.id]);
 
   // Save draft lazily
   useEffect(() => {
@@ -897,6 +918,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   return (
     <div
+      ref={chatScreenRef}
       className="nex-chat-screen flex-1 flex flex-col h-full min-h-0 bg-[#E5E5EA] dark:bg-[#000000] relative overflow-hidden"
       onPointerMove={(e) => {
         if (!activeTheme.wallpaperParallax) return;
@@ -918,7 +940,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       />
 
       {/* Telegram iOS Frosted Header */}
-      <header className="relative h-14 px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
+      <header className="nex-chat-header relative h-14 px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBack}
@@ -1053,7 +1075,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       {/* Message List */}
-      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-6 py-4 space-y-2.5" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
+      <div ref={messageListRef} className="nex-chat-message-list relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-6 py-4 space-y-2.5" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center py-12">
             <div className="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 flex items-center justify-center mb-3 backdrop-blur-md">
@@ -1065,7 +1087,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </p>
           </div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, msgIndex) => {
             if (msg.type === 'system') {
               return (
                 <div key={msg.id} className="flex justify-center my-2">
@@ -1076,6 +1098,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
               );
             }
 
+            const messageDate = new Date(msg.created_at.endsWith('Z') ? msg.created_at : msg.created_at + 'Z');
+            const previousMessage = messages[msgIndex - 1];
+            const previousDate = previousMessage ? new Date(previousMessage.created_at.endsWith('Z') ? previousMessage.created_at : previousMessage.created_at + 'Z') : null;
+            const showDateDivider = !previousDate || messageDate.toDateString() !== previousDate.toDateString();
+            const dateLabel = messageDate.toLocaleDateString([], { day: 'numeric', month: 'long', year: messageDate.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
             const isOwn = msg.sender_id === currentUser.id;
             const urlMatch = msg.content?.match(/https?:\/\/[^\s]+/);
 
@@ -1115,6 +1142,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   currentUser.animations_enabled !== false ? 'nex-msg-animate' : ''
                 }`}
               >
+                {showDateDivider && <div className="nex-chat-date-divider self-center my-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[10px] font-semibold text-white/75 backdrop-blur-md">{dateLabel}</div>}
                 <div className={`flex items-end gap-2 max-w-[85%] sm:max-w-[70%] ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
                   {!isOwn && chat.type === 'group' && (
                     <button onClick={() => onOpenUserProfile(msg.sender_id)} className="shrink-0 mb-1">
