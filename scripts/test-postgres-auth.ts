@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
 import express from 'express';
 import { createServer } from 'node:http';
 import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
@@ -26,10 +27,10 @@ const app = express();
 app.use(express.json());
 app.use('/api/auth', createPostgresAuthRouter(pool));
 app.use('/api', createPostgresMediaRouter(pool));
+app.use('/api', createPostgresEconomyRouter(pool));
 app.use('/api', createPostgresMessagingRouter(pool));
 app.use('/api', createPostgresSocialRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
-app.use('/api', createPostgresEconomyRouter(pool));
 app.use('/api/quiz', createPostgresQuizRouter(pool));
 app.use('/api/admin', createPostgresAdminRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
@@ -468,6 +469,23 @@ try {
   });
   assert.equal(telegramOrderRequest.status, 201, 'user should create a manual Telegram purchase order');
   assert.ok((await telegramOrderRequest.json() as any).telegramUrl.includes('SkinPorts'));
+
+  process.env.CLICK_SECRET_KEY = 'nex-ci-webhook-secret';
+  const webhookPayment = await pool.query(
+    "INSERT INTO payment_transactions (user_id,provider,item_type,item_id,amount_uzs,status,idempotency_key) VALUES ($1,'click','stars_package',$2,12000,'pending',$3) RETURNING id",
+    [secondLogin.user.id,packageId,`ci-webhook-${suffix}`],
+  );
+  const webhookPayload = { transactionId: Number(webhookPayment.rows[0].id), providerTxId: 'ci-click-provider', status: 'verified' };
+  const webhookSignature = createHmac('sha256', process.env.CLICK_SECRET_KEY).update(JSON.stringify({ txId: webhookPayload.transactionId, providerTxId: webhookPayload.providerTxId, status: webhookPayload.status })).digest('hex');
+  const paymentWebhook = await request(base, '/api/payments/webhook/click', {
+    method: 'POST', headers: { 'x-nex-signature': webhookSignature },
+    body: JSON.stringify(webhookPayload),
+  });
+  assert.equal(paymentWebhook.status, 200, 'public payment webhook should verify a signed transaction');
+  assert.equal((await paymentWebhook.json() as any).status, 'verified');
+  const webhookState = await pool.query('SELECT status FROM payment_transactions WHERE id=$1',[webhookPayment.rows[0].id]);
+  assert.equal(webhookState.rows[0].status,'verified');
+  delete process.env.CLICK_SECRET_KEY;
 
   const paymentSeed = await pool.query(
     "INSERT INTO payment_transactions (user_id,provider,item_type,item_id,amount_uzs,status,idempotency_key) VALUES ($1,'click','stars_package',$2,12000,'verified',$3) RETURNING id",
