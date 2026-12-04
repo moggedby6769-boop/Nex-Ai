@@ -163,8 +163,8 @@ mediaRouter.post('/upload-avatar', createUploadRateLimit(10, 60_000), (req, res)
   });
 });
 
-mediaRouter.post('/upload', createPostgresRequireAuth(pool), (req: AuthenticatedRequest, res) => {
-  upload.single('file')(req, res, (err: any) => {
+mediaRouter.post('/upload', createPostgresRequireAuth(pool), (req, res) => {
+  upload.single('file')(req, res, async (err: any) => {
     if (err) {
       return res.status(400).json({ error: err.message || 'File upload failed.' });
     }
@@ -219,7 +219,7 @@ mediaRouter.get('/media/:filename', async (req, res) => {
     return res.status(404).json({ error: 'Media not found.' });
   }
 
-  const session = resolveSessionFromRequest(req);
+  const session = await resolvePostgresRequestSession(pool, req);
   if (!session) {
     const accept = String(req.headers.accept || '');
     const ext = path.extname(filename).toLowerCase();
