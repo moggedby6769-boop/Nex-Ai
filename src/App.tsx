@@ -691,7 +691,7 @@ export default function App() {
             } w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
           >
             {/* Top iOS Header */}
-            <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+            <div className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
