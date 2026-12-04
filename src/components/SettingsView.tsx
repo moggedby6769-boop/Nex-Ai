@@ -415,33 +415,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </div>
 
-      {/* Email verification is grouped under two-factor protection */}
-      <div className="max-w-2xl mx-auto px-4 pt-3">
-        <details className="group overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1C1C1E]">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><Shield className="h-4 w-4" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">2FA-защита</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Почта и подтверждение входа</span></span>
-            <span className="rounded-full bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-500">Настроить</span>
-            <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
-          </summary>
-          <div className="px-4 pb-4 pt-3">
-
-        <section className="rounded-[24px] border border-violet-400/15 bg-white dark:bg-[#15151b] p-4 shadow-sm space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div><h2 className="text-sm font-bold">Email</h2><p className="text-[11px] text-slate-500 dark:text-zinc-400">Подтверждение почты через администратора</p></div>
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${emailStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>{emailStatus === 'verified' ? 'Подтверждена' : emailStatus === 'code_sent' ? 'Код отправлен' : emailStatus === 'pending' ? 'Ожидает' : 'Не добавлена'}</span>
-          </div>
-          <input type="email" value={emailAddress} onChange={(e) => setEmailAddress(e.target.value)} placeholder="name@example.com" disabled={emailStatus === 'verified'} className="h-11 w-full rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 text-sm outline-none focus:ring-2 focus:ring-violet-500/40" />
-          {emailStatus === 'none' || emailStatus === 'pending' ? (
-            <button type="button" disabled={emailBusy || !emailAddress.trim()} onClick={requestEmailVerification} className="h-11 w-full rounded-xl bg-violet-600 text-white text-sm font-semibold transition hover:bg-violet-500 active:scale-[.99] disabled:opacity-50">{emailBusy ? 'Отправка…' : emailStatus === 'pending' ? 'Обновить запрос' : 'Запросить подтверждение'}</button>
-          ) : emailStatus === 'code_sent' ? (
-            <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
-          ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
-        </section>
-          </div>
-        </details>
-      </div>
-
       {/* Grouped iOS Settings Lists */}
       <div className="max-w-2xl mx-auto px-4 py-4 space-y-5 pb-28">
         {showSearch && (
@@ -731,6 +704,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <SettingsGroup>
           <SettingsRow icon={LogOut} iconBg="bg-[#FF3B30]" label={t(currentUser.language, 'logOut')} danger onClick={onLogout} />
         </SettingsGroup>
+      </div>
+
+      {/* Email verification is grouped under two-factor protection */}
+      <div className="max-w-2xl mx-auto px-4 pt-3">
+        <details className="group overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1C1C1E]">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><Shield className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">2FA-защита</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Почта и подтверждение входа</span></span>
+            <span className="rounded-full bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-500">Настроить</span>
+            <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="px-4 pb-4 pt-3">
+
+        <section className="rounded-[24px] border border-violet-400/15 bg-white dark:bg-[#15151b] p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div><h2 className="text-sm font-bold">Email</h2><p className="text-[11px] text-slate-500 dark:text-zinc-400">Подтверждение почты через администратора</p></div>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${emailStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>{emailStatus === 'verified' ? 'Подтверждена' : emailStatus === 'code_sent' ? 'Код отправлен' : emailStatus === 'pending' ? 'Ожидает' : 'Не добавлена'}</span>
+          </div>
+          <input type="email" value={emailAddress} onChange={(e) => setEmailAddress(e.target.value)} placeholder="name@example.com" disabled={emailStatus === 'verified'} className="h-11 w-full rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 text-sm outline-none focus:ring-2 focus:ring-violet-500/40" />
+          {emailStatus === 'none' || emailStatus === 'pending' ? (
+            <button type="button" disabled={emailBusy || !emailAddress.trim()} onClick={requestEmailVerification} className="h-11 w-full rounded-xl bg-violet-600 text-white text-sm font-semibold transition hover:bg-violet-500 active:scale-[.99] disabled:opacity-50">{emailBusy ? 'Отправка…' : emailStatus === 'pending' ? 'Обновить запрос' : 'Запросить подтверждение'}</button>
+          ) : emailStatus === 'code_sent' ? (
+            <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
+          ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
+        </section>
+          </div>
+        </details>
       </div>
 
       {/* Sub-Modals */}
