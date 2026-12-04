@@ -269,10 +269,11 @@ export default function App() {
           const { event, payload } = JSON.parse(evt.data);
 
           if (event === 'account:deleted') {
-            // Stop the old authenticated socket immediately; /me will clear
-            // the cookie and switch to the dedicated account-deleted screen.
+            // Stop reconnects, then let /me inspect the still-present session
+            // before it clears the deleted account token and vault cookie.
+            closed = true;
+            if (reconnectTimer) clearTimeout(reconnectTimer);
             ws.close();
-            setInMemoryToken(null);
             loadMe();
           } else if (event === 'message:new') {
             const { chatId, message } = payload;
