@@ -5685,3 +5685,26 @@ body { position:relative; overflow:hidden; }
 .nex-quiz-view[data-exiting='true'][data-exit-direction='down']{transform:translate3d(0,14px,0) scale(.99)!important}
 
 .nex-profile-panel span.text-lg{filter:saturate(1.9) brightness(1.12)}
+
+/* Final safe-area corrections for real screen elements. */
+.nex-app-shell > .relative.z-10.flex-1 > aside > div:first-child {
+  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+}
+.nex-chat-screen > .nex-chat-message-list {
+  padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-quiz-view > header {
+  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+}
+.nex-quiz-view > main {
+  scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 > main > .nex-screen-transition > .nex-chat-screen > .nex-chat-composer {
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 > main > .nex-screen-transition > .nex-chat-screen > .nex-chat-composer form {
+  min-height:46px !important;
+}
+.nex-contacts-screen > div.flex-1 {
+  padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)) !important;
+}
