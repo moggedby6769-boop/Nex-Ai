@@ -107,3 +107,12 @@ This is a static schema check only. It does not connect to Railway, execute DDL,
 - This module is intentionally not imported by `server.ts`. Startup, API routes, and Railway production remain on SQLite.
 - GitHub Actions typecheck and production build passed for the new connection module.
 - Next implementation stage: convert authentication/session data access and middleware to async PostgreSQL operations, then continue route-by-route. Do not switch runtime storage until all routes/background jobs are migrated and integration-tested against Railway PostgreSQL.
+
+
+## Authentication repository progress
+
+- Added `server/postgres-auth.ts` with parameterized PostgreSQL operations for user lookup, registration, wallet/Saved Messages bootstrap, device-vault resolution, session creation, and account listing.
+- Registration and session creation use explicit PostgreSQL transactions, so a partial account/session setup is rolled back as one unit.
+- SQL uses PostgreSQL placeholders (`$1` etc.), `RETURNING id`, and native timestamp comparisons; no SQLite query syntax is used in this repository.
+- GitHub Actions TypeScript check and production build passed for this commit.
+- This repository is still not wired into `auth.ts` or `security.ts`. Existing auth endpoints and middleware remain SQLite-backed. Next: port the remaining auth operations and async session middleware, then test the full flow before enabling PostgreSQL at runtime.
