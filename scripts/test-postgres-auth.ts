@@ -261,6 +261,22 @@ try {
   });
   assert.equal(quizSessionEnd.status, 200);
 
+  const homeworkNoKey = await request(base, '/api/quiz/homework', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ submission: 'I went to school yesterday.', level: 'Beginner', topic: 'Past Simple' }),
+  });
+  assert.equal(homeworkNoKey.status, 503, 'homework review should clearly report a missing Gemini key');
+  await pool.query(
+    "INSERT INTO quiz_events (user_id,event_type,level_name,topic,question,selected_answer,detail) VALUES ($1,'homework_submit','Beginner','CI limit','first','first','test'),($1,'homework_submit','Beginner','CI limit','second','second','test')",
+    [firstLogin.user.id],
+  );
+  const homeworkLimit = await request(base, '/api/quiz/homework', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ submission: 'I went to school yesterday.', level: 'Beginner', topic: 'Past Simple' }),
+  });
+  assert.equal(homeworkLimit.status, 402, 'free homework daily limit should be enforced before AI request');
+  await pool.query("DELETE FROM quiz_events WHERE user_id=$1 AND topic='CI limit'",[firstLogin.user.id]);
+
   await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [firstLogin.user.id]);
 
   const adminOrders = await request(base, '/api/admin/marketplace/orders', {
