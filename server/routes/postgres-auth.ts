@@ -250,7 +250,6 @@ export function createPostgresAuthRouter(pool: Pool) {
 
   router.post('/admin-login', rateLimit('admin_login', 10, 60_000), async (req: Request, res: Response) => {
     const accessCode = String(req.body?.accessCode || '').trim();
-    const identifier = String(req.body?.identifier || '').trim();
     if (!accessCode) return res.status(400).json({ error: 'Administrator access code is required.' });
     if (!verifyAdminAccessCode(accessCode)) return res.status(401).json({ error: 'Invalid administrator access code.' });
     try {
