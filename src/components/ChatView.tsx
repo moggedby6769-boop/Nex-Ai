@@ -1039,7 +1039,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
             <p className="font-display font-semibold text-sm">No messages yet</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Start the conversation with text, voice, media, or a 3D collectible gift.
+              Start the conversation with text, voice, photos, videos, or files.
             </p>
           </div>
         ) : (
