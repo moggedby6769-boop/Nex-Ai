@@ -521,7 +521,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const secondaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'moderation', label: 'Reports', icon: ShieldAlert },
     { id: 'audit', label: 'Audit Logs', icon: FileClock },
-    { id: 'emails', label: 'Email / 2FA', icon: Mail },
+    { id: 'emails', label: 'Email', icon: Mail },
   ];
 
   return (
