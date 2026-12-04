@@ -607,7 +607,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label={(section as string) === 'premium' ? 'Back to profile' : 'Close Store'}
+              aria-label={(section as string) === 'premium' ? 'Back to profile' : 'Close NEX Stars'}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors shrink-0"
             >
               {(section as string) === 'premium' ? <ArrowLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
