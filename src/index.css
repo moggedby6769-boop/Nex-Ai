@@ -2353,3 +2353,54 @@ body { overscroll-behavior:none; }
 @media (prefers-reduced-motion:reduce) {
   .nex-global-stars { animation:none !important; }
 }
+
+
+/* Last-mile screen-specific overrides for the shared starfield theme */
+.nex-chat-screen > .pointer-events-none.absolute.-inset-4 {
+  background-image:none !important;
+  background-color:transparent !important;
+  opacity:0 !important;
+}
+.nex-settings-screen {
+  background:#000 !important;
+  overflow-y:auto !important;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-settings-screen > div:nth-child(2) {
+  background:#000 !important;
+  background-image:none !important;
+  color:#fff !important;
+  padding-top:12px !important;
+  border-bottom:1px solid var(--nex-line);
+}
+.nex-settings-screen :is([class*="text-[#007AFF"],[class*="text-[#5856D6"],[class*="text-violet-"],[class*="text-blue-"]) {
+  color:#fff !important;
+}
+.nex-settings-screen :is([class*="bg-[#007AFF"],[class*="bg-[#5856D6"],[class*="bg-violet-"],[class*="bg-blue-"]) {
+  background:#15151c !important;
+  color:#fff !important;
+}
+.nex-settings-screen :is([class*="bg-white"],[class*="bg-[#F2F2F7"],[class*="bg-[#2C2C2E"]) {
+  background:#0b0c10 !important;
+}
+.nex-settings-screen :is([class*="text-[#FF3B30"],[class*="text-[#FF9500"],[class*="text-rose-"],[class*="text-amber-"],[class*="text-emerald-"]) {
+  color:rgba(255,255,255,.72) !important;
+}
+.nex-contacts-screen,
+.nex-chat-screen,
+.nex-settings-screen,
+.nex-admin-screen { position:relative; isolation:isolate; }
+.nex-app-shell :is(.nex-contacts-screen,.nex-chat-screen,.nex-settings-screen,.nex-admin-screen)::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:
+    radial-gradient(1.2px 1.2px at 11% 21%,rgba(255,255,255,.65) 50%,transparent 100%),
+    radial-gradient(1px 1px at 35% 74%,rgba(255,255,255,.48) 50%,transparent 100%),
+    radial-gradient(1.2px 1.2px at 68% 36%,rgba(255,255,255,.58) 50%,transparent 100%),
+    radial-gradient(1px 1px at 88% 82%,rgba(255,255,255,.48) 50%,transparent 100%);
+  background-size:340px 300px;
+  animation:nex-global-twinkle 7s ease-in-out infinite alternate;
+}
