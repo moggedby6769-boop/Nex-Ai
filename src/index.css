@@ -5138,3 +5138,82 @@ html, body, #root {
 .nex-quiz-view[data-exit-direction="down"] { transform:translate3d(0,18px,0) scale(.985) !important; }
 
 .nex-quiz-view > main.nex-quiz-onboarding-main { padding-bottom:16px !important; }
+
+
+/* Final viewport lock: use the real visible viewport on every phone, not a guessed 100vh.
+   This intentionally comes last to neutralize older experimental height rules above. */
+:root {
+  --nex-viewport-height: 100dvh;
+  --nex-viewport-top: 0px;
+}
+html, body {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+body {
+  position: fixed !important;
+  inset: 0 !important;
+}
+#root {
+  position: fixed !important;
+  top: var(--nex-viewport-top, 0px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: auto !important;
+  width: 100% !important;
+  height: var(--nex-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--nex-viewport-height, 100dvh) !important;
+  overflow: hidden !important;
+  contain: layout size;
+}
+.nex-app-shell {
+  position: relative !important;
+  width: 100% !important;
+  height: var(--nex-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--nex-viewport-height, 100dvh) !important;
+  flex: 0 0 var(--nex-viewport-height, 100dvh) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+}
+.nex-quiz-view {
+  position: fixed !important;
+  top: var(--nex-viewport-top, 0px) !important;
+  right: 0 !important;
+  bottom: auto !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: var(--nex-viewport-height, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--nex-viewport-height, 100dvh) !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.nex-quiz-view > main {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.nex-quiz-view > header,
+.nex-quiz-view > nav {
+  flex: 0 0 auto !important;
+}
+@supports (height: 100svh) {
+  html, body { min-height: 0 !important; }
+}
