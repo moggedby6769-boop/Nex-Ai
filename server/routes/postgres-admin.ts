@@ -453,16 +453,16 @@ export function createPostgresAdminRouter(pool: Pool) {
   router.get('/gifts', async (req: AdminReq,res: Response) => {
     const q=String(req.query.q||'').trim().slice(0,100),collection=String(req.query.collection||'all'),rarity=String(req.query.rarity||'all');
     const adminOnly=req.query.adminOnly==='true'||req.query.adminOnly==='1',page=Math.max(1,Number(req.query.page)||1),limit=Math.max(10,Math.min(60,Number(req.query.limit)||30)),offset=(page-1)*limit;
-    const where:string[]=['1=1'],values:any[]=[];
-    if(collection!=='all'){values.push(collection);where.push(`g.collection_name = ${values.length}`);}
-    if(rarity!=='all'){values.push(rarity);where.push(`g.rarity = ${values.length}`);}
+    const where:string[]=['1=1'],values:any[]=[];const param=(n:number)=>String.fromCharCode(36)+n;
+    if(collection!=='all'){values.push(collection);where.push('g.collection_name = '+param(values.length));}
+    if(rarity!=='all'){values.push(rarity);where.push('g.rarity = '+param(values.length));}
     if(adminOnly)where.push('g.is_admin_only=1');
-    if(q){values.push('%'+q+'%');const n=values.length;where.push(`(g.name ILIKE ${n} OR g.collection_name ILIKE ${n} OR g.item_code ILIKE ${n})`);}
+    if(q){values.push('%'+q+'%');const n=values.length;where.push('(g.name ILIKE '+param(n)+' OR g.collection_name ILIKE '+param(n)+' OR g.item_code ILIKE '+param(n)+')');}
     const sql=where.join(' AND ');
     try {
       const [count,gifts,collections,recent,market]=await Promise.all([
         pool.query('SELECT COUNT(*)::int AS c FROM gifts g WHERE '+sql,values),
-        pool.query('SELECT g.*,(SELECT COUNT(*)::int FROM gift_inventory gi WHERE gi.gift_id=g.id) AS purchased_count FROM gifts g WHERE '+sql+` ORDER BY g.is_admin_only DESC,g.is_featured DESC,g.id DESC LIMIT ${values.length+1} OFFSET ${values.length+2}`,[...values,limit,offset]),
+        pool.query('SELECT g.*,(SELECT COUNT(*)::int FROM gift_inventory gi WHERE gi.gift_id=g.id) AS purchased_count FROM gifts g WHERE '+sql+' ORDER BY g.is_admin_only DESC,g.is_featured DESC,g.id DESC LIMIT '+param(values.length+1)+' OFFSET '+param(values.length+2),[...values,limit,offset]),
         pool.query('SELECT collection_name AS name,COUNT(*)::int AS count FROM gifts GROUP BY collection_name ORDER BY collection_name'),
         pool.query("SELECT gh.id,gh.event_type,gh.price_stars,gh.note,gh.created_at,gi.id AS inventory_id,gi.serial_number,g.name AS gift_name,g.collection_name,fu.username AS from_username,tu.username AS to_username FROM gift_ownership_history gh JOIN gift_inventory gi ON gi.id=gh.inventory_id JOIN gifts g ON g.id=gi.gift_id LEFT JOIN users fu ON fu.id=gh.from_user_id JOIN users tu ON tu.id=gh.to_user_id ORDER BY gh.created_at DESC,gh.id DESC LIMIT 60"),
         pool.query("SELECT ml.id AS listing_id,ml.inventory_id,ml.price_stars,ml.created_at,gi.serial_number,g.name AS gift_name,g.collection_name,g.rarity,u.username AS seller_username,u.full_name AS seller_name FROM gift_marketplace_listings ml JOIN gift_inventory gi ON gi.id=ml.inventory_id JOIN gifts g ON g.id=gi.gift_id JOIN users u ON u.id=ml.seller_id WHERE ml.status='active' ORDER BY ml.created_at DESC LIMIT 60")
@@ -619,12 +619,12 @@ export function createPostgresAdminRouter(pool: Pool) {
       rarity:v=>['common','rare','epic','legendary','limited'].includes(v)?v:'common',
       is_enabled:v=>v?1:0,is_featured:v=>v?1:0,is_admin_only:v=>v?1:0
     };
-    const sets:string[]=[],values:any[]=[];
-    for(const [key,sanitize] of Object.entries(allowed))if(Object.prototype.hasOwnProperty.call(b,key)){values.push(sanitize(b[key]));sets.push(`${key}=${values.length}`);}
+    const sets:string[]=[],values:any[]=[];const param=(n:number)=>String.fromCharCode(36)+n;
+    for(const [key,sanitize] of Object.entries(allowed))if(Object.prototype.hasOwnProperty.call(b,key)){values.push(sanitize(b[key]));sets.push(key+'='+param(values.length));}
     if(!sets.length)return res.json({success:true});
     values.push(id);
     try{
-      const result=await pool.query('UPDATE gifts SET '+sets.join(',')+` WHERE id=${values.length} RETURNING id`,values);
+      const result=await pool.query('UPDATE gifts SET '+sets.join(',')+' WHERE id='+param(values.length)+' RETURNING id',values);
       if(!result.rowCount)return res.status(404).json({error:'Gift not found.'});
       await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'gift_updated','gift',$2,$3,$4)",[Number(req.authUser!.id),String(id),JSON.stringify(b),req.ip||'']);
       return res.json({success:true});
@@ -641,10 +641,10 @@ export function createPostgresAdminRouter(pool: Pool) {
   router.patch('/communities/:id', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
     const id=Number(req.params.id),b=req.body||{};
     if(!Number.isInteger(id)||id<=0)return res.status(400).json({error:'Invalid community ID.'});
-    const sets:string[]=[],values:any[]=[];
-    if(typeof b.is_public==='boolean'){values.push(b.is_public?1:0);sets.push(`is_public=${values.length}`);}
-    if(typeof b.comments_enabled==='boolean'){values.push(b.comments_enabled?1:0);sets.push(`comments_enabled=${values.length}`);}
-    if(typeof b.title==='string'&&b.title.trim().length>=2){values.push(b.title.trim().slice(0,80));sets.push(`title=${values.length}`);}
+    const sets:string[]=[],values:any[]=[];const param=(n:number)=>String.fromCharCode(36)+n;
+    if(typeof b.is_public==='boolean'){values.push(b.is_public?1:0);sets.push('is_public='+param(values.length));}
+    if(typeof b.comments_enabled==='boolean'){values.push(b.comments_enabled?1:0);sets.push('comments_enabled='+param(values.length));}
+    if(typeof b.title==='string'&&b.title.trim().length>=2){values.push(b.title.trim().slice(0,80));sets.push('title='+param(values.length));}
     if(!sets.length)return res.json({success:true});
     sets.push('updated_at=NOW()::text');values.push(id);
     try{
