@@ -591,3 +591,66 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 .nex-admin-nav::-webkit-scrollbar { display: none; }
+
+
+/* Monochrome NEX Quiz surfaces: remove decorative space effects and keep contrast calm. */
+.nex-quiz-view {
+  background: #000 !important;
+  color: #f5f5f5;
+}
+.nex-quiz-view header,
+.nex-quiz-view nav {
+  background: #080808 !important;
+  border-color: rgba(255,255,255,.12) !important;
+}
+.nex-quiz-view [class*="bg-gradient-to-"] {
+  background-image: none !important;
+  background-color: #171717 !important;
+}
+.nex-quiz-view [class*="bg-violet-"],
+.nex-quiz-view [class*="bg-cyan-"],
+.nex-quiz-view [class*="bg-fuchsia-"],
+.nex-quiz-view [class*="bg-amber-"],
+.nex-quiz-view [class*="bg-orange-"] {
+  background-color: rgba(255,255,255,.075) !important;
+}
+.nex-quiz-view [class*="text-violet-"],
+.nex-quiz-view [class*="text-cyan-"],
+.nex-quiz-view [class*="text-fuchsia-"],
+.nex-quiz-view [class*="text-amber-"],
+.nex-quiz-view [class*="text-orange-"] {
+  color: #e5e5e5 !important;
+}
+.nex-quiz-view [class*="border-violet-"],
+.nex-quiz-view [class*="border-cyan-"],
+.nex-quiz-view [class*="border-fuchsia-"],
+.nex-quiz-view [class*="border-amber-"],
+.nex-quiz-view [class*="border-orange-"] {
+  border-color: rgba(255,255,255,.14) !important;
+}
+.nex-quiz-view .nex-quiz-home-hero,
+.nex-quiz-view .nex-quiz-home-streak,
+.nex-quiz-view .nex-quiz-home-premium,
+.nex-quiz-view .nex-quiz-home-primary {
+  min-height: 0;
+  background: #151515 !important;
+  border-color: rgba(255,255,255,.14) !important;
+  box-shadow: none !important;
+}
+.nex-quiz-view .nex-quiz-home-hero h1 { line-height: 1.12; }
+.nex-quiz-view main {
+  min-height: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-admin-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.nex-admin-nav > button { min-width: 0; min-height: 40px; }
+@media (min-width: 640px) {
+  .nex-admin-nav { display: flex; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-quiz-view *, .nex-quiz-view *::before, .nex-quiz-view *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
