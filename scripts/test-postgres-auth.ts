@@ -185,6 +185,24 @@ try {
   assert.ok(chatsBody.chats.some((chat: any) => chat.type === 'saved'));
   assert.ok(chatsBody.chats.some((chat: any) => chat.id === privateChat.chat.id));
 
+  const groupResponse = await request(base, '/api/messaging/chats/group', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ title: 'NEX CI Group', memberIds: [secondLogin.user.id] }),
+  });
+  assert.equal(groupResponse.status, 201, 'group chat should be created');
+  const groupBody = await groupResponse.json() as any;
+  assert.equal(groupBody.chat.type, 'group');
+  assert.equal(groupBody.chat.member_count, 2);
+
+  const channelResponse = await request(base, '/api/messaging/chats/channel', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ title: 'NEX CI Channel', is_public: true, username: `ci_channel_${suffix}`.slice(0, 24) }),
+  });
+  assert.equal(channelResponse.status, 201, 'public channel should be created');
+  assert.equal((await channelResponse.json() as any).chat.type, 'channel');
+
   const switchBack = await request(base, '/api/auth/switch', {
     method: 'POST',
     headers: { cookie: sharedCookie, authorization: `Bearer ${secondLogin.token}` },
