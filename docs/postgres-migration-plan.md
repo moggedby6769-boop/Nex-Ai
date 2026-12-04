@@ -166,3 +166,8 @@ The middleware is deliberately separate from `security.ts`; no existing route or
 Added `server/routes/postgres-auth.ts` with a router factory that implements PostgreSQL-backed `/register`, `/login`, and `/me` endpoints. It reuses the existing phone/username normalization and password-hash format, preserves pending/rejected/suspended account behavior, creates a PostgreSQL session and device-vault attachment transactionally, and returns the same general user/account response structure.
 
 The router is not mounted in `server.ts`; the existing production routes continue using SQLite. The new router requires TypeScript/build verification and PostgreSQL integration tests before it can be enabled. Admin notifications and the remaining account/session/password endpoints are not yet ported.
+
+
+## Shared auth utilities
+
+Extracted the existing scrypt password hash/verification implementation into `server/password.ts`, while preserving the original exports from `db.ts` for existing SQLite callers. The PostgreSQL auth router now imports the shared password helper directly rather than importing it through the SQLite database module. The super-administrator phone constant was also moved to `server/auth-constants.ts` and re-exported from `db.ts` for compatibility; the PostgreSQL router reads the shared constant without opening the SQLite database module.
