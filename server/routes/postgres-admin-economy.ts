@@ -55,6 +55,151 @@ export function createPostgresAdminEconomyRouter(pool: Pool) {
     }
   });
 
+  router.patch('/economy/packages/:id', async (req: AdminRequest, res: Response) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid package ID.' });
+    const body = req.body || {};
+    const result = await pool.query(`
+      UPDATE stars_packages SET
+        price_uzs=COALESCE($1,price_uzs),
+        stars_amount=COALESCE($2,stars_amount),
+        bonus_stars=COALESCE($3,bonus_stars),
+        is_enabled=COALESCE($4,is_enabled)
+      WHERE id=$5 RETURNING id
+    `, [
+      typeof body.price_uzs === 'number' && Number.isFinite(body.price_uzs) ? Math.max(1,Math.floor(body.price_uzs)) : null,
+      typeof body.stars_amount === 'number' && Number.isFinite(body.stars_amount) ? Math.max(1,Math.floor(body.stars_amount)) : null,
+      typeof body.bonus_stars === 'number' && Number.isFinite(body.bonus_stars) ? Math.max(0,Math.floor(body.bonus_stars)) : null,
+      typeof body.is_enabled === 'boolean' ? (body.is_enabled ? 1 : 0) : null,
+      id,
+    ]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Stars package not found.' });
+    await pool.query(
+      'INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,$2,$3,$4,$5,$6)',
+      [req.authUser!.id,'stars_package_updated','stars_package',String(id),JSON.stringify(body),req.ip || ''],
+    );
+    return res.json({ success: true });
+  });
+
+  router.patch('/economy/plans/:id', async (req: AdminRequest, res: Response) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid plan ID.' });
+    const body = req.body || {};
+    const result = await pool.query(`
+      UPDATE premium_plans SET
+        name=COALESCE($1,name),
+        price_uzs=COALESCE($2,price_uzs),
+        price_stars=COALESCE($3,price_stars),
+        duration_days=COALESCE($4,duration_days),
+        is_enabled=COALESCE($5,is_enabled)
+      WHERE id=$6 RETURNING id
+    `, [
+      typeof body.name === 'string' && body.name.trim() ? body.name.trim().slice(0,100) : null,
+      typeof body.price_uzs === 'number' && Number.isFinite(body.price_uzs) ? Math.max(1,Math.floor(body.price_uzs)) : null,
+      typeof body.price_stars === 'number' && Number.isFinite(body.price_stars) ? Math.max(0,Math.floor(body.price_stars)) : null,
+      typeof body.duration_days === 'number' && Number.isFinite(body.duration_days) ? Math.max(1,Math.floor(body.duration_days)) : null,
+      typeof body.is_enabled === 'boolean' ? (body.is_enabled ? 1 : 0) : null,
+      id,
+    ]);
+    if (!result.rows[0]) return res.status(404).json({ error: 'Premium plan not found.' });
+    await pool.query(
+      'INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,$2,$3,$4,$5,$6)',
+      [req.authUser!.id,'premium_plan_updated','premium_plan',String(id),JSON.stringify(body),req.ip || ''],
+    );
+    return res.json({ success: true });
+  });
+
+  router.post('/economy/payments/:id/refund', async (req: AdminRequest, res: Response) => {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid transaction ID.' });
+    try {
+      const result = await withPostgresTransaction(pool, async client => {
+        const found = await client.query('SELECT * FROM payment_transactions WHERE id=$1 FOR UPDATE',[id]);
+        const tx = found.rows[0];
+        if (!tx) return { kind: 'missing' as const };
+        if (tx.status !== 'verified') return { kind: 'invalid' as const };
+        await client.query("UPDATE payment_transactions SET status='refunded',updated_at=CURRENT_TIMESTAMP::text WHERE id=$1 AND status='verified'",[id]);
+        await audit(client,Number(req.authUser!.id),'payment_refunded','payment',id,{userId:tx.user_id,amountUzs:tx.amount_uzs},req.ip || '');
+        return { kind: 'refunded' as const };
+      });
+      if (result.kind === 'missing') return res.status(404).json({ error: 'Transaction not found.' });
+      if (result.kind === 'invalid') return res.status(400).json({ error: 'Only verified transactions can be refunded.' });
+      return res.json({ success: true });
+    } catch {
+      return res.status(503).json({ error: 'Could not refund transaction.' });
+    }
+  });
+
+  router.post('/economy/telegram-orders/:id/resolve', async (req: AdminRequest, res: Response) => {
+    const id = Number(req.params.id);
+    const action = String(req.body?.action || '');
+    if (!Number.isSafeInteger(id) || id < 1 || !['confirm','decline'].includes(action)) {
+      return res.status(400).json({ error: 'Invalid order action.' });
+    }
+    try {
+      const result = await withPostgresTransaction(pool, async client => {
+        const found = await client.query('SELECT * FROM telegram_purchase_orders WHERE id=$1 FOR UPDATE',[id]);
+        const order = found.rows[0];
+        if (!order) return { kind: 'missing' as const };
+        if (order.status !== 'pending') return { kind: 'resolved' as const };
+        if (action === 'decline') {
+          await client.query("UPDATE telegram_purchase_orders SET status='cancelled',updated_at=CURRENT_TIMESTAMP::text WHERE id=$1 AND status='pending'",[id]);
+          await audit(client,Number(req.authUser!.id),'telegram_order_declined','telegram_order',id,{userId:order.user_id},req.ip || '');
+          await client.query(
+            'INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,$2,$3,$4,$5)',
+            [order.user_id,'payment','Заказ отклонён','Статус заказа обновлён.',JSON.stringify({orderId:id,status:'cancelled',credited:0})],
+          );
+          return { kind: 'updated' as const,status:'cancelled',credited:0 };
+        }
+        if (order.item_type === 'stars_package') {
+          const packResult = await client.query('SELECT stars_amount,bonus_stars FROM stars_packages WHERE id=$1',[order.item_id]);
+          const pack = packResult.rows[0];
+          if (!pack) return { kind: 'item_missing' as const };
+          const amount = Number(pack.stars_amount) + Number(pack.bonus_stars || 0);
+          await client.query('INSERT INTO stars_wallets (user_id,balance,total_earned,total_spent) VALUES ($1,0,0,0) ON CONFLICT (user_id) DO NOTHING',[order.user_id]);
+          const walletResult = await client.query('SELECT balance FROM stars_wallets WHERE user_id=$1 FOR UPDATE',[order.user_id]);
+          const after = Number(walletResult.rows[0].balance) + amount;
+          await client.query('UPDATE stars_wallets SET balance=$1,total_earned=total_earned+$2,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$3',[after,amount,order.user_id]);
+          await client.query(`INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id)
+            VALUES ($1,$2,$3,'purchase',$4,$5,$6,$7)`,
+            [order.user_id,amount,after,String(id),'telegram_order_'+id,'Verified Telegram order #'+id,req.authUser!.id],
+          );
+          await client.query("UPDATE telegram_purchase_orders SET status='confirmed',updated_at=CURRENT_TIMESTAMP::text WHERE id=$1 AND status='pending'",[id]);
+          await audit(client,Number(req.authUser!.id),'telegram_order_confirmed','telegram_order',id,{userId:order.user_id,stars:amount},req.ip || '');
+          await client.query(
+            'INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,$2,$3,$4,$5)',
+            [order.user_id,'payment','Заказ подтверждён','На баланс зачислено '+amount+' NEX Stars.',JSON.stringify({orderId:id,status:'confirmed',credited:amount})],
+          );
+          return { kind: 'updated' as const,status:'confirmed',credited:amount };
+        }
+        const planResult = await client.query('SELECT duration_days FROM premium_plans WHERE id=$1',[order.item_id]);
+        const plan = planResult.rows[0];
+        if (!plan) return { kind: 'item_missing' as const };
+        await client.query(`
+          UPDATE users SET is_premium=1,
+            premium_expires_at=CASE WHEN premium_expires_at IS NOT NULL AND premium_expires_at::timestamptz>NOW()
+              THEN (premium_expires_at::timestamptz + ($1::bigint * INTERVAL '1 day'))::text
+              ELSE (NOW() + ($1::bigint * INTERVAL '1 day'))::text END,
+            updated_at=CURRENT_TIMESTAMP::text
+          WHERE id=$2
+        `,[plan.duration_days,order.user_id]);
+        await client.query("UPDATE telegram_purchase_orders SET status='confirmed',updated_at=CURRENT_TIMESTAMP::text WHERE id=$1 AND status='pending'",[id]);
+        await audit(client,Number(req.authUser!.id),'telegram_order_confirmed','telegram_order',id,{userId:order.user_id,premiumDays:plan.duration_days},req.ip || '');
+        await client.query(
+          'INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,$2,$3,$4,$5)',
+          [order.user_id,'payment','Заказ подтверждён','Статус заказа обновлён.',JSON.stringify({orderId:id,status:'confirmed',credited:0})],
+        );
+        return { kind: 'updated' as const,status:'confirmed',credited:0 };
+      });
+      if (result.kind === 'missing') return res.status(404).json({ error: 'Order not found.' });
+      if (result.kind === 'resolved') return res.status(409).json({ error: 'This order was already resolved.' });
+      if (result.kind === 'item_missing') return res.status(409).json({ error: 'The selected store item no longer exists.' });
+      if (result.kind === 'updated') return res.json({ success: true,status:result.status,credited:result.credited });
+    } catch {
+      return res.status(503).json({ error: 'Could not resolve Telegram order.' });
+    }
+  });
+
   router.get('/marketplace/orders', async (_req: AdminRequest, res: Response) => {
     try {
       await pool.query("UPDATE marketplace_orders SET status='expired',updated_at=CURRENT_TIMESTAMP::text WHERE status='awaiting_payment' AND expires_at::timestamptz <= NOW()");
