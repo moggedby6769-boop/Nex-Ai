@@ -67,9 +67,9 @@ try {
     const file = `${table}.json`;
     fs.writeFileSync(path.join(outputDir, file), JSON.stringify(rows), { mode: 0o600 });
 
-    const columns = db.pragma(`table_info("${table.replaceAll('"', '""')}")`);
-    const foreignKeys = db.pragma(`foreign_key_list("${table.replaceAll('"', '""')}")`);
-    const indexes = db.pragma(`index_list("${table.replaceAll('"', '""')}")`);
+    const columns = db.pragma(`table_info("${table.replaceAll('"', '""')}")`) as unknown as unknown[];
+    const foreignKeys = db.pragma(`foreign_key_list("${table.replaceAll('"', '""')}")`) as unknown as unknown[];
+    const indexes = db.pragma(`index_list("${table.replaceAll('"', '""')}")`) as unknown as unknown[];
 
     manifest.tables.push({
       name: table,
