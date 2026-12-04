@@ -536,3 +536,58 @@ body {
     font-size: 16px;
   }
 }
+
+
+/* NEX Admin: clearer hierarchy, stable scrolling, and consistent controls. */
+.nex-admin-screen {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -0.012em;
+}
+.nex-admin-screen h1,
+.nex-admin-screen h2,
+.nex-admin-screen h3 {
+  letter-spacing: -0.025em;
+}
+.nex-admin-screen button,
+.nex-admin-screen input,
+.nex-admin-screen select,
+.nex-admin-screen textarea {
+  font: inherit;
+}
+.nex-admin-screen button {
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease, transform .16s ease;
+}
+.nex-admin-screen button:disabled {
+  cursor: not-allowed;
+}
+.nex-admin-screen table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.nex-admin-screen thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .055em;
+}
+.nex-admin-screen tbody tr {
+  transition: background-color .16s ease;
+}
+.nex-admin-screen input,
+.nex-admin-screen select,
+.nex-admin-screen textarea {
+  min-width: 0;
+  outline-offset: 2px;
+}
+.nex-admin-screen input:focus,
+.nex-admin-screen select:focus,
+.nex-admin-screen textarea:focus {
+  outline: 2px solid rgba(128,128,128,.38);
+}
+.nex-admin-nav {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-admin-nav::-webkit-scrollbar { display: none; }
