@@ -604,6 +604,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
               src={mediaUrl}
               controls
               playsInline
+              onError={() => setMediaFailed(true)}
               onLoadedMetadata={(e) => {
                 const dur = Math.floor(e.currentTarget.duration || 0);
                 setVideoDuration(dur);
@@ -1284,6 +1285,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [replyText, setReplyText] = useState('');
   const [replySent, setReplySent] = useState(false);
   const [viewers, setViewers] = useState<any[] | null>(null);
+  const [mediaFailed, setMediaFailed] = useState(false);
 
   const feed = feeds[feedIdx];
   const story = feed?.stories[storyIdx];
@@ -1297,6 +1299,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
       return;
     }
     setProgress(0);
+    setMediaFailed(false);
     setViewers(null);
     apiFetch(`/api/stories/${story.id}/view`, { method: 'POST' }).catch(() => {});
 
@@ -1538,7 +1541,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           onPointerUp={() => setPaused(false)}
         >
           {story.media_type === 'image' && (
-            <img src={story.media_url} alt={story.caption || 'Story'} className="w-full h-full object-contain" />
+            <img src={story.media_url} alt={story.caption || 'Story'} onError={() => setMediaFailed(true)} className="w-full h-full object-contain" />
           )}
           {story.media_type === 'video' && (
             <video
@@ -1564,6 +1567,14 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               }}
               className="w-full h-full object-contain"
             />
+          )}
+          {story.media_type !== 'text' && (mediaFailed || !story.media_url || !['image', 'video'].includes(story.media_type)) && (
+            <div className="nex-story-media-fallback absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-8 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.07] text-white/70">
+                <ImageIcon className="h-8 w-8" />
+              </div>
+              <span className="text-sm font-medium text-white/75">Media unavailable</span>
+            </div>
           )}
           {story.media_type === 'text' && (
             <p
