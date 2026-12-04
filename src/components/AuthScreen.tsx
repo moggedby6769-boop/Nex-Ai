@@ -467,7 +467,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </div>
 
               {regStep === 1 ? (
-                <button type="button" onClick={() => { if (/^\\+998\\d{9}$/.test(regPhone.replace(/\\D/g, '').replace(/^998/, '+998'))) { setError(''); setRegStep(2); } else setError('Введите полный узбекский номер: +998 12 345 67 89.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
+                <button type="button" onClick={() => { if (/^\+998\d{9}$/.test(regPhone.replace(/\D/g, '').replace(/^998/, '+998'))) { setError(''); setRegStep(2); } else setError('Введите полный узбекский номер: +998 12 345 67 89.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
               ) : <>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'fullName')}</label>
