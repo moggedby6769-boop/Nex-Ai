@@ -1124,7 +1124,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                   <div
                     style={bubbleInlineStyle}
-                    className={`relative px-3.5 py-2 ${bubbleRadius} ${
+                    className={`nex-message-bubble ${isOwn ? "nex-message-bubble-own" : "nex-message-bubble-peer"} relative px-3.5 py-2 ${bubbleRadius} ${
                       msg.type === 'sticker'
                         ? 'bg-transparent px-1 py-0'
                         : msg.type === 'gift'
@@ -1537,7 +1537,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* Composer */}
       {chat.can_post || chat.my_role === 'owner' || chat.my_role === 'admin' ? (
-        <footer className="relative z-20 p-2.5 sm:p-3 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-safe shrink-0">
+        <footer className="nex-chat-composer relative z-20 p-2.5 sm:p-3 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-safe shrink-0">
           {recordingMode === 'voice' ? (
             <div className="flex items-center justify-between gap-3 h-11 px-3 rounded-full bg-rose-500/10 border border-rose-500/30">
               <span className="text-xs font-medium text-rose-400 font-mono-nums">Recording Voice · {recordSec}s</span>
@@ -1588,7 +1588,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   }
                 }}
                 placeholder={t(currentUser.language, 'typeMessage')}
-                className="flex-1 h-10 px-4 rounded-full bg-[#E5E5EA]/70 dark:bg-[#2C2C2E] border border-transparent focus:border-[var(--nex-accent)]/50 text-[14px] focus:outline-none"
+                className="nex-chat-message-input flex-1 h-10 px-4 rounded-full bg-[#E5E5EA]/70 dark:bg-[#2C2C2E] border border-transparent focus:border-[var(--nex-accent)]/50 text-[14px] focus:outline-none"
               />
 
               {text.trim() ? (
