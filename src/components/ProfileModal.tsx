@@ -150,7 +150,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   }, [showMusicPicker, musicQuery]);
 
   const toggleProfileMusic = async () => {
-  const profileColorGradient = PROFILE_COLOR_STYLES[(profile?.profile_color || 'bronze') as ProfileColorId] || PROFILE_COLOR_STYLES.bronze;
   const pm: ProfileMusic | null = profile?.profile_music || null;
     if (!pm) return;
     if (isPlayingMusic) {
@@ -325,6 +324,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     return lastSeen ? `last seen ${lastSeen}` : 'last seen recently';
   }, [profile]);
 
+  const profileColorGradient = PROFILE_COLOR_STYLES[(profile?.profile_color || 'bronze') as ProfileColorId] || PROFILE_COLOR_STYLES.bronze;
   const pm: ProfileMusic | null = profile?.profile_music || null;
   const pct = musicProgress.dur > 0 ? Math.min(100, (musicProgress.cur / musicProgress.dur) * 100) : 0;
 
