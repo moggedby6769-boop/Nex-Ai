@@ -47,6 +47,8 @@ jobs:
         run: bun run db:verify-postgres-schema
       - name: PostgreSQL API route parity verification
         run: bun run db:verify-postgres-route-parity
+      - name: PostgreSQL runtime isolation verification
+        run: bun run db:verify-postgres-isolation
       - name: PostgreSQL schema initialization
         run: bun run db:init-postgres
       - name: TypeScript check
