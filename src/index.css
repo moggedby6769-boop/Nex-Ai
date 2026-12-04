@@ -6424,7 +6424,6 @@ body { position:fixed; inset:0; }
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 32px rgba(0,0,0,.48) !important;
   z-index:180 !important;
 }
-.nex-app-shell > nav.nex-bottom-nav-dock { grid-template-columns:inherit !important; }
 .nex-quiz-view > nav.nex-quiz-bottom-nav-dock { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
 .nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
 .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
@@ -6580,4 +6579,41 @@ body { position:fixed; inset:0; }
 @media (max-width: 380px) {
   .nex-app-shell > nav.nex-bottom-nav-dock,
   .nex-quiz-view > nav.nex-bottom-nav-dock { width: calc(100% - 20px) !important; }
+}
+
+
+/* Neutral cosmic surfaces for Stars and Premium, including their inner cards. */
+.nex-store-shell.nex-store-sheet,
+.nex-store-fullscreen .nex-store-sheet,
+.nex-store-shell.nex-store-section-stars,
+.nex-store-shell.nex-store-section-premium {
+  color:#fff !important;
+  background-color:rgba(0,0,0,.94) !important;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 16%,rgba(255,255,255,.72) 45%,transparent 100%),
+    radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.55) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 42% 78%,rgba(255,255,255,.46) 45%,transparent 100%),
+    linear-gradient(180deg,rgba(0,0,0,.9),rgba(0,0,0,.98)) !important;
+  border-color:rgba(255,255,255,.16) !important;
+}
+.nex-store-sheet [class*="bg-gradient-to-"],
+.nex-store-sheet [class*="from-violet"],
+.nex-store-sheet [class*="to-cyan"],
+.nex-store-sheet [class*="via-violet"],
+.nex-store-sheet [class*="bg-violet-"],
+.nex-store-sheet [class*="bg-cyan-"],
+.nex-store-sheet [class*="bg-blue-"] {
+  background:rgba(255,255,255,.045) !important;
+  background-image:none !important;
+  box-shadow:none !important;
+}
+.nex-store-sheet [class*="text-violet-"],
+.nex-store-sheet [class*="text-cyan-"],
+.nex-store-sheet [class*="text-blue-"] { color:rgba(255,255,255,.82) !important; }
+.nex-store-sheet [class*="border-violet-"],
+.nex-store-sheet [class*="border-cyan-"],
+.nex-store-sheet [class*="border-blue-"] { border-color:rgba(255,255,255,.16) !important; }
+.nex-store-sheet .nex-pay-button {
+  color:#050505 !important;
+  background:linear-gradient(135deg,#fff,#dedbd2) !important;
 }
