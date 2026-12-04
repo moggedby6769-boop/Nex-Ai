@@ -6650,7 +6650,6 @@ body { position:fixed; inset:0; }
   --tg-safe-area-inset-top: 0px !important;
 }
 .nex-app-shell {
-  --nex-shell-top-inset: env(safe-area-inset-top, 0px) !important;
   padding-top: var(--nex-shell-top-inset) !important;
 }
 .nex-app-shell.has-active-chat { padding-top: var(--nex-shell-top-inset) !important; }
@@ -6806,7 +6805,7 @@ body { position:fixed; inset:0; }
   position: sticky !important;
   top: 0 !important;
   z-index: 2 !important;
-  padding-top: max(8px, env(safe-area-inset-top,0px)) !important;
+  padding-top: 8px !important;
   background: rgba(0,0,0,.94) !important;
   backdrop-filter: blur(18px) !important;
 }
