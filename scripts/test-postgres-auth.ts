@@ -201,7 +201,26 @@ try {
     body: JSON.stringify({ title: 'NEX CI Channel', is_public: true, username: `ci_channel_${suffix}`.slice(0, 24) }),
   });
   assert.equal(channelResponse.status, 201, 'public channel should be created');
-  assert.equal((await channelResponse.json() as any).chat.type, 'channel');
+  const channelBody = await channelResponse.json() as any;
+  assert.equal(channelBody.chat.type, 'channel');
+
+  const discoveryResponse = await request(base, '/api/messaging/channels/discover', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(discoveryResponse.status, 200, 'public channel discovery should load');
+  assert.ok((await discoveryResponse.json() as any).items.some((item: any) => item.id === channelBody.chat.id));
+
+  const subscribeResponse = await request(base, `/api/messaging/chats/${channelBody.chat.id}/subscribe`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(subscribeResponse.status, 200, 'joining a public channel should succeed');
+
+  const unsubscribeResponse = await request(base, `/api/messaging/chats/${channelBody.chat.id}/unsubscribe`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(unsubscribeResponse.status, 200, 'leaving a public channel should succeed');
 
   const switchBack = await request(base, '/api/auth/switch', {
     method: 'POST',
