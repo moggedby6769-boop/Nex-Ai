@@ -3636,3 +3636,157 @@ html,body,#root {
 .nex-app-shell aside [class*="text-blue-"],
 .nex-app-shell aside [class*="text-indigo-"],
 .nex-app-shell aside [class*="text-violet-"] { color:rgba(255,255,255,.9) !important; }
+
+
+/* NEX Stage 6 corrective pass: Messenger dock and Quiz navigation are intentionally distinct. */
+.nex-app-shell > nav.nex-bottom-nav-dock {
+  position:fixed !important;
+  left:50% !important; right:auto !important;
+  top:auto !important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px) !important;
+  transform:translate3d(-50%,0,0) !important;
+  width:calc(100% - 32px) !important;
+  max-width:420px !important;
+  height:62px !important; min-height:62px !important; max-height:62px !important;
+  padding:5px !important; gap:3px !important;
+  border:1px solid rgba(255,255,255,.10) !important;
+  border-radius:999px !important;
+  background:rgba(20,20,24,.46) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(24px) saturate(160%) !important;
+  backdrop-filter:blur(24px) saturate(160%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 32px rgba(0,0,0,.42) !important;
+  z-index:180 !important;
+  overflow:visible !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item {
+  height:50px !important; min-height:50px !important; max-height:50px !important;
+  position:relative !important; z-index:1 !important;
+  background:transparent !important; border-color:transparent !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  background:rgba(255,255,255,.10) !important;
+  border-color:rgba(255,255,255,.14) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 14px rgba(125,115,255,.12) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-label { font-size:11px !important; }
+.nex-app-shell > .relative.z-10.flex-1 > main {
+  padding-bottom:calc(62px + env(safe-area-inset-bottom,0px) + 28px) !important;
+}
+
+/* Quiz keeps its own original full-width bottom strip; only its material is glass. */
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position:fixed !important;
+  left:0 !important; right:0 !important; top:auto !important; bottom:0 !important;
+  transform:none !important;
+  width:100% !important; max-width:none !important;
+  height:calc(60px + env(safe-area-inset-bottom,0px)) !important;
+  min-height:calc(60px + env(safe-area-inset-bottom,0px)) !important;
+  max-height:calc(60px + env(safe-area-inset-bottom,0px)) !important;
+  box-sizing:border-box !important;
+  display:grid !important; grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:center !important; gap:3px !important;
+  margin:0 !important; padding:3px 8px env(safe-area-inset-bottom,0px) !important;
+  border:0 !important; border-top:1px solid rgba(255,255,255,.09) !important;
+  border-radius:0 !important;
+  background:rgba(8,8,10,.66) !important; background-image:none !important;
+  -webkit-backdrop-filter:blur(22px) saturate(145%) !important;
+  backdrop-filter:blur(22px) saturate(145%) !important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.22) !important;
+  z-index:160 !important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  height:52px !important; min-height:52px !important; max-height:52px !important;
+  border-radius:14px !important; background:transparent !important;
+  border:1px solid transparent !important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  color:#fff !important; background:rgba(255,255,255,.085) !important;
+  border-color:rgba(255,255,255,.12) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 12px rgba(125,115,255,.10) !important;
+}
+.nex-quiz-view > main {
+  padding-bottom:calc(60px + env(safe-area-inset-bottom,0px) + 20px) !important;
+}
+
+/* The profile action row was too close to the status-bar cutout. */
+.nex-settings-screen > div:first-of-type {
+  padding-top:max(22px,calc(env(safe-area-inset-top,0px) + 12px)) !important;
+}
+.nex-settings-screen > div:first-of-type > div:first-child {
+  min-height:40px !important;
+  align-items:center !important;
+}
+.nex-settings-screen > div:first-of-type > div:first-child button {
+  flex-shrink:0 !important;
+}
+
+/* Admin workspace: lower the navigation slightly and soften every section surface. */
+.nex-admin-sidebar {
+  padding-top:max(18px,calc(env(safe-area-inset-top,0px) + 8px)) !important;
+  padding-bottom:12px !important;
+}
+.nex-admin-nav-item {
+  border-radius:999px !important;
+  transition:background-color 220ms ease,border-color 220ms ease,color 220ms ease,transform 220ms ease !important;
+}
+.nex-admin-screen > main > div,
+.nex-admin-screen .nex-admin-content > div {
+  min-width:0 !important;
+}
+.nex-admin-screen :is(.rounded-xl,.rounded-2xl,.rounded-3xl) {
+  border-radius:18px !important;
+  border-color:rgba(255,255,255,.10) !important;
+}
+.nex-admin-screen :is(button,input,textarea,select) {
+  border-radius:16px !important;
+}
+.nex-admin-screen :is([class*="bg-[#2C2C2E"],[class*="bg-[#1C1C1E"],[class*="bg-[#111318"],[class*="bg-[#0B0D12"],[class*="bg-[#20222E"],[class*="bg-[#1F2233"]) {
+  background:rgba(255,255,255,.045) !important;
+  background-image:none !important;
+}
+.nex-admin-screen :is([class*="bg-[#007AFF"],[class*="bg-[#5856D6"],[class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-violet-"]) {
+  background:rgba(255,255,255,.075) !important;
+  background-image:none !important;
+  color:#fff !important;
+  border-color:rgba(255,255,255,.14) !important;
+}
+
+/* Chats use the Quiz monochrome palette, including stories, filters and Saved Messages. */
+.nex-app-shell aside,
+.nex-app-shell aside > div,
+.nex-app-shell aside > section,
+.nex-app-shell .nex-chat-screen {
+  background-color:transparent !important;
+  background-image:none !important;
+}
+.nex-app-shell aside :is(input,[role="tab"],button) {
+  border-color:rgba(255,255,255,.10) !important;
+}
+.nex-app-shell aside :is([class*="bg-[#E5E5EA"],[class*="bg-[#1C1C1E"],[class*="bg-[#2C2C2E"],[class*="bg-slate-100"],[class*="bg-slate-200"]) {
+  background:rgba(255,255,255,.05) !important;
+  background-image:none !important;
+}
+.nex-app-shell aside :is([class*="bg-gradient-to"],[class*="bg-[#007AFF"],[class*="bg-blue-"],[class*="bg-violet-"]) {
+  background:rgba(255,255,255,.055) !important;
+  background-image:none !important;
+}
+.nex-app-shell aside :is([class*="text-[#007AFF"],[class*="text-blue-"],[class*="text-violet-"]) {
+  color:rgba(255,255,255,.88) !important;
+}
+.nex-app-shell aside input {
+  color:#fff !important;
+  background:rgba(255,255,255,.045) !important;
+  border:1px solid rgba(255,255,255,.10) !important;
+  border-radius:999px !important;
+}
+.nex-app-shell aside button:active,
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item:active,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item:active {
+  transform:scale(.96) !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .nex-app-shell > nav.nex-bottom-nav-dock *,
+  .nex-quiz-view > nav.nex-quiz-bottom-nav-dock *,
+  .nex-admin-screen * { animation:none !important; transition:none !important; }
+}
