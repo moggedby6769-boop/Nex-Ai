@@ -1255,3 +1255,208 @@ body { min-height: 100dvh; }
 .nex-auth-screen { justify-content:center !important; }
 .nex-auth-screen > .relative.z-10 { width:100% !important;max-width:460px !important;margin:auto !important; }
 @media(max-width:639px){.nex-app-shell{height:100dvh !important;min-height:100dvh !important;max-height:100dvh !important}.nex-bottom-nav-dock{border-radius:22px !important}.nex-admin-screen>main{padding-bottom:calc(24px + env(safe-area-inset-bottom)) !important}}
+
+
+
+/* NEX unified iPhone shell — final layout overrides */
+:root {
+  color-scheme: dark;
+  --nex-accent: #d9dce2 !important;
+  --nex-accent-hover: #ffffff !important;
+  --nex-accent-soft: rgba(255,255,255,.12) !important;
+  --nex-bg: #030405 !important;
+  --nex-surface: #151619 !important;
+  --nex-surface-2: #222428 !important;
+  --nex-border: rgba(255,255,255,.14) !important;
+}
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  background: #030405 !important;
+}
+body { overflow: hidden !important; }
+#root { height: 100dvh !important; }
+.nex-app-shell {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  overflow: hidden !important;
+  background-color: #030405 !important;
+  background-image:
+    radial-gradient(1.5px 1.5px at 9% 15%,rgba(255,255,255,.78) 45%,transparent 100%),
+    radial-gradient(1px 1px at 21% 69%,rgba(255,255,255,.52) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 43% 31%,rgba(255,255,255,.45) 45%,transparent 100%),
+    radial-gradient(1px 1px at 67% 13%,rgba(255,255,255,.58) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 83% 74%,rgba(255,255,255,.5) 45%,transparent 100%),
+    linear-gradient(180deg,#08090b,#030405 70%,#090a0c) !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  flex: 1 1 0% !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.nex-app-shell > .relative.z-30 {
+  position: relative !important;
+  inset: auto !important;
+  z-index: 50 !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom, 0px)) !important;
+  background: linear-gradient(180deg,transparent,rgba(3,4,5,.98) 22%) !important;
+}
+.nex-bottom-nav-dock {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 auto !important;
+  background: rgba(18,19,22,.96) !important;
+  border: 1px solid rgba(255,255,255,.18) !important;
+  box-shadow: 0 10px 34px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.nex-app-shell .nex-bottom-nav-item { color: #aeb2ba !important; }
+.nex-app-shell .nex-bottom-nav-item[aria-current="page"],
+.nex-app-shell .nex-bottom-nav-item[data-active="true"] { color: #fff !important; background: rgba(255,255,255,.1) !important; }
+.nex-app-shell .nex-bottom-nav-item svg { color: currentColor !important; }
+
+/* One monochrome palette across every app feature, not only Quiz. */
+.nex-app-shell [class*="text-blue-"], .nex-app-shell [class*="text-sky-"],
+.nex-app-shell [class*="text-cyan-"], .nex-app-shell [class*="text-violet-"],
+.nex-app-shell [class*="text-purple-"], .nex-app-shell [class*="text-fuchsia-"],
+.nex-app-shell [class*="text-indigo-"], .nex-app-shell [class*="text-emerald-"],
+.nex-app-shell [class*="text-green-"], .nex-app-shell [class*="text-amber-"],
+.nex-app-shell [class*="text-orange-"], .nex-admin-screen [class*="text-blue-"],
+.nex-admin-screen [class*="text-sky-"], .nex-admin-screen [class*="text-cyan-"],
+.nex-admin-screen [class*="text-violet-"], .nex-admin-screen [class*="text-purple-"],
+.nex-admin-screen [class*="text-indigo-"], .nex-admin-screen [class*="text-emerald-"],
+.nex-admin-screen [class*="text-green-"], .nex-admin-screen [class*="text-amber-"],
+.nex-admin-screen [class*="text-orange-"] { color: #d8dbe1 !important; }
+.nex-app-shell [class*="bg-blue-"], .nex-app-shell [class*="bg-sky-"],
+.nex-app-shell [class*="bg-cyan-"], .nex-app-shell [class*="bg-violet-"],
+.nex-app-shell [class*="bg-purple-"], .nex-app-shell [class*="bg-fuchsia-"],
+.nex-app-shell [class*="bg-indigo-"], .nex-app-shell [class*="bg-emerald-"],
+.nex-app-shell [class*="bg-green-"], .nex-app-shell [class*="bg-amber-"],
+.nex-app-shell [class*="bg-orange-"], .nex-admin-screen [class*="bg-blue-"],
+.nex-admin-screen [class*="bg-sky-"], .nex-admin-screen [class*="bg-cyan-"],
+.nex-admin-screen [class*="bg-violet-"], .nex-admin-screen [class*="bg-purple-"],
+.nex-admin-screen [class*="bg-fuchsia-"], .nex-admin-screen [class*="bg-indigo-"],
+.nex-admin-screen [class*="bg-emerald-"], .nex-admin-screen [class*="bg-green-"],
+.nex-admin-screen [class*="bg-amber-"], .nex-admin-screen [class*="bg-orange-"] {
+  background-color: #24262b !important;
+  background-image: none !important;
+}
+.nex-app-shell [class*="border-blue-"], .nex-app-shell [class*="border-sky-"],
+.nex-app-shell [class*="border-cyan-"], .nex-app-shell [class*="border-violet-"],
+.nex-app-shell [class*="border-purple-"], .nex-app-shell [class*="border-indigo-"],
+.nex-admin-screen [class*="border-blue-"], .nex-admin-screen [class*="border-cyan-"],
+.nex-admin-screen [class*="border-violet-"], .nex-admin-screen [class*="border-purple-"] {
+  border-color: rgba(255,255,255,.18) !important;
+}
+.nex-app-shell input, .nex-app-shell textarea, .nex-app-shell select,
+.nex-admin-screen input, .nex-admin-screen textarea, .nex-admin-screen select {
+  color: #fff !important;
+  background-color: #17191d !important;
+  border-color: rgba(255,255,255,.18) !important;
+  font-size: 16px !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.nex-app-shell button:focus-visible, .nex-admin-screen button:focus-visible,
+.nex-app-shell input:focus, .nex-admin-screen input:focus,
+.nex-app-shell textarea:focus, .nex-admin-screen textarea:focus {
+  outline: 2px solid rgba(255,255,255,.48) !important;
+  outline-offset: 2px;
+}
+
+/* Quiz must own the complete viewport and scroll only its content. */
+.nex-quiz-view {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  margin: 0 !important;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+  overflow: hidden !important;
+  border-radius: 0 !important;
+  background-color: #030405 !important;
+  color: #f7f7f7 !important;
+}
+.nex-quiz-view > header { flex: 0 0 auto !important; padding-top: 10px !important; }
+.nex-quiz-view > main { flex: 1 1 0% !important; height: 0 !important; min-height: 0 !important; overflow-y: auto !important; }
+.nex-quiz-view > nav { flex: 0 0 auto !important; padding-bottom: max(8px,env(safe-area-inset-bottom,0px)) !important; }
+
+/* Admin becomes a full-height workspace; its menu and content scroll independently. */
+.nex-admin-screen {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  color: #f5f5f5 !important;
+  background: transparent !important;
+}
+.nex-admin-screen > main {
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom,0px)) !important;
+  touch-action: pan-y !important;
+}
+.nex-admin-sidebar { flex: 0 0 auto !important; min-width: 0 !important; }
+.nex-admin-nav {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  touch-action: pan-x !important;
+  -webkit-overflow-scrolling: touch;
+}
+.nex-admin-nav-item { flex: 0 0 auto !important; white-space: nowrap !important; }
+.nex-admin-screen form { min-width: 0; }
+.nex-admin-screen textarea { resize: vertical !important; min-height: 96px; }
+.nex-admin-screen input, .nex-admin-screen textarea, .nex-admin-screen select {
+  pointer-events: auto !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  touch-action: manipulation !important;
+}
+.nex-admin-screen button { touch-action: manipulation !important; }
+
+@media (max-width: 639px) {
+  .nex-admin-sidebar {
+    width: 100% !important;
+    padding: 8px 12px !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255,255,255,.12) !important;
+    background: rgba(8,9,11,.96) !important;
+  }
+  .nex-admin-sidebar > div:first-child { min-height: 34px !important; }
+  .nex-admin-nav { min-height: 42px !important; max-height: 46px !important; gap: 7px !important; }
+  .nex-admin-nav-item { min-height: 38px !important; padding: 8px 12px !important; }
+  .nex-admin-screen > main { padding: 12px 12px calc(20px + env(safe-area-inset-bottom,0px)) !important; }
+  .nex-bottom-nav-dock { border-radius: 22px !important; }
+}
