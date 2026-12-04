@@ -977,26 +977,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </button>
             </>
           )}
-          <button
-            onClick={() => setShowCustomizeDrawer(true)}
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-violet-500/15 text-violet-500 dark:text-violet-400"
-            title={t(currentUser.language, 'customizeChat')}
-          >
-            <Palette className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => {
-              setShowSearch(!showSearch);
-              if (showSearch) {
-                setSearchQuery('');
-                onRefreshMessages(chat.id);
-              }
-            }}
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-slate-200/50 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
-            title="Search conversation"
-          >
-            <Search className="w-4 h-4" />
-          </button>
         </div>
       </header>
 
