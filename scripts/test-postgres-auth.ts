@@ -59,7 +59,7 @@ try {
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Test server did not bind to a TCP port.');
   const base = `http://127.0.0.1:${address.port}`;
-  const unauthenticatedUpload = await request(base, '/api/upload', { method: 'POST' });
+  const unauthenticatedUpload = await request(base, '/api/upload', { method: 'POST', headers: { 'x-requested-with': 'NEX' } });
   assert.equal(unauthenticatedUpload.status, 401, 'private media upload must require PostgreSQL authentication');
   const avatarUploadWithoutFile = await request(base, '/api/upload-avatar', { method: 'POST' });
   assert.equal(avatarUploadWithoutFile.status, 400, 'avatar upload should reject missing files');
