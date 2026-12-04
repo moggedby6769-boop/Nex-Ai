@@ -159,6 +159,32 @@ try {
   const sharedCookie = cookieFrom(login2) || firstCookie;
   assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
 
+  const savedChatResponse = await request(base, '/api/messaging/chats/saved', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(savedChatResponse.status, 200, 'Saved Messages chat should load');
+  const savedChatBody = await savedChatResponse.json() as any;
+  assert.equal(savedChatBody.chat.type, 'saved');
+
+  const privateChatResponse = await request(base, '/api/messaging/chats/private', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ userId: secondLogin.user.id }),
+  });
+  assert.equal(privateChatResponse.status, 200, 'private chat should be created');
+  assert.equal(privateChatResponse.headers.get('content-type')?.includes('application/json'), true);
+  const privateChat = await privateChatResponse.json() as any;
+  assert.equal(privateChat.chat.type, 'private');
+  assert.equal(privateChat.chat.peer.id, secondLogin.user.id);
+
+  const chatsResponse = await request(base, '/api/messaging/chats', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(chatsResponse.status, 200, 'chat list should load');
+  const chatsBody = await chatsResponse.json() as any;
+  assert.ok(chatsBody.chats.some((chat: any) => chat.type === 'saved'));
+  assert.ok(chatsBody.chats.some((chat: any) => chat.id === privateChat.chat.id));
+
   const switchBack = await request(base, '/api/auth/switch', {
     method: 'POST',
     headers: { cookie: sharedCookie, authorization: `Bearer ${secondLogin.token}` },
