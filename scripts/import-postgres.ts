@@ -1,11 +1,12 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createPostgresPool, withPostgresTransaction } from '../server/postgres.ts';
 import { POSTGRES_SCHEMA_TABLES, SQLITE_SOURCE_TABLES } from '../server/postgres-schema.ts';
 
 type Manifest = {
   format: string;
-  tables: Array<{ name: string; rows: number; file: string; columns: Array<{ name: string }> }>;
+  tables: Array<{ name: string; rows: number; file: string; sha256: string; columns: Array<{ name: string }> }>;
 };
 
 const exportDir = path.resolve(process.env.NEX_SQLITE_EXPORT_DIR || process.argv[2] || 'nex-sqlite-export');
@@ -16,11 +17,15 @@ if (!fs.existsSync(manifestPath)) {
   throw new Error('SQLite export manifest not found. Run bun run db:export-sqlite first.');
 }
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Manifest;
-if (manifest.format !== 'nex-sqlite-json-v2' || !Array.isArray(manifest.tables)) {
+if (manifest.format !== 'nex-sqlite-json-v3' || !Array.isArray(manifest.tables)) {
   throw new Error('Unsupported SQLite export format.');
 }
 
 const sourceNames = manifest.tables.map(table => table.name);
+const sourceFiles = manifest.tables.map(table => table.file);
+if (new Set(sourceFiles).size !== sourceFiles.length) {
+  throw new Error('Import refused: multiple tables reference the same export file.');
+}
 if (new Set(sourceNames).size !== sourceNames.length) {
   throw new Error('Import refused: SQLite export manifest contains duplicate table names.');
 }
@@ -49,14 +54,25 @@ for (const table of manifest.tables) {
   if (!Number.isSafeInteger(table.rows) || table.rows < 0) {
     throw new Error('Import refused: invalid row count for table: ' + table.name);
   }
-  if (path.basename(table.file) !== table.file || !table.file.endsWith('.json')) {
+  if (table.file !== table.name + '.json' || path.basename(table.file) !== table.file || !table.file.endsWith('.json')) {
     throw new Error('Import refused: unsafe export filename for table: ' + table.name);
+  }
+  if (typeof table.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(table.sha256)) {
+    throw new Error('Import refused: missing or invalid SHA-256 checksum for table: ' + table.name);
   }
   const filePath = path.resolve(exportDir, table.file);
   if (!filePath.startsWith(exportDir + path.sep) || !fs.existsSync(filePath)) {
     throw new Error('Import refused: missing or invalid export file for table: ' + table.name);
   }
-  const rows = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const fileStat = fs.lstatSync(filePath);
+  if (!fileStat.isFile() || fileStat.isSymbolicLink()) {
+    throw new Error('Import refused: export file must be a regular non-symlink file: ' + table.name);
+  }
+  const fileContent = fs.readFileSync(filePath, 'utf8');
+  if (createHash('sha256').update(fileContent).digest('hex') !== table.sha256) {
+    throw new Error('Import refused: SHA-256 checksum mismatch for table: ' + table.name);
+  }
+  const rows = JSON.parse(fileContent);
   if (!Array.isArray(rows) || rows.length !== table.rows) {
     throw new Error('Import refused: export row count does not match manifest for table: ' + table.name);
   }
@@ -171,7 +187,15 @@ async function main() {
       if (!filePath.startsWith(exportDir + path.sep) || !fs.existsSync(filePath)) {
         throw new Error('Invalid or missing export file for table: ' + table);
       }
-      const rows = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      const fileStat = fs.lstatSync(filePath);
+      if (!fileStat.isFile() || fileStat.isSymbolicLink()) {
+        throw new Error('Export file must be a regular non-symlink file: ' + table);
+      }
+      const fileContent = fs.readFileSync(filePath, 'utf8');
+      if (createHash('sha256').update(fileContent).digest('hex') !== entry.sha256) {
+        throw new Error('SHA-256 checksum mismatch for table: ' + table);
+      }
+      const rows = JSON.parse(fileContent);
       if (!Array.isArray(rows) || rows.length !== Number(entry.rows)) {
         throw new Error('Export row count does not match manifest for table: ' + table);
       }
