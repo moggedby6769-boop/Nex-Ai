@@ -510,7 +510,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
         if(!debit.rowCount)return {kind:'funds'};
         if(gift.remaining_supply!==null){
           const dec=await client.query('UPDATE gifts SET remaining_supply=remaining_supply-1 WHERE id=$1 AND remaining_supply>0 RETURNING id',[giftId]);
-          if(!dec.rowCount)return {kind:'stock'};
+          if(!dec.rowCount)throw Object.assign(new Error('OUT_OF_STOCK'),{code:'OUT_OF_STOCK'});
         }
         await client.query('SELECT pg_advisory_xact_lock($1::bigint)',[giftId]);
         const count=await client.query('SELECT COUNT(*)::int AS c FROM gift_inventory WHERE gift_id=$1',[giftId]);
@@ -526,7 +526,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
         if(recipientId&&recipientId!==userId){
           if(targetChatId){
             const chat=await client.query("SELECT c.id FROM chats c JOIN chat_members a ON a.chat_id=c.id AND a.user_id=$2 AND a.is_banned=0 JOIN chat_members b ON b.chat_id=c.id AND b.user_id=$3 AND b.is_banned=0 WHERE c.id=$1 AND c.type='private'",[targetChatId,userId,recipientId]);
-            if(!chat.rowCount)return {kind:'chat'};
+            if(!chat.rowCount)throw Object.assign(new Error('TARGET_CHAT_INVALID'),{code:'TARGET_CHAT_INVALID'});
             chatId=Number(chat.rows[0].id);
           }else{
             const chat=await client.query("SELECT c.id FROM chats c JOIN chat_members a ON a.chat_id=c.id AND a.user_id=$1 AND a.is_banned=0 JOIN chat_members b ON b.chat_id=c.id AND b.user_id=$2 AND b.is_banned=0 WHERE c.type='private' ORDER BY c.id LIMIT 1",[userId,recipientId]);
@@ -557,7 +557,7 @@ export function createPostgresEconomyRouter(pool: Pool) {
       if(result.notification)sendPostgresToUser(recipientId,'notification:new',result.notification);
       if(result.chatId&&result.msgId)await sendPostgresToChatMembers(pool,result.chatId,'message:new',{chatId:result.chatId,message:{id:result.msgId,chat_id:result.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+result.gift.name),metadata:result.giftMeta,reactions:[],created_at:new Date().toISOString()}});
       return res.status(201).json({success:true,balance:result.balance,inventoryId:result.inventoryId,serialNumber:result.serial,chatId:result.chatId});
-    }catch{return res.status(503).json({error:'Gift purchase failed.'});}
+    }catch(error:any){if(error?.code==='OUT_OF_STOCK')return res.status(409).json({error:'Limited edition gift is sold out.'});if(error?.code==='TARGET_CHAT_INVALID')return res.status(403).json({error:'Target chat is not available.'});return res.status(503).json({error:'Gift purchase failed.'});}
   });
 
   router.post('/gifts/send', async (req: AuthReq,res: Response) => {
