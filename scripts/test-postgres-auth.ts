@@ -8,6 +8,7 @@ import { createPostgresSocialRouter } from '../server/routes/postgres-social.ts'
 import { createPostgresStoriesRouter } from '../server/routes/postgres-stories.ts';
 import { createPostgresEconomyRouter } from '../server/routes/postgres-economy.ts';
 import { createPostgresQuizRouter } from '../server/routes/postgres-quiz.ts';
+import { createPostgresAdminRouter } from '../server/routes/postgres-admin.ts';
 import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
@@ -28,6 +29,7 @@ app.use('/api', createPostgresSocialRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
 app.use('/api', createPostgresEconomyRouter(pool));
 app.use('/api/quiz', createPostgresQuizRouter(pool));
+app.use('/api/admin', createPostgresAdminRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
 const server = createServer(app);
 
