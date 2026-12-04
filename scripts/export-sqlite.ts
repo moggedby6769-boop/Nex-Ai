@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -55,6 +56,7 @@ try {
       name: string;
       rows: number;
       file: string;
+      sha256: string;
       createSql: string | null;
       columns: unknown[];
       foreignKeys: unknown[];
@@ -62,7 +64,7 @@ try {
     }>;
     schemaObjects: typeof schemaObjects;
   } = {
-    format: 'nex-sqlite-json-v2',
+    format: 'nex-sqlite-json-v3',
     exportedAt: new Date().toISOString(),
     sourceDatabase: path.basename(sourcePath),
     tables: [],
@@ -74,7 +76,9 @@ try {
     const quoted = '"' + table.replaceAll('"', '""') + '"';
     const rows = db.prepare(`SELECT * FROM ${quoted}`).all();
     const file = `${table}.json`;
-    fs.writeFileSync(path.join(outputDir, file), JSON.stringify(rows), { mode: 0o600 });
+    const serializedRows = JSON.stringify(rows);
+    fs.writeFileSync(path.join(outputDir, file), serializedRows, { mode: 0o600 });
+    const sha256 = createHash('sha256').update(serializedRows).digest('hex');
 
     const columns = db.pragma(`table_info("${table.replaceAll('"', '""')}")`) as unknown as unknown[];
     const foreignKeys = db.pragma(`foreign_key_list("${table.replaceAll('"', '""')}")`) as unknown as unknown[];
@@ -84,6 +88,7 @@ try {
       name: table,
       rows: rows.length,
       file,
+      sha256,
       createSql: schemaObjects.find((item) => item.type === 'table' && item.name === table)?.sql ?? null,
       columns,
       foreignKeys,
