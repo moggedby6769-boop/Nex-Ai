@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   BarChart3,
   Clock,
@@ -659,7 +660,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <thead className="sticky top-0 bg-slate-100 text-slate-500 dark:bg-[#252529]"><tr><th className="px-2 py-2">Время</th><th className="px-2 py-2">Тип</th><th className="px-2 py-2">Задание / вопрос</th><th className="px-2 py-2">Ответ ученика</th><th className="px-2 py-2">Результат</th></tr></thead>
                           <tbody className="divide-y divide-black/5 dark:divide-white/10">
                             {(quizActivity.events || []).filter((e:any)=>e.event_type!=='question_view' || !(quizActivity.events || []).some((a:any)=>a.event_type==='answer' && a.session_id===e.session_id && a.question===e.question)).slice(0,80).map((e:any)=><tr key={e.id}>
-                              <td className="whitespace-nowrap px-2 py-2 text-slate-400">{e.created_at}</td>
+                              <td className="whitespace-nowrap px-2 py-2 text-slate-400">{formatNexDateTime(e.created_at)}</td>
                               <td className="px-2 py-2 font-semibold">{e.event_type==='question_view'?'Просмотр':e.event_type==='answer'?'Ответ':e.event_type==='lesson_start'?'Старт':e.event_type==='lesson_complete'?'Финиш':e.event_type==='word_pack'?'Слова':e.event_type==='homework_submit'?'Домашнее задание':e.event_type==='feedback'?'Feedback':e.event_type}</td>
                               <td className="max-w-[220px] px-2 py-2"><div className="font-medium">{e.topic || e.level_name || 'Упражнение'}</div><div className="mt-1 whitespace-normal text-slate-500">{e.question || e.detail || '—'}</div>{e.event_type==='homework_submit'&&e.detail?<div className="mt-2 whitespace-normal rounded-lg bg-violet-500/10 p-2 text-violet-700 dark:text-violet-200"><b>AI-разбор:</b> {e.detail}</div>:null}</td>
                               <td className="max-w-[160px] whitespace-normal px-2 py-2">{e.selected_answer || '—'}{e.is_correct===0&&e.correct_answer?<div className="mt-1 text-emerald-600">Верно: {e.correct_answer}</div>:null}</td>
@@ -783,7 +784,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           @{u.username} · {u.phone}
                         </div>
                         <div className="text-[11px] text-slate-400 font-mono-nums">
-                          Registered: {new Date(u.created_at + 'Z').toLocaleString()}
+                          Registered: {formatNexDateTime(u.created_at)}
                         </div>
                       </div>
                     </div>
@@ -823,7 +824,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                 <div key={u.id} className="px-4 py-3 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">{u.full_name} · @{u.username}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{u.phone} · {new Date(u.created_at + 'Z').toLocaleString()}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{u.phone} · {formatNexDateTime(u.created_at)}</div>
                     {u.last_action && <div className="text-[10px] text-slate-400 mt-0.5">{u.last_action.replace('_', ' ')}{u.action_by ? ' by @' + u.action_by : ' · system'}</div>}
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${u.status === 'approved' ? 'bg-green-500/10 text-green-500' : u.status === 'pending' ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>{u.status}</span>
@@ -1038,7 +1039,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[11px] text-slate-400 font-mono-nums">
-                          by @{mh.actor_username || 'system'} · {new Date(mh.created_at + 'Z').toLocaleString()}
+                          by @{mh.actor_username || 'system'} · {formatNexDateTime(mh.created_at)}
                         </span>
                         {['banned', 'suspended'].includes(mh.current_status) && (
                           <button
@@ -1882,7 +1883,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <div className="mt-1 text-slate-600 dark:text-zinc-300">{order.full_name} · {order.phone}</div>
                           <div className="mt-1">{order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
                           <div className="mt-1 rounded-lg bg-white/70 px-2 py-1.5 text-slate-700 dark:bg-black/20 dark:text-zinc-200"><b>Зачем покупает:</b> {order.reason || 'Не указал причину'}</div>
-                          <div className="mt-1 text-slate-400">{order.status} · {order.created_at}</div>
+                          <div className="mt-1 text-slate-400">{order.status} · {formatNexDateTime(order.created_at)}</div>
                         </div>
                         {order.status === 'pending' && (
                           isSenior ? (
@@ -1941,7 +1942,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           {order.quantity ? <div>Stars: {Number(order.quantity).toLocaleString()}</div> : null}
                           {order.months ? <div>Premium: {order.months} месяцев</div> : null}
                           <div className="font-bold">{Number(order.amount_uzs).toLocaleString()} UZS</div>
-                          <div className="text-slate-400">{order.status} · {order.created_at}</div>
+                          <div className="text-slate-400">{order.status} · {formatNexDateTime(order.created_at)}</div>
                           {order.admin_note ? <div className="text-amber-600">Заметка: {order.admin_note}</div> : null}
                           {order.email_sent ? <div className="text-emerald-600">Чек отправлен</div> : null}
                         </div>
@@ -2143,7 +2144,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   <div className="font-semibold text-sm">{a.title}</div>
                   <p className="text-slate-500 dark:text-zinc-300">{a.body}</p>
                   <div className="text-[11px] text-slate-400">
-                    By @{a.author_username} · Scope: {a.target_scope} · {new Date(a.created_at + 'Z').toLocaleString()}
+                    By @{a.author_username} · Scope: {a.target_scope} · {formatNexDateTime(a.created_at)}
                   </div>
                 </div>
               ))}
@@ -2208,7 +2209,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                         @{s.username} ({s.full_name}) · {s.role}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate">
-                        {s.ip_address || 'IP hidden'} · Expires {new Date(s.expires_at + 'Z').toLocaleDateString()}
+                        {s.ip_address || 'IP hidden'} · Expires {formatNexDate(s.expires_at)}
                       </div>
                     </div>
                     {isSenior && (
@@ -2238,7 +2239,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     <div className="text-[11px] text-slate-500 font-mono-nums truncate max-w-xl">{l.details_json}</div>
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono-nums shrink-0">
-                    {new Date(l.created_at + 'Z').toLocaleString()}
+                    {formatNexDateTime(l.created_at)}
                   </div>
                 </div>
               ))}
@@ -2347,14 +2348,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     <div className="text-slate-400">Registered</div>
                     <div className="font-mono-nums font-semibold flex items-center gap-1 mt-0.5">
                       <Calendar className="w-3 h-3 text-[#007AFF]" />
-                      {new Date(userDetails.user.created_at + 'Z').toLocaleDateString()}
+                      {formatNexDate(userDetails.user.created_at)}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E]">
                     <div className="text-slate-400">Last Login</div>
                     <div className="font-mono-nums font-semibold mt-0.5 truncate">
                       {userDetails.user.last_login_at
-                        ? new Date(userDetails.user.last_login_at + 'Z').toLocaleString()
+                        ? formatNexDateTime(userDetails.user.last_login_at)
                         : 'Never'}
                     </div>
                   </div>
@@ -2380,7 +2381,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
                 {userDetails.user.status === 'suspended' && (
                   <div className="p-3 rounded-xl bg-amber-500/15 text-[#FF9500]">
-                    Suspended {userDetails.user.suspended_until ? `until ${new Date(userDetails.user.suspended_until + 'Z').toLocaleString()}` : ''}{' '}
+                    Suspended {userDetails.user.suspended_until ? `until ${formatNexDateTime(userDetails.user.suspended_until)}` : ''}{' '}
                     {userDetails.user.suspension_reason ? `— ${userDetails.user.suspension_reason}` : ''}
                   </div>
                 )}
@@ -2607,7 +2608,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                         <strong className="uppercase">{mh.action}</strong> · {mh.reason}
                       </span>
                       <span className="text-slate-400 font-mono-nums shrink-0">
-                        {new Date(mh.created_at + 'Z').toLocaleDateString()}
+                        {formatNexDate(mh.created_at)}
                       </span>
                     </div>
                   ))}
