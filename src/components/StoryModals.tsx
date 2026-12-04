@@ -1133,45 +1133,36 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
 
       {/* Interactive Camera Capture / Record Sub-Modal */}
       {cameraMode !== 'none' && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-[#13161E] border border-white/15 overflow-hidden flex flex-col">
+        <div className="nex-story-camera fixed inset-0 z-[100] bg-black flex items-center justify-center p-0">
+          <div className="relative w-full h-[100dvh] max-w-none bg-black overflow-hidden flex flex-col">
             <div className="absolute top-0 inset-x-0 z-20 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-4 flex items-center justify-between bg-gradient-to-b from-black/65 to-transparent">
               <span className="text-xs font-semibold text-white">
                 {cameraMode === 'photo' ? 'Take Story Photo' : `Record Story Video ${cameraRecording ? `· ${cameraSec}s` : ''}`}
               </span>
-              <button onClick={stopCameraStream} className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center">
-                <X className="w-4 h-4 text-white" />
+              <button onClick={stopCameraStream} className="w-10 h-10 rounded-full border border-white/30 bg-black/35 flex items-center justify-center" aria-label="Close camera">
+                <X className="w-5 h-5 text-white" />
               </button>
             </div>
             <video ref={cameraVideoRef} autoPlay muted playsInline className="absolute inset-0 w-full h-full object-cover bg-black" />
-            <div className="absolute bottom-0 inset-x-0 z-20 px-6 pt-12 pb-[max(28px,env(safe-area-inset-bottom))] flex items-center justify-between gap-4 bg-gradient-to-t from-black/75 to-transparent">\n              <label className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1">\n                <ImageIcon className="w-5 h-5" />Gallery\n                <input type="file" accept={cameraMode === "video" ? "video/*" : "image/*"} onChange={(e) => handleFileChange(e, cameraMode === "video" ? "video" : "image")} className="hidden" />\n              </label>
+            <div className="absolute bottom-0 inset-x-0 z-20 px-6 pt-12 pb-[max(28px,env(safe-area-inset-bottom))] flex items-center justify-between gap-4 bg-gradient-to-t from-black/75 to-transparent">
+              <label className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1">
+                <ImageIcon className="w-5 h-5" />Gallery
+                <input type="file" accept={cameraMode === 'video' ? 'video/*' : 'image/*'} onChange={(e) => handleFileChange(e, cameraMode === 'video' ? 'video' : 'image')} className="hidden" />
+              </label>
               {cameraMode === 'photo' ? (
-                <button
-                  onClick={captureCameraPhoto}
-                  className="px-6 h-11 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center gap-2"
-                >
-                  <Camera className="w-4 h-4" /> Capture Photo
-                </button>
+                <button onClick={captureCameraPhoto} aria-label="Take photo" className="w-[76px] h-[76px] rounded-full border-[5px] border-white bg-white/20 shadow-[0_0_0_3px_rgba(255,255,255,.25)]" />
               ) : cameraRecording ? (
-                <button
-                  onClick={stopCameraVideo}
-                  className="px-6 h-11 rounded-full bg-rose-600 text-white text-xs font-bold"
-                >
-                  Stop & Use ({cameraSec}s)
-                </button>
+                <button onClick={stopCameraVideo} className="px-5 h-12 rounded-full bg-rose-600 text-white text-xs font-bold">Stop · {cameraSec}s</button>
               ) : (
-                <button
-                  onClick={startCameraVideo}
-                  className="px-6 h-11 rounded-full bg-cyan-500 text-slate-950 text-xs font-bold"
-                >
-                  Start Recording
-                </button>
+                <button onClick={startCameraVideo} aria-label="Start recording" className="w-[76px] h-[76px] rounded-full border-[5px] border-white bg-rose-500 shadow-[0_0_0_3px_rgba(255,255,255,.25)]" />
               )}
+              <button type="button" onClick={switchCamera} disabled={cameraRecording} className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1 disabled:opacity-40">
+                <RotateCw className="w-5 h-5" />Flip
+              </button>
             </div>
           </div>
         </div>
       )}
-
       {/* Photo Crop & Rotate Sub-Modal */}
       {showCropModal && mediaUrl && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
