@@ -134,3 +134,8 @@ The isolated PostgreSQL auth repository now also has an async session resolver f
 - includes an async equivalent of the admin-claim-needed check.
 
 These are repository functions only. The existing `security.ts` middleware still uses SQLite and has not been switched. The next safe step is to port the auth routes and middleware together, then run integration tests against a non-production PostgreSQL database.
+
+
+### Timestamp type correction
+
+The PostgreSQL schema intentionally preserves the application's timestamp columns as `TEXT` for compatibility with existing response shapes. A follow-up review caught comparisons and inserts that still treated those columns as native timestamp values. Auth repository queries now cast stored expiry strings to `timestamptz` for comparisons and cast newly calculated expiry values back to text before storing them. This avoids PostgreSQL text/timestamp operator errors without changing the schema's established data representation.
