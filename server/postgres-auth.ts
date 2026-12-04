@@ -226,7 +226,7 @@ export async function rotatePostgresSessionToken(
   newTokenHash: string
 ): Promise<boolean> {
   const result = await pool.query(
-    'UPDATE sessions SET token_hash = $1, last_active_at = NOW()::text WHERE id = $2 AND revoked_at IS NULL AND expires_at > NOW()',
+    'UPDATE sessions SET token_hash = $1, last_active_at = NOW()::text WHERE id = $2 AND revoked_at IS NULL AND expires_at::timestamptz > NOW()',
     [newTokenHash, sessionId]
   );
   return (result.rowCount ?? 0) > 0;
