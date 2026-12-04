@@ -102,6 +102,13 @@ async function main() {
   }
 
   await withPostgresTransaction(pool, async client => {
+    await client.query('LOCK TABLE ' + POSTGRES_SCHEMA_TABLES.map(quoteIdentifier).join(',') + ' IN ACCESS EXCLUSIVE MODE');
+    for (const table of POSTGRES_SCHEMA_TABLES) {
+      const count = await client.query('SELECT COUNT(*)::bigint AS count FROM ' + quoteIdentifier(table));
+      if (Number(count.rows[0].count) > 0) {
+        throw new Error('Import refused: target PostgreSQL table is no longer empty: ' + table);
+      }
+    }
     const results: Array<{ table: string; rows: number }> = [];
     for (const table of order) {
       const entry = sourceTables.get(table)!;
