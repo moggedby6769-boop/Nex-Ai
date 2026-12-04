@@ -85,10 +85,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminLogin = async (e?: React.FormEvent, codeOverride?: string) => {
+    e?.preventDefault();
+    const submittedCode = (codeOverride ?? adminCode).trim();
     setError('');
-    if (!adminCode.trim()) {
+    if (!/^\\d{4}$/.test(submittedCode)) {
       setError('Please enter your administrator access code.');
       return;
     }
@@ -97,7 +98,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/admin-login', {
         method: 'POST',
         body: JSON.stringify({
-          accessCode: adminCode.trim(),
+          accessCode: submittedCode,
         }),
       });
       if (data.token) setInMemoryToken(data.token);
@@ -119,7 +120,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         body: JSON.stringify({
           phone: `+998${regPhone.replace(/\D/g, '').slice(0, 9)}`,
           fullName: regName.trim(),
-          username: regUsername.trim(),
+          username: regUsername.trim().replace(/^@/, ''),
           password: regPassword,
         }),
       });
@@ -284,14 +285,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ) : mode === 'admin' ? (
             /* Dedicated Administrator Authentication Form */
             <form onSubmit={handleAdminLogin} className="space-y-4">
-              <div className="rounded-2xl bg-amber-500/8 border border-amber-400/20 p-3.5 text-xs text-amber-100/90 leading-relaxed flex items-start gap-2.5">
-                <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Backend-verified administrator entry. Ordinary user accounts cannot elevate permissions here even with an access code.
-                </span>
-              </div>
-
-              <div className="space-y-3">
+              <div className="space-y-3 pb-2">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'accessCode')}</label>
                 <div
                   className="h-14 rounded-2xl bg-[#0B0D12]/90 border border-amber-400/20 flex items-center justify-center gap-3"
@@ -313,9 +307,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                       onClick={() => {
                         if (key === 'clear') setAdminCode('');
                         else if (key === 'back') setAdminCode((value) => value.slice(0, -1));
-                        else setAdminCode((value) => value + key);
+                        else {
+                          const nextCode = `${adminCode}${key}`.slice(0, 4);
+                          setAdminCode(nextCode);
+                          if (nextCode.length === 4) void handleAdminLogin(undefined, nextCode);
+                        }
                       }}
-                      className="h-12 rounded-xl border border-white/10 bg-white/[0.045] text-lg font-semibold text-white active:scale-[0.97] active:bg-amber-400/15 disabled:opacity-40 transition"
+                      className="h-14 rounded-2xl border border-white/10 bg-white/[0.055] text-xl font-semibold text-white active:scale-[0.97] active:bg-amber-400/15 disabled:opacity-40 transition"
                       aria-label={key === 'clear' ? 'Clear code' : key === 'back' ? 'Delete last digit' : `Digit ${key}`}
                     >
                       {key === 'clear' ? 'C' : key === 'back' ? '⌫' : key}
@@ -324,31 +322,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
-              <div className="flex gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className="flex-1 h-12 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-medium text-slate-300 transition-colors"
-                >
-                  {t(lang, 'cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading || !adminCode.length}
-                  className="flex-[1.6] h-12 rounded-xl bg-gradient-to-r from-amber-500 to-violet-600 hover:brightness-110 text-white text-sm font-semibold shadow-lg shadow-amber-500/20 transition-all disabled:opacity-50"
-                >
-                  {loading ? 'Verifying...' : t(lang, 'adminLogin')}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => { setAdminCode(''); switchMode('login'); }}
+                className="w-full h-12 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-medium text-slate-300 transition-colors"
+              >
+                {t(lang, 'cancel')}
+              </button>
             </form>
           ) : mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-slate-300">Номер телефона</label>
-                <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25">
+                <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-400/60">
                   <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
                   <input
-                    type="text"
+                    type="tel"
                     inputMode="numeric"
                     autoComplete="off"
                     autoCapitalize="off"
@@ -430,10 +419,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'phoneLabel')}</label>
                 <div className="relative">
-                  <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/25">
+                  <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-400/60">
                     <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
                     <input
-                      type="text"
+                      type="tel"
                       inputMode="numeric"
                       autoComplete="off"
                       autoCapitalize="off"
@@ -487,7 +476,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'username')}</label>
-                <div className="relative">
+                <div className="relative flex h-12 items-center rounded-xl bg-[#0B0D12]/90 border border-white/12 focus-within:border-violet-400/60">
+                  <span className="pl-4 pr-1 text-sm font-semibold text-violet-300 select-none">@</span>
                   <input
                     type="text"
                     inputMode="text"
@@ -496,9 +486,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     spellCheck={false}
                     autoComplete="username"
                     value={regUsername}
-                    onChange={(e) => setRegUsername(e.target.value.replace(/\s+/g, ''))}
-                    placeholder="azizbek_uz"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
+                    onChange={(e) => setRegUsername(e.target.value.replace(/^@/, '').replace(/\s+/g, ''))}
+                    placeholder="username"
+                    className="min-w-0 flex-1 h-full bg-transparent pl-1 pr-11 text-sm text-white outline-none"
                     required
                   />
                   {regUsername && (
