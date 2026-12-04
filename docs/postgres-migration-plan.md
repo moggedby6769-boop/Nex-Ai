@@ -198,7 +198,7 @@ GitHub Actions run `47314021430` completed the PostgreSQL 16 integration suite s
 
 The integration test now exercises registration, login, persistent sessions, two accounts attached to one device vault, account switching, Saved Messages, private chats, group creation, public channel creation/discovery/subscription, message sending and deduplication, history retrieval, reactions, edits, cross-connection persistence, email-verification request/status, and password changes.
 
-This confirms the isolated PostgreSQL auth and covered messaging flows against a disposable PostgreSQL 16 CI database. It does **not** mean the live NEX app has been migrated: `server.ts` still mounts the SQLite-backed routers, and the PostgreSQL routers remain intentionally unmounted. Remaining app domains (stories, economy, admin, quiz, realtime, notifications, and the full route parity/security review) still need migration and tests before cutover.
+This confirms the isolated PostgreSQL auth and covered messaging flows against a disposable PostgreSQL 16 CI database. It does **not** mean the live NEX app has been migrated: `server.ts` still mounts the SQLite-backed routers, and the PostgreSQL routers remain intentionally unmounted. Later sections record the additional stories, economy, admin, Quiz, realtime and route-parity work. Full endpoint-level authorization/side-effect parity and scheduled-message dispatch still require further review before cutover.
 
 
 ## PostgreSQL messaging coverage
@@ -253,7 +253,7 @@ The schema initializer creates missing PostgreSQL tables and indexes without del
 bun run db:import-postgres -- --execute
 ~~~
 
-The importer refuses to run if any PostgreSQL application table already contains rows. It imports only compatible tables and columns, preserves IDs, follows PostgreSQL foreign-key dependency order, resets identity sequences, and verifies imported row counts inside the same transaction. A failure rolls the import back. SQLite export files contain private account and session hashes; keep them outside Git and restrict access.
+The importer refuses to run if any PostgreSQL application table already contains rows. It requires the exact reviewed 49-table SQLite source set and exact source/target column parity, preserves IDs, follows PostgreSQL foreign-key dependency order, resets identity sequences, and verifies imported row counts inside the same transaction. A failure rolls the import back. SQLite export files contain private account and session hashes; keep them outside Git and restrict access.
 
 The importer has not been run against the production SQLite database or Railway PostgreSQL service. Keep data/nex.db and the uploads directory untouched as rollback material.
 
@@ -283,4 +283,20 @@ A static method/path comparison between the SQLite routers and their PostgreSQL 
 | Quiz | 12 | 12 |
 | **Total** | **158** | **158** |
 
-The comparison found no missing or extra method/path declarations and no duplicate declarations after removing a redundant PostgreSQL admin audit-log route. This is a route-surface audit only; it does not prove identical authorization, response shapes, side effects, or full endpoint behavior. Those still require endpoint-level integration coverage and review.
+The comparison is enforced by `db:verify-postgres-route-parity` in CI. It found no missing or extra method/path declarations and no duplicate declarations after removing a redundant PostgreSQL admin audit-log route. This is a route-surface check only; it does not prove identical authorization, response shapes, side effects, or full endpoint behavior. Those still require endpoint-level integration coverage and review.
+
+
+## Final staging CI coverage checkpoint
+
+GitHub Actions run `47340604198` passed all current PostgreSQL staging checks on the isolated migration branch:
+
+- schema structure and exact SQLite/PostgreSQL column parity;
+- all 158 API method/path declarations;
+- PostgreSQL 16 schema initialization;
+- TypeScript and production build;
+- PostgreSQL server health/startup;
+- auth, account/session, route-domain integration tests;
+- WebSocket authentication, online presence, typing updates and offline presence;
+- SQLite export import dry-run and execution fixture, foreign-key relationships, reply links, identity sequence reset, and non-empty-target refusal.
+
+This is a green staging verification checkpoint, not a production cutover. The PostgreSQL routers remain unmounted in `server.ts`; no Railway production switch or merge has been performed. A real export from the production SQLite file and a controlled test import into a separate Railway PostgreSQL database remain outstanding.
