@@ -85,7 +85,7 @@
 }
 
 .pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--nex-safe-area-top);
 }
 
 /* Telegram iOS Clean Surfaces */
@@ -523,7 +523,7 @@ body {
   height: 100dvh;
   min-height: 0;
   box-sizing: border-box;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--nex-safe-area-top);
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
   touch-action: pan-x pan-y;
@@ -781,7 +781,7 @@ button:active:not(:disabled) { transform: scale(.985); }
     height: auto !important;
     max-height: 132px;
     flex: 0 0 auto;
-    padding: max(8px, env(safe-area-inset-top)) 10px 8px !important;
+    padding: max(8px, var(--nex-safe-area-top)) 10px 8px !important;
     gap: 8px !important;
     border-right: 0 !important;
     border-bottom: 1px solid rgba(255,255,255,.1);
@@ -887,7 +887,7 @@ button:active:not(:disabled) { transform: scale(.985); }
     height: auto !important;
     max-height: 116px !important;
     flex: 0 0 auto !important;
-    padding: max(6px, env(safe-area-inset-top)) 12px 8px !important;
+    padding: max(6px, var(--nex-safe-area-top)) 12px 8px !important;
     gap: 8px !important;
     border-right: 0 !important;
     border-bottom: 1px solid rgba(255,255,255,.1);
@@ -1136,7 +1136,7 @@ body { position: fixed !important; inset: 0 !important; }
 @media (max-width: 639px) {
   .nex-bottom-nav-dock { border-radius: 24px !important; }
   .nex-bottom-nav-item { min-height: 54px !important; border-radius: 18px !important; }
-  .nex-auth-screen { min-height: 100dvh !important; height: 100dvh !important; padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) !important; }
+  .nex-auth-screen { min-height: 100dvh !important; height: 100dvh !important; padding: max(16px, var(--nex-safe-area-top)) 16px max(18px, env(safe-area-inset-bottom)) !important; }
 }
 
 
@@ -1159,7 +1159,7 @@ body { min-height: 100dvh; }
   height: 100dvh;
   min-height: 0;
   max-height: 100dvh;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--nex-safe-area-top);
   padding-bottom: 0;
   overflow: hidden;
 }
@@ -1189,7 +1189,7 @@ body { min-height: 100dvh; }
   height: 100dvh !important;
   min-height: 100dvh !important;
   max-height: 100dvh !important;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--nex-safe-area-top);
   padding-bottom: env(safe-area-inset-bottom);
   margin: 0 !important;
   border-radius: 0 !important;
@@ -1286,7 +1286,7 @@ body { overflow: hidden !important; }
   height: 100dvh !important;
   min-height: 0 !important;
   max-height: 100dvh !important;
-  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-top: var(--nex-safe-area-top) !important;
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;
   overflow: hidden !important;
   background-color: #030405 !important;
@@ -1388,7 +1388,7 @@ body { overflow: hidden !important; }
   min-height: 0 !important;
   max-height: 100dvh !important;
   margin: 0 !important;
-  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px) !important;
+  padding: var(--nex-safe-area-top) 0 env(safe-area-inset-bottom, 0px) !important;
   overflow: hidden !important;
   border-radius: 0 !important;
   background-color: #030405 !important;
@@ -1469,7 +1469,7 @@ body { overflow: hidden !important; }
   isolation: isolate;
   min-height: 100dvh !important;
   width: 100% !important;
-  padding-top: max(14px,env(safe-area-inset-top,0px)) !important;
+  padding-top: max(14px,var(--nex-safe-area-top)) !important;
   padding-bottom: max(14px,env(safe-area-inset-bottom,0px)) !important;
   color: #f5f5f7 !important;
   background:
@@ -1669,7 +1669,7 @@ body { min-height: 100dvh; }
 .nex-app-shell .nex-bottom-nav-dock + * { padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important; }
 .nex-quiz-view {
   width:100vw !important; height:100dvh !important; min-height:100dvh !important;
-  padding-top:env(safe-area-inset-top,0px) !important;
+  padding-top:var(--nex-safe-area-top) !important;
   padding-bottom:env(safe-area-inset-bottom,0px) !important;
   background:#05060a !important;
 }
@@ -1757,7 +1757,7 @@ body { min-height: 100dvh; }
 .nex-app-shell [class*="border-pink-"], .nex-app-shell [class*="border-purple-"] { border-color:var(--nex-ui-line) !important; }
 .nex-auth-screen {
   height:100dvh !important; min-height:100dvh !important;
-  padding-top:max(14px,env(safe-area-inset-top)) !important;
+  padding-top:max(14px,var(--nex-safe-area-top)) !important;
   padding-bottom:max(14px,env(safe-area-inset-bottom)) !important;
   background-color:#05060a !important;
 }
@@ -1799,7 +1799,7 @@ body { min-height: 100dvh; }
 .nex-app-shell > .relative.z-10.flex-1 { padding-bottom:0 !important; }
 .nex-app-shell > .relative.z-10.flex-1 > main { padding-bottom:calc(92px + env(safe-area-inset-bottom)) !important; }
 .nex-quiz-view { padding:0 !important; }
-.nex-quiz-view > header { padding-top:max(12px,env(safe-area-inset-top)) !important; }
+.nex-quiz-view > header { padding-top:max(12px,var(--nex-safe-area-top)) !important; }
 .nex-quiz-view > nav {
   padding-bottom:max(8px,env(safe-area-inset-bottom)) !important;
   background:rgba(5,6,10,.98) !important;
@@ -1873,7 +1873,7 @@ body { color: #fff; }
   width: 100%;
   height: 100dvh;
   min-height: 0;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--nex-safe-area-top);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   background: #000 !important;
   color: #fff !important;
@@ -1970,7 +1970,7 @@ body { color: #fff; }
   overflow-y: auto;
   background: #000 !important;
   color: #fff !important;
-  padding-top: max(20px,env(safe-area-inset-top));
+  padding-top: max(20px,var(--nex-safe-area-top));
   padding-bottom: max(20px,env(safe-area-inset-bottom));
 }
 .nex-auth-screen > div.fixed.inset-0 { background: #000 !important; }
@@ -2034,13 +2034,13 @@ body { color: #fff; }
   width: 100vw !important;
   height: 100dvh !important;
   min-height: 0 !important;
-  padding-top: env(safe-area-inset-top,0px);
+  padding-top: var(--nex-safe-area-top);
   padding-bottom: env(safe-area-inset-bottom,0px);
   background: #000 !important;
   color: #fff !important;
 }
 .nex-quiz-view header {
-  padding-top: max(12px,env(safe-area-inset-top)) !important;
+  padding-top: max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-quiz-view main {
   width: 100%;
@@ -2076,7 +2076,7 @@ body { color: #fff; }
     width: 100% !important;
     height: auto !important;
     flex: 0 0 auto !important;
-    padding: max(10px,env(safe-area-inset-top)) 14px 10px !important;
+    padding: max(10px,var(--nex-safe-area-top)) 14px 10px !important;
     border-right: 0 !important;
     border-bottom: 1px solid rgba(255,255,255,.12) !important;
     overflow: visible !important;
@@ -2117,7 +2117,7 @@ body { overscroll-behavior:none; }
   width:100vw !important;
   height:100dvh !important;
   min-height:0 !important;
-  padding:env(safe-area-inset-top,0px) 0 0 !important;
+  padding:var(--nex-safe-area-top) 0 0 !important;
   overflow:hidden !important;
   background:#000 !important;
   isolation:isolate;
@@ -2481,12 +2481,12 @@ body { position:relative !important; overflow-y:hidden !important; }
   background:transparent !important;
 }
 .nex-app-shell aside > div:first-child {
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-chat-screen > header {
   height:auto !important;
-  min-height:calc(56px + env(safe-area-inset-top,0px)) !important;
-  padding-top:max(10px,env(safe-area-inset-top,0px)) !important;
+  min-height:calc(56px + var(--nex-safe-area-top)) !important;
+  padding-top:max(10px,var(--nex-safe-area-top)) !important;
   background:#000 !important;
   backdrop-filter:none !important;
   -webkit-backdrop-filter:none !important;
@@ -2494,7 +2494,7 @@ body { position:relative !important; overflow-y:hidden !important; }
 .nex-contacts-screen > header,
 .nex-admin-screen > header,
 .nex-settings-screen > div:first-child {
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-app-shell :is(.nex-chat-screen,.nex-contacts-screen,.nex-settings-screen,.nex-admin-screen) {
   overflow-x:hidden !important;
@@ -2621,7 +2621,7 @@ body { position:relative !important; overflow-y:hidden !important; }
   background:#000 !important;
 }
 .nex-quiz-view > header {
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
   background:#000 !important;
 }
 .nex-quiz-view > main {
@@ -3284,7 +3284,7 @@ body { overscroll-behavior: none !important; }
   width: 100% !important;
   height: 100dvh !important;
   min-height: 0 !important;
-  padding-top: env(safe-area-inset-top,0px) !important;
+  padding-top: var(--nex-safe-area-top) !important;
   padding-bottom: env(safe-area-inset-bottom,0px) !important;
   overflow-y: auto !important;
   background-color: #000 !important;
@@ -3308,7 +3308,7 @@ body { overscroll-behavior: none !important; }
     max-width: 100% !important;
     height: auto !important;
     max-height: none !important;
-    padding: max(12px,env(safe-area-inset-top,0px)) 16px 8px !important;
+    padding: max(12px,var(--nex-safe-area-top)) 16px 8px !important;
     gap: 8px !important;
     border-right: 0 !important;
     border-bottom: 1px solid rgba(255,255,255,.08) !important;
@@ -3528,7 +3528,7 @@ html,body,#root {
 .nex-admin-sidebar {
   flex:0 0 auto !important; width:100% !important; max-width:100% !important;
   height:auto !important; max-height:none !important;
-  padding:max(12px,env(safe-area-inset-top,0px)) 16px 8px !important;
+  padding:max(12px,var(--nex-safe-area-top)) 16px 8px !important;
   gap:8px !important; overflow:visible !important;
   background:rgba(0,0,0,.32) !important;
   border:0 !important; border-bottom:1px solid rgba(255,255,255,.08) !important;
@@ -3709,7 +3709,7 @@ html,body,#root {
 
 /* The profile action row was too close to the status-bar cutout. */
 .nex-settings-screen > div:first-of-type {
-  padding-top:max(22px,calc(env(safe-area-inset-top,0px) + 12px)) !important;
+  padding-top:max(22px,calc(var(--nex-safe-area-top) + 12px)) !important;
 }
 .nex-settings-screen > div:first-of-type > div:first-child {
   min-height:40px !important;
@@ -3721,7 +3721,7 @@ html,body,#root {
 
 /* Admin workspace: lower the navigation slightly and soften every section surface. */
 .nex-admin-sidebar {
-  padding-top:max(18px,calc(env(safe-area-inset-top,0px) + 8px)) !important;
+  padding-top:max(18px,calc(var(--nex-safe-area-top) + 8px)) !important;
   padding-bottom:12px !important;
 }
 .nex-admin-nav-item {
@@ -4275,7 +4275,7 @@ html, body, #root {
 }
 .nex-quiz-view > header {
   flex:0 0 auto !important;
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-quiz-view > main {
   flex:1 1 0% !important;
@@ -4678,7 +4678,7 @@ html, body, #root {
    Android and desktop have a zero safe-area inset and retain their normal layout. */
 .nex-chat-screen {
   box-sizing:border-box !important;
-  padding-top:env(safe-area-inset-top, 0px) !important;
+  padding-top:var(--nex-safe-area-top) !important;
   min-height:0 !important;
   min-width:0 !important;
 }
@@ -4731,8 +4731,8 @@ html, body, #root {
 .nex-chat-screen > header {
   flex:0 0 auto !important;
   height:auto !important;
-  min-height:calc(58px + env(safe-area-inset-top, 0px)) !important;
-  padding-top:max(10px, env(safe-area-inset-top, 0px)) !important;
+  min-height:calc(58px + var(--nex-safe-area-top)) !important;
+  padding-top:max(10px, var(--nex-safe-area-top)) !important;
   padding-bottom:6px !important;
 }
 .nex-chat-screen > .relative.z-10.min-h-0.flex-1 {
@@ -5244,8 +5244,8 @@ body { position:relative; touch-action:pan-y; }
 .nex-chat-screen > .nex-chat-header {
   position:relative !important; display:flex !important; flex:0 0 auto !important;
   width:100% !important; min-width:0 !important;
-  min-height:calc(58px + env(safe-area-inset-top,0px)) !important; height:auto !important;
-  padding-top:max(8px,env(safe-area-inset-top,0px)) !important;
+  min-height:calc(58px + var(--nex-safe-area-top)) !important; height:auto !important;
+  padding-top:max(8px,var(--nex-safe-area-top)) !important;
   transform:none !important; z-index:35 !important;
 }
 .nex-chat-screen > .nex-chat-message-list {
@@ -5352,7 +5352,7 @@ body { position:relative; overflow:hidden; }
   min-height:0 !important;
   max-height:100dvh !important;
   box-sizing:border-box !important;
-  padding:env(safe-area-inset-top,0px) 0 0 !important;
+  padding:var(--nex-safe-area-top) 0 0 !important;
   margin:0 !important;
   overflow:hidden !important;
   transform:none !important;
@@ -5573,7 +5573,7 @@ body { position:relative; overflow:hidden; }
 }
 .nex-quiz-view > header {
   flex:0 0 auto !important;
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-quiz-view > main {
   position:relative !important;
@@ -5591,7 +5591,7 @@ body { position:relative; overflow:hidden; }
   touch-action:pan-y !important;
 }
 .nex-quiz-view > main.nex-quiz-onboarding-main {
-  padding-top:calc(16px + env(safe-area-inset-top,0px)) !important;
+  padding-top:calc(16px + var(--nex-safe-area-top)) !important;
   padding-bottom:20px !important;
 }
 .nex-quiz-view > nav.nex-quiz-bottom-nav-dock { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
@@ -5660,7 +5660,7 @@ body { position:relative; overflow:hidden; }
 .nex-bottom-nav-dock .nex-bottom-nav-item,.nex-quiz-bottom-nav-dock .nex-bottom-nav-item{width:100%!important;min-width:0!important;height:50px!important;min-height:50px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:1px!important;padding:3px 1px!important;border:1px solid transparent!important;border-radius:999px!important;color:rgba(255,255,255,.72)!important;background:transparent!important;box-shadow:none!important}
 .nex-bottom-nav-dock .nex-bottom-nav-item.is-active,.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active{color:#fff!important;background:rgba(255,255,255,.15)!important;border-color:rgba(255,255,255,.24)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)!important}
 .nex-chat-screen{position:relative!important;display:flex!important;flex:1 1 0%!important;flex-direction:column!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-height:100%!important;margin:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important}
-.nex-chat-screen>.nex-chat-header{position:relative!important;display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:calc(58px + env(safe-area-inset-top,0px))!important;height:auto!important;padding-top:max(8px,env(safe-area-inset-top,0px))!important;transform:none!important;z-index:35!important;box-sizing:border-box!important}
+.nex-chat-screen>.nex-chat-header{position:relative!important;display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:calc(58px + var(--nex-safe-area-top))!important;height:auto!important;padding-top:max(8px,var(--nex-safe-area-top))!important;transform:none!important;z-index:35!important;box-sizing:border-box!important}
 .nex-chat-screen>.nex-chat-message-list{display:flex!important;flex:1 1 0%!important;flex-direction:column!important;width:100%!important;min-width:0!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 .nex-chat-screen>.nex-chat-composer,.nex-chat-screen>footer{position:relative!important;display:block!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;margin-top:0!important;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;transform:none!important;z-index:40!important;box-sizing:border-box!important;background:rgba(8,8,10,.96)!important;border-top:1px solid rgba(255,255,255,.24)!important;box-shadow:0 -8px 24px rgba(0,0,0,.22)!important;-webkit-backdrop-filter:blur(24px)!important;backdrop-filter:blur(24px)!important}
 .nex-chat-composer form{display:flex!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important}
@@ -5686,13 +5686,13 @@ body { position:relative; overflow:hidden; }
 
 /* Final safe-area corrections for real screen elements. */
 .nex-app-shell > .relative.z-10.flex-1 > aside > div:first-child {
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-chat-screen > .nex-chat-message-list {
   padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)) !important;
 }
 .nex-quiz-view > header {
-  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(12px,var(--nex-safe-area-top)) !important;
 }
 .nex-quiz-view > main {
   scroll-padding-bottom:calc(100px + env(safe-area-inset-bottom,0px)) !important;
@@ -5708,8 +5708,8 @@ body { position:relative; overflow:hidden; }
 }
 
 /* The app shell is edge-to-edge; each screen header owns its top safe area. */
-.nex-contacts-screen > header { padding-top:max(12px,env(safe-area-inset-top,0px)) !important; }
-.nex-admin-screen .nex-admin-sidebar { padding-top:max(10px,env(safe-area-inset-top,0px)) !important; }
+.nex-contacts-screen > header { padding-top:max(12px,var(--nex-safe-area-top)) !important; }
+.nex-admin-screen .nex-admin-sidebar { padding-top:max(10px,var(--nex-safe-area-top)) !important; }
 
 /* Keep optional Admin tab in the same single-row dock. */
 .nex-app-shell > nav.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(6)) {
@@ -5742,9 +5742,9 @@ body { position:relative; overflow:hidden; }
 }
 .nex-chat-screen > .nex-chat-header {
   flex: 0 0 auto !important;
-  min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(58px + var(--nex-safe-area-top)) !important;
   height: auto !important;
-  padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(8px, var(--nex-safe-area-top)) !important;
   box-sizing: border-box !important;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -5805,12 +5805,12 @@ body { position:relative; overflow:hidden; }
 .nex-story-viewer {
   width: 100%;
   height: 100dvh;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--nex-safe-area-top);
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
 }
 .nex-story-viewer-header {
-  padding-top: max(16px, env(safe-area-inset-top, 0px));
+  padding-top: max(16px, var(--nex-safe-area-top));
 }
 
 .nex-story-viewer-footer {
@@ -5845,7 +5845,7 @@ html, body, #root {
   min-height: var(--tg-viewport-stable-height, 100dvh) !important;
   max-height: var(--tg-viewport-stable-height, 100dvh) !important;
   box-sizing: border-box !important;
-  padding-top: env(safe-area-inset-top, 0px) !important;
+  padding-top: var(--nex-safe-area-top) !important;
   /* The dock owns the bottom inset; padding it here as well doubles the gap. */
   padding-bottom: 0 !important;
   overflow: hidden !important;
@@ -5874,7 +5874,7 @@ html, body, #root {
   flex: 0 0 auto !important;
   min-height: 56px;
   padding-top: 0;
-  scroll-margin-top: env(safe-area-inset-top, 0px);
+  scroll-margin-top: var(--nex-safe-area-top);
 }
 .nex-bottom-nav-dock {
   z-index: 40 !important;
@@ -5896,14 +5896,14 @@ html, body, #root {
   height: 100dvh !important;
   height: var(--tg-viewport-stable-height, 100dvh) !important;
   max-height: var(--tg-viewport-stable-height, 100dvh) !important;
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: var(--nex-safe-area-top);
 }
 .nex-story-controls {
   padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
   overscroll-behavior: contain;
 }
 .nex-story-creator .nex-story-preview > .absolute.top-4 {
-  top: max(1rem, env(safe-area-inset-top, 0px)) !important;
+  top: max(1rem, var(--nex-safe-area-top)) !important;
 }
 .nex-story-camera {
   z-index: 10010 !important;
@@ -5912,7 +5912,7 @@ html, body, #root {
   height: var(--tg-viewport-stable-height, 100dvh) !important;
 }
 .nex-story-viewer-header {
-  padding-top: max(1rem, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(1rem, var(--nex-safe-area-top)) !important;
 }
 .nex-story-viewer-footer {
   padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px)) !important;
@@ -5944,12 +5944,12 @@ html, body, #root {
 .nex-app-shell { padding-top: 0 !important; }
 .nex-chat-screen > .nex-chat-header {
   height: auto !important;
-  min-height: calc(56px + env(safe-area-inset-top, 0px)) !important;
-  padding-top: env(safe-area-inset-top, 0px) !important;
+  min-height: calc(56px + var(--nex-safe-area-top)) !important;
+  padding-top: var(--nex-safe-area-top) !important;
   box-sizing: border-box !important;
 }
 .nex-store-header {
-  padding-top: max(16px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(16px, var(--nex-safe-area-top)) !important;
 }
 .nex-chat-composer {
   padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
@@ -6045,7 +6045,7 @@ html, body, #root {
     box-shadow: 0 0 22px rgba(0,0,0,.38) !important;
   }
   .nex-story-creator .nex-story-preview > .absolute.top-4 {
-    top: max(12px, env(safe-area-inset-top, 0px)) !important;
+    top: max(12px, var(--nex-safe-area-top)) !important;
     z-index: 45 !important;
   }
 }
@@ -6124,8 +6124,8 @@ html, body, #root {
   flex: 0 0 auto !important;
   box-sizing: border-box !important;
   height: auto !important;
-  min-height: calc(56px + max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px))) !important;
-  padding-top: max(env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) !important;
+  min-height: calc(56px + max(var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px))) !important;
+  padding-top: max(var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) !important;
   padding-bottom: 0 !important;
   transform: none !important;
 }
@@ -6169,7 +6169,7 @@ html, body, #root {
     bottom: max(18px, env(safe-area-inset-bottom, 0px)) !important;
   }
   .nex-story-creator .nex-story-preview > .absolute.top-4 {
-    top: max(12px, env(safe-area-inset-top, 0px), var(--tg-content-safe-area-inset-top, 0px)) !important;
+    top: max(12px, var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top, 0px)) !important;
     z-index: 55 !important;
   }
 }
@@ -6226,9 +6226,9 @@ html, body, #root {
   position: relative !important;
   display: flex !important;
   flex: 0 0 auto !important;
-  min-height: calc(58px + max(env(safe-area-inset-top,0px), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px))) !important;
+  min-height: calc(58px + max(var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px))) !important;
   height: auto !important;
-  padding-top: max(env(safe-area-inset-top,0px), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px)) !important;
+  padding-top: max(var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px)) !important;
   padding-bottom: 0 !important;
   box-sizing: border-box !important;
   transform: none !important;
@@ -6298,9 +6298,9 @@ html, body, #root {
 }
 .nex-chat-screen > .nex-chat-header {
   flex: 0 0 auto !important;
-  min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
+  min-height: calc(58px + var(--nex-safe-area-top)) !important;
   height: auto !important;
-  padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  padding-top: max(8px, var(--nex-safe-area-top)) !important;
   box-sizing: border-box !important;
 }
 .nex-app-shell > nav.nex-bottom-nav-dock,
@@ -6331,8 +6331,8 @@ button, a, [role="button"] {
 
 /* Final authority: include both iOS env() and Telegram WebView safe-area sources. */
 .nex-chat-screen > .nex-chat-header {
-  min-height: calc(58px + max(env(safe-area-inset-top,0px), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px))) !important;
-  padding-top: max(env(safe-area-inset-top,0px), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px)) !important;
+  min-height: calc(58px + max(var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px))) !important;
+  padding-top: max(var(--nex-safe-area-top), var(--tg-content-safe-area-inset-top,0px), var(--tg-safe-area-inset-top,0px)) !important;
   height: auto !important;
   box-sizing: border-box !important;
   flex: 0 0 auto !important;
@@ -6391,8 +6391,8 @@ body { position:fixed; inset:0; }
   overflow:hidden !important;
 }
 .nex-quiz-view > header {
-  padding-top:max(12px, env(safe-area-inset-top, 0px)) !important;
-  min-height:calc(58px + env(safe-area-inset-top, 0px)) !important;
+  padding-top:max(12px, var(--nex-safe-area-top)) !important;
+  min-height:calc(58px + var(--nex-safe-area-top)) !important;
   box-sizing:border-box !important;
 }
 /* Both navigation docks share the same floating position and glass material. */
@@ -6448,9 +6448,9 @@ body { position:fixed; inset:0; }
 }
 .nex-chat-screen > .nex-chat-header {
   flex:0 0 auto !important;
-  min-height:calc(58px + env(safe-area-inset-top,0px)) !important;
+  min-height:calc(58px + var(--nex-safe-area-top)) !important;
   height:auto !important;
-  padding-top:max(8px,env(safe-area-inset-top,0px)) !important;
+  padding-top:max(8px,var(--nex-safe-area-top)) !important;
   box-sizing:border-box !important;
 }
 /* Premium and Stars: strict black glass, white text, warm neutral highlights only. */
@@ -6619,3 +6619,18 @@ body { position:fixed; inset:0; }
 }
 
 .nex-app-shell .nex-profile-modal-hero { padding-top: calc(var(--nex-safe-area-top) + 16px) !important; }
+
+
+/* All in-shell headers now rely on the one top inset owned by App Shell. */
+.nex-app-shell .nex-contacts-screen > header,
+.nex-app-shell .nex-admin-screen > header,
+.nex-app-shell .nex-settings-screen > div:first-child,
+.nex-app-shell .nex-admin-screen .nex-admin-sidebar {
+  padding-top: 12px !important;
+}
+.nex-app-shell .nex-quiz-view > main.nex-quiz-onboarding-main { padding-top: 16px !important; }
+.nex-app-shell .nex-chat-screen > .nex-chat-header { padding-top: 0 !important; min-height: 58px !important; }
+.nex-app-shell .nex-quiz-view > .nex-quiz-header { padding-top: 12px !important; min-height: 58px !important; }
+.nex-story-viewer-header,
+.nex-store-header { padding-top: calc(var(--nex-safe-area-top) + 16px) !important; }
+.nex-story-creator .nex-story-preview > .absolute.top-4 { top: calc(var(--nex-safe-area-top) + 12px) !important; }
