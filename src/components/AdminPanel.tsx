@@ -222,6 +222,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [quizActivityLoading, setQuizActivityLoading] = useState(false);
   const [quizMessageTitle, setQuizMessageTitle] = useState('Домашнее задание');
   const [quizMessageBody, setQuizMessageBody] = useState('');
+  const [quizMessageDrafts, setQuizMessageDrafts] = useState<Record<number, string>>({});
   const [quizSending, setQuizSending] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
@@ -379,7 +380,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       }
     };
     refreshPending();
-    const timer = window.setInterval(refreshPending, 5000);
+    const timer = window.setInterval(refreshPending, 30000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -509,7 +510,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'quiz', label: 'Quiz Students', icon: Users },
     { id: 'pending', label: 'Pending', icon: Clock },
-    { id: 'emails', label: '2FA / Email', icon: Mail },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'ban', label: 'Ban / Unban', icon: Ban },
     { id: 'giveaways', label: 'Giveaways', icon: Trophy },
@@ -519,11 +519,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   ];
 
   const secondaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'communities', label: 'Communities', icon: Hash },
     { id: 'moderation', label: 'Reports', icon: ShieldAlert },
-    { id: 'announcements', label: 'Broadcast', icon: Megaphone },
-    { id: 'settings', label: 'Platform', icon: Sliders },
     { id: 'audit', label: 'Audit Logs', icon: FileClock },
+    { id: 'emails', label: 'Email / 2FA', icon: Mail },
   ];
 
   return (
@@ -604,7 +602,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
           <div className="space-y-4">
             <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
               <div className="flex items-center justify-between gap-3">
-                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Live presence refreshes every 8 seconds. Activity is shown when the learner opens Quiz.</p></div>
+                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Live learner activity refreshes every 8 seconds. Registration requests refresh every 30 seconds.</p></div>
                 <div className="rounded-xl bg-[#34C759]/15 px-3 py-2 text-sm font-bold text-[#34C759]">{quizStudents.filter((u) => u.online).length} online</div>
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -620,7 +618,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   <table className="w-full min-w-[760px] text-left text-xs">
                     <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th className="px-3 py-3">Ученик</th><th className="px-3 py-3">Статус</th><th className="px-3 py-3">Уровень</th><th className="px-3 py-3">XP</th><th className="px-3 py-3">Уроки</th><th className="px-3 py-3">Время</th><th className="px-3 py-3">Точность</th><th className="px-3 py-3">Последнее занятие</th></tr></thead>
                     <tbody className="divide-y divide-black/5 dark:divide-white/10">
-                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{setQuizSelectedStudent(u);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
+                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{if(quizSelectedStudent?.id)setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:quizMessageBody}));setQuizSelectedStudent(u);setQuizMessageBody(quizMessageDrafts[u.id]??'');setQuizActivity(null);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
                         <td className="px-3 py-3"><div className="flex items-center gap-2"><Avatar name={u.full_name} src={u.avatar_url} size="sm"/><div><div className="font-semibold">{u.full_name}</div><div className="text-[10px] text-slate-500">@{u.username}</div></div></div></td>
                         <td className="px-3 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${u.online?'bg-emerald-500/10 text-emerald-600':'bg-slate-500/10 text-slate-500'}`}><span className={`h-1.5 w-1.5 rounded-full ${u.online?'bg-emerald-500':'bg-slate-400'}`}/>{u.online?'Онлайн':'Офлайн'}</span></td>
                         <td className="px-3 py-3">{['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Pre-IELTS','IELTS'][(u.unlocked_level||0)]||'Beginner'}</td>
@@ -663,7 +661,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   </> : <div className="rounded-xl bg-slate-100 p-3 text-xs text-slate-500 dark:bg-white/5">История пока не загружена.</div>}
                 </section>}
                 <h3 className="font-bold">Домашнее задание / сообщение</h3>
-                {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>setQuizMessageBody(e.target.value)} maxLength={1200} rows={5} placeholder="Напиши задание, тему для повторения, срок сдачи или комментарий…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
+                {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>{setQuizMessageBody(e.target.value);setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:e.target.value}));}} maxLength={1200} rows={5} placeholder="Напиши задание, тему для повторения, срок сдачи или комментарий…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:''}));setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
               </div>
             </div>
           </div>
@@ -873,6 +871,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     >
                       Details & Actions
                     </button>
+                    {isSenior && u.role === 'user' && (
+                      <button
+                        onClick={async () => {
+                          if (!window.confirm(`Удалить аккаунт @${u.username}? Это действие нельзя отменить.`)) return;
+                          try {
+                            await apiFetch(`/api/admin/users/${u.id}`, { method: 'DELETE' });
+                            setUsers(prev => prev.filter(item => item.id !== u.id));
+                            if (selectedUser?.id === u.id) { setSelectedUser(null); setUserDetails(null); }
+                            notifyAction(`Аккаунт @${u.username} удалён`);
+                          } catch (err: any) {
+                            setErrorBanner(err.message || 'Не удалось удалить аккаунт');
+                          }
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 text-rose-600 font-semibold"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Удалить
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
