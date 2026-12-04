@@ -171,3 +171,10 @@ The router is not mounted in `server.ts`; the existing production routes continu
 ## Shared auth utilities
 
 Extracted the existing scrypt password hash/verification implementation into `server/password.ts`, while preserving the original exports from `db.ts` for existing SQLite callers. The PostgreSQL auth router now imports the shared password helper directly rather than importing it through the SQLite database module. The super-administrator phone constant was also moved to `server/auth-constants.ts` and re-exported from `db.ts` for compatibility; the PostgreSQL router reads the shared constant without opening the SQLite database module.
+
+
+## Database-independent auth primitives
+
+Added `server/auth-shared.ts` for rate limiting, phone/username normalization, token generation and hashing, cookie parsing/setting, development-code gating, and CSRF checks. The isolated PostgreSQL router and middleware now import these primitives directly rather than importing runtime helpers from `security.ts`, which imports the SQLite database module. The middleware retains only a type-only reference to the existing request type.
+
+GitHub Actions run `47312008647` passed both the TypeScript check and production build for this decoupling change. The live app is still SQLite-backed; the PostgreSQL router remains unmounted. This is a dependency-isolation milestone, not proof of a completed migration.
