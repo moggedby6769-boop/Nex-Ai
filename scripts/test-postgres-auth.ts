@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import express from 'express';
 import { createServer } from 'node:http';
+import { WebSocket } from 'ws';
 import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
+import { attachPostgresWebSocketServer } from '../server/postgres-realtime.ts';
 import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
 import { createPostgresMessagingRouter } from '../server/routes/postgres-messaging.ts';
 import { createPostgresSocialRouter } from '../server/routes/postgres-social.ts';
@@ -35,6 +37,7 @@ app.use('/api/admin', createPostgresAdminRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
 app.use('/api/quiz', createPostgresQuizRouter(pool));
 const server = createServer(app);
+const wsServer = attachPostgresWebSocketServer(server, pool);
 
 function cookieFrom(response: Response): string {
   return (response.headers.get('set-cookie') || '').split(';')[0];
@@ -43,6 +46,52 @@ async function request(base: string, path: string, init: RequestInit = {}) {
   return fetch(base + path, {
     ...init,
     headers: { 'content-type': 'application/json', ...(init.headers || {}) },
+  });
+}
+
+function connectPostgresSocket(base: string, token: string): Promise<WebSocket> {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(base.replace(/^http/, 'ws') + '/ws?token=' + encodeURIComponent(token));
+    const timeout = setTimeout(() => {
+      socket.terminate();
+      reject(new Error('Timed out waiting for PostgreSQL WebSocket authentication.'));
+    }, 5000);
+    socket.on('message', raw => {
+      try {
+        const message = JSON.parse(raw.toString());
+        if (message.event === 'ws:ready') {
+          clearTimeout(timeout);
+          resolve(socket);
+        }
+      } catch { /* Ignore non-JSON test messages. */ }
+    });
+    socket.once('error', error => {
+      clearTimeout(timeout);
+      reject(error);
+    });
+  });
+}
+
+function waitForPostgresSocketEvent(
+  socket: WebSocket,
+  eventName: string,
+  predicate: (payload: any) => boolean = () => true,
+): Promise<any> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      socket.off('message', handler);
+      reject(new Error('Timed out waiting for WebSocket event: ' + eventName));
+    }, 5000);
+    const handler = (raw: Buffer) => {
+      try {
+        const message = JSON.parse(raw.toString());
+        if (message.event !== eventName || !predicate(message.payload)) return;
+        clearTimeout(timeout);
+        socket.off('message', handler);
+        resolve(message.payload);
+      } catch { /* Ignore non-JSON test messages. */ }
+    };
+    socket.on('message', handler);
   });
 }
 
@@ -186,6 +235,39 @@ try {
   const secondLogin = await login2.json() as any;
   const sharedCookie = cookieFrom(login2) || firstCookie;
   assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
+
+  const realtimeChat = await pool.query(
+    "INSERT INTO chats (type,title,created_by) VALUES ('group','CI Realtime Group',$1) RETURNING id",
+    [firstLogin.user.id],
+  );
+  const realtimeChatId = Number(realtimeChat.rows[0].id);
+  await pool.query(
+    'INSERT INTO chat_members (chat_id,user_id,role) VALUES ($1,$2,$3),($1,$4,$5)',
+    [realtimeChatId, firstLogin.user.id, 'owner', secondLogin.user.id, 'member'],
+  );
+  const firstSocket = await connectPostgresSocket(base, firstLogin.token);
+  const secondSocket = await connectPostgresSocket(base, secondLogin.token);
+  const secondPresence = waitForPostgresSocketEvent(
+    firstSocket,
+    'presence:update',
+    payload => Number(payload.userId) === Number(secondLogin.user.id) && payload.online === true,
+  );
+  await secondPresence;
+  const typingUpdate = waitForPostgresSocketEvent(
+    secondSocket,
+    'typing:update',
+    payload => Number(payload.chatId) === realtimeChatId && Number(payload.userId) === Number(firstLogin.user.id),
+  );
+  firstSocket.send(JSON.stringify({ event: 'typing', payload: { chatId: realtimeChatId, isTyping: true } }));
+  await typingUpdate;
+  const offlinePresence = waitForPostgresSocketEvent(
+    secondSocket,
+    'presence:update',
+    payload => Number(payload.userId) === Number(firstLogin.user.id) && payload.online === false,
+  );
+  firstSocket.close();
+  await offlinePresence;
+  secondSocket.close();
 
   process.env.NEX_MARKETPLACE_BETA_ENABLED = 'true';
   process.env.NEX_MARKETPLACE_CARD_NUMBER = '8600000000000000';
@@ -1016,6 +1098,7 @@ try {
 
   console.log('PostgreSQL auth integration tests passed: registration, login, session persistence, device accounts, switching, email request, and password change.');
 } finally {
+  await new Promise<void>(resolve => wsServer.close(() => resolve()));
   if (listening) await new Promise<void>(resolve => server.close(() => resolve()));
   await pool.end();
 }
