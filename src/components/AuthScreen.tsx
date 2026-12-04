@@ -153,15 +153,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#080A0F] text-slate-100 flex flex-col justify-between px-4 py-5 sm:px-8 pb-safe relative overflow-y-auto">
-      {/* Subtle Cosmic Backdrop */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at 20% 18%, rgba(124,58,237,0.16), transparent 44%), radial-gradient(circle at 82% 82%, rgba(6,182,212,0.12), transparent 46%)',
-        }}
-      />
+    <div className="nex-auth-screen min-h-[100dvh] w-full bg-[#0B0D12] text-slate-100 flex flex-col justify-between px-4 py-5 sm:px-8 pb-safe relative overflow-y-auto">
+      <div className="fixed inset-0 pointer-events-none bg-[#0B0D12]" />
 
       {/* Top Bar */}
       <header className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between gap-4">
