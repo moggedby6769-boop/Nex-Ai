@@ -108,7 +108,8 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
   const [overlayTextInput, setOverlayTextInput] = useState('');
 
   // Interactive Camera Capture / Recording Modal
-  const [cameraMode, setCameraMode] = useState<'none' | 'photo' | 'video'>('none');\n  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraMode, setCameraMode] = useState<'none' | 'photo' | 'video'>('none');
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [cameraRecording, setCameraRecording] = useState(false);
   const [cameraSec, setCameraSec] = useState(0);
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -227,7 +228,18 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     }
   };
 
-  const switchCamera = async () => {\n    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';\n    try {\n      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());\n      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: cameraMode === 'video' });\n      cameraStreamRef.current = stream;\n      setCameraFacing(nextFacing);\n      if (cameraVideoRef.current) cameraVideoRef.current.srcObject = stream;\n    } catch { setError('Could not switch camera on this device.'); }\n  };\n\n  const captureCameraPhoto = async () => {
+  const switchCamera = async () => {
+    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+    try {
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: cameraMode === 'video' });
+      cameraStreamRef.current = stream;
+      setCameraFacing(nextFacing);
+      if (cameraVideoRef.current) cameraVideoRef.current.srcObject = stream;
+    } catch { setError('Could not switch camera on this device.'); }
+  };
+
+  const captureCameraPhoto = async () => {
     const vid = cameraVideoRef.current;
     if (!vid) return;
     const canvas = document.createElement('canvas');
@@ -516,11 +528,11 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
   const activeFont = FONTS.find((f) => f.id === fontId)?.className || 'font-display';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6">
-      <div className="w-full max-w-5xl h-[92vh] rounded-3xl nex-glass-floating text-white overflow-hidden flex flex-col md:flex-row">
+    <div className="nex-story-creator fixed inset-0 z-50 bg-black flex items-center justify-center p-0 sm:p-4">
+      <div className="nex-story-creator-panel w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl nex-glass-floating text-white overflow-hidden flex flex-col md:flex-row">
         {/* Left: Live Story Preview Canvas */}
         <div
-          className={`relative flex-1 min-h-[360px] flex items-center justify-center overflow-hidden ${
+          className={`nex-story-preview relative flex-1 min-h-0 flex items-center justify-center overflow-hidden ${
             mediaType === 'text' ? activeBg : 'bg-[#07090D]'
           }`}
         >
