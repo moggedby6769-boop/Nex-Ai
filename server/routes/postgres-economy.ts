@@ -487,5 +487,107 @@ export function createPostgresEconomyRouter(pool: Pool) {
     }catch{return res.status(503).json({error:'Activation failed.'});}
   });
 
+
+  router.post('/gifts/purchase', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),giftId=Number(req.body?.giftId),recipientId=req.body?.recipientId?Number(req.body.recipientId):null,targetChatId=req.body?.chatId?Number(req.body.chatId):null;
+    const message=String(req.body?.message||'').trim().slice(0,240),anonymous=Boolean(req.body?.isAnonymous),key=String(req.body?.idempotencyKey||crypto.randomUUID()).slice(0,128);
+    if(!Number.isSafeInteger(giftId)||giftId<1)return res.status(400).json({error:'Invalid gift ID.'});
+    if(recipientId!==null&&(!Number.isSafeInteger(recipientId)||recipientId<1))return res.status(400).json({error:'Invalid recipient.'});
+    try{
+      const setting=await pool.query("SELECT value_json FROM platform_settings WHERE key='gifts_enabled'");
+      if(setting.rows[0]&&!Boolean(parseJson(setting.rows[0].value_json,true)))return res.status(403).json({error:'Collectible gifting is currently disabled by administrators.'});
+      if(recipientId&&recipientId!==userId){
+        const recipient=await pool.query("SELECT id FROM users WHERE id=$1 AND status='approved'",[recipientId]);
+        if(!recipient.rowCount)return res.status(404).json({error:'Recipient user not found.'});
+      }
+      const result=await withPostgresTransaction(pool,async client=>{
+        const duplicate=await client.query('SELECT id FROM stars_ledger WHERE idempotency_key=$1',[key]);
+        if(duplicate.rowCount)return {kind:'duplicate'};
+        const giftResult=await client.query('SELECT * FROM gifts WHERE id=$1 AND is_enabled=1 AND is_admin_only=0 FOR UPDATE',[giftId]);
+        const gift=giftResult.rows[0];if(!gift)return {kind:'gift'};
+        if(gift.remaining_supply!==null&&Number(gift.remaining_supply)<=0)return {kind:'stock'};
+        const debit=await client.query('UPDATE stars_wallets SET balance=balance-$1,total_spent=total_spent+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 AND balance >= $1 RETURNING balance',[Number(gift.price_stars),userId]);
+        if(!debit.rowCount)return {kind:'funds'};
+        if(gift.remaining_supply!==null){
+          const dec=await client.query('UPDATE gifts SET remaining_supply=remaining_supply-1 WHERE id=$1 AND remaining_supply>0 RETURNING id',[giftId]);
+          if(!dec.rowCount)return {kind:'stock'};
+        }
+        await client.query('SELECT pg_advisory_xact_lock($1::bigint)',[giftId]);
+        const count=await client.query('SELECT COUNT(*)::int AS c FROM gift_inventory WHERE gift_id=$1',[giftId]);
+        const edition=Number(count.rows[0]?.c||0)+1,total=gift.total_supply===null?null:Number(gift.total_supply);
+        const serial=total?('#'+String(edition).padStart(3,'0')+'/'+total):('#NX-'+giftId+String(edition).padStart(3,'0'));
+        const attributes={collection:gift.collection_name||'Exclusive',model:gift.model_type||'prism',finish:gift.material_finish||'Sapphire Crystal',backdrop:gift.backdrop_style||'violet-nebula',animation:gift.animation_type||'spin',pattern:gift.pattern_type||'faceted',edition,accentColor:gift.accent_color||'#A855F7',secondaryColor:gift.secondary_color||'#22D3EE'};
+        const ownerId=recipientId||userId;
+        const inv=await client.query("INSERT INTO gift_inventory (gift_id,owner_id,sender_id,message,serial_number,is_opened,attributes_json,is_displayed_on_profile,is_anonymous,sent_at) VALUES ($1,$2,$3,$4,$5,$6,$7,1,$8,$9) RETURNING id",[giftId,ownerId,recipientId&&recipientId!==userId?userId:null,message,serial,recipientId&&recipientId!==userId?0:1,JSON.stringify(attributes),anonymous?1:0,recipientId?new Date().toISOString():null]);
+        const inventoryId=Number(inv.rows[0].id),balance=Number(debit.rows[0].balance);
+        await client.query("INSERT INTO gift_ownership_history (inventory_id,from_user_id,to_user_id,event_type,price_stars,note) VALUES ($1,$2,$3,$4,$5,$6)",[inventoryId,recipientId&&recipientId!==userId?userId:null,ownerId,recipientId&&recipientId!==userId?'gift':'mint',Number(gift.price_stars),recipientId&&recipientId!==userId?'Minted & gifted inside NEX':'Minted into personal collection']);
+        await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$1)",[userId,-Number(gift.price_stars),balance,recipientId&&recipientId!==userId?'gift_send':'gift_buy','inv:'+inventoryId,key,(recipientId&&recipientId!==userId?'Sent':'Purchased')+' gift "'+gift.name+'" ('+serial+')']);
+        let chatId:number|null=null,msgId:number|null=null,giftMeta:any=null;
+        if(recipientId&&recipientId!==userId){
+          if(targetChatId){
+            const chat=await client.query("SELECT c.id FROM chats c JOIN chat_members a ON a.chat_id=c.id AND a.user_id=$2 AND a.is_banned=0 JOIN chat_members b ON b.chat_id=c.id AND b.user_id=$3 AND b.is_banned=0 WHERE c.id=$1 AND c.type='private'",[targetChatId,userId,recipientId]);
+            if(!chat.rowCount)return {kind:'chat'};
+            chatId=Number(chat.rows[0].id);
+          }else{
+            const chat=await client.query("SELECT c.id FROM chats c JOIN chat_members a ON a.chat_id=c.id AND a.user_id=$1 AND a.is_banned=0 JOIN chat_members b ON b.chat_id=c.id AND b.user_id=$2 AND b.is_banned=0 WHERE c.type='private' ORDER BY c.id LIMIT 1",[userId,recipientId]);
+            if(chat.rows[0])chatId=Number(chat.rows[0].id);
+          }
+          if(!chatId){
+            const created=await client.query("INSERT INTO chats (type,title,created_by) VALUES ('private','',$1) RETURNING id",[userId]);
+            chatId=Number(created.rows[0].id);
+            await client.query("INSERT INTO chat_members (chat_id,user_id,role,can_post,can_delete) VALUES ($1,$2,'member',1,1),($1,$3,'member',1,1)",[chatId,userId,recipientId]);
+          }
+          giftMeta={giftId:Number(gift.id),inventoryId,ownerId:recipientId,serialNumber:serial,giftName:gift.name,description:gift.description,collectionName:gift.collection_name||'Exclusive',modelType:gift.model_type||'prism',materialFinish:gift.material_finish||'Sapphire Crystal',backdropStyle:gift.backdrop_style||'violet-nebula',animationType:gift.animation_type||'spin',patternType:gift.pattern_type||'faceted',accentColor:gift.accent_color||'#A855F7',secondaryColor:gift.secondary_color||'#22D3EE',rarity:gift.rarity,priceStars:Number(gift.price_stars),imageUrl:gift.image_url,emoji:gift.emoji_fallback,isAnonymous:anonymous,isOpened:false,attributes};
+          const msg=await client.query("INSERT INTO messages (chat_id,sender_id,type,content,metadata_json) VALUES ($1,$2,'gift',$3,$4) RETURNING id,created_at",[chatId,userId,message||('Sent 3D Collectible: '+gift.name),JSON.stringify(giftMeta)]);
+          msgId=Number(msg.rows[0].id);
+          await client.query('UPDATE chats SET updated_at=CURRENT_TIMESTAMP::text WHERE id=$1',[chatId]);
+        }
+        let notification:any=null;
+        if(recipientId&&recipientId!==userId){
+          const notif=await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'gift','You Received a 3D Collectible Gift',$2,$3) RETURNING *",[recipientId,anonymous?'Someone sent you '+gift.name+' ('+serial+')!':String(req.authUser!.full_name)+' sent you '+gift.name+' ('+serial+')!',JSON.stringify({giftId:Number(gift.id),inventoryId,serialNumber:serial})]);
+          notification=notif.rows[0];
+        }
+        return {kind:'ok',balance,inventoryId,serial,gift,chatId,msgId,giftMeta,notification};
+      });
+      if(result.kind==='duplicate')return res.status(409).json({error:'Duplicate transaction blocked.'});
+      if(result.kind==='gift')return res.status(404).json({error:'Gift not found or unavailable.'});
+      if(result.kind==='stock')return res.status(409).json({error:'Limited edition gift is sold out.'});
+      if(result.kind==='funds')return res.status(400).json({error:'Insufficient NEX Stars balance.'});
+      if(result.kind==='chat')return res.status(403).json({error:'Target chat is not available.'});
+      if(result.notification)sendPostgresToUser(recipientId,'notification:new',result.notification);
+      if(result.chatId&&result.msgId)await sendPostgresToChatMembers(pool,result.chatId,'message:new',{chatId:result.chatId,message:{id:result.msgId,chat_id:result.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+result.gift.name),metadata:result.giftMeta,reactions:[],created_at:new Date().toISOString()}});
+      return res.status(201).json({success:true,balance:result.balance,inventoryId:result.inventoryId,serialNumber:result.serial,chatId:result.chatId});
+    }catch{return res.status(503).json({error:'Gift purchase failed.'});}
+  });
+
+  router.post('/gifts/send', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),inventoryId=Number(req.body?.inventoryId),recipientId=Number(req.body?.recipientId);
+    const message=String(req.body?.message||'').trim().slice(0,240),anonymous=Boolean(req.body?.isAnonymous);
+    if(!Number.isSafeInteger(inventoryId)||inventoryId<1||!Number.isSafeInteger(recipientId)||recipientId<1||recipientId===userId)return res.status(400).json({error:'Invalid gift transfer request.'});
+    try{
+      const out=await withPostgresTransaction(pool,async client=>{
+        const rec=await client.query("SELECT id FROM users WHERE id=$1 AND status='approved'",[recipientId]);if(!rec.rowCount)return {kind:'recipient'};
+        const found=await client.query('SELECT gi.*,g.name,g.description,g.rarity,g.price_stars,g.image_url,g.emoji_fallback,g.collection_name,g.model_type,g.accent_color,g.secondary_color,g.material_finish,g.backdrop_style,g.animation_type,g.pattern_type FROM gift_inventory gi JOIN gifts g ON g.id=gi.gift_id WHERE gi.id=$1 AND gi.owner_id=$2 FOR UPDATE OF gi',[inventoryId,userId]);
+        const inv=found.rows[0];if(!inv)return {kind:'missing'};
+        await client.query("UPDATE gift_marketplace_listings SET status='cancelled' WHERE inventory_id=$1 AND status='active'",[inventoryId]);
+        await client.query("UPDATE gift_inventory SET owner_id=$1,sender_id=$2,message=$3,is_anonymous=$4,is_opened=0,is_pinned=0,sent_at=CURRENT_TIMESTAMP::text WHERE id=$5",[recipientId,userId,message,anonymous?1:0,inventoryId]);
+        await client.query("INSERT INTO gift_ownership_history (inventory_id,from_user_id,to_user_id,event_type,price_stars,note) VALUES ($1,$2,$3,'gift',0,'Transferred collectible in chat')",[inventoryId,userId,recipientId]);
+        const chat=await client.query("SELECT c.id FROM chats c JOIN chat_members a ON a.chat_id=c.id AND a.user_id=$1 AND a.is_banned=0 JOIN chat_members b ON b.chat_id=c.id AND b.user_id=$2 AND b.is_banned=0 WHERE c.type='private' ORDER BY c.id LIMIT 1",[userId,recipientId]);
+        let chatId=chat.rows[0]?Number(chat.rows[0].id):0;
+        if(!chatId){const created=await client.query("INSERT INTO chats (type,title,created_by) VALUES ('private','',$1) RETURNING id",[userId]);chatId=Number(created.rows[0].id);await client.query("INSERT INTO chat_members (chat_id,user_id,role,can_post,can_delete) VALUES ($1,$2,'member',1,1),($1,$3,'member',1,1)",[chatId,userId,recipientId]);}
+        const giftMeta={giftId:Number(inv.gift_id),inventoryId,ownerId:recipientId,serialNumber:inv.serial_number,giftName:inv.name,description:inv.description,collectionName:inv.collection_name||'Exclusive',modelType:inv.model_type||'prism',materialFinish:inv.custom_finish||inv.material_finish||'Sapphire Crystal',backdropStyle:inv.custom_backdrop||inv.backdrop_style||'violet-nebula',animationType:inv.animation_type||'spin',patternType:inv.pattern_type||'faceted',accentColor:inv.accent_color||'#A855F7',secondaryColor:inv.secondary_color||'#22D3EE',rarity:inv.rarity,priceStars:Number(inv.price_stars),imageUrl:inv.image_url,emoji:inv.emoji_fallback,isAnonymous:anonymous,isOpened:false,upgradeLevel:Number(inv.upgrade_level||0)};
+        const msg=await client.query("INSERT INTO messages (chat_id,sender_id,type,content,metadata_json) VALUES ($1,$2,'gift',$3,$4) RETURNING id",[chatId,userId,message||('Sent 3D Collectible: '+inv.name),JSON.stringify(giftMeta)]);
+        await client.query('UPDATE chats SET updated_at=CURRENT_TIMESTAMP::text WHERE id=$1',[chatId]);
+        const notif=await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'gift','You Received a 3D Collectible Gift',$2,$3) RETURNING *",[recipientId,anonymous?'Someone sent you '+inv.name+' ('+inv.serial_number+')!':String(req.authUser!.full_name)+' sent you '+inv.name+' ('+inv.serial_number+')!',JSON.stringify({giftId:Number(inv.gift_id),inventoryId})]);
+        return {kind:'ok',chatId,msgId:Number(msg.rows[0].id),giftMeta,notification:notif.rows[0],name:inv.name};
+      });
+      if(out.kind==='recipient')return res.status(404).json({error:'Recipient not found.'});
+      if(out.kind==='missing')return res.status(404).json({error:'Gift not found in your inventory.'});
+      sendPostgresToUser(recipientId,'notification:new',out.notification);
+      await sendPostgresToChatMembers(pool,out.chatId,'message:new',{chatId:out.chatId,message:{id:out.msgId,chat_id:out.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+out.name),metadata:out.giftMeta,reactions:[],created_at:new Date().toISOString()}});
+      return res.json({success:true});
+    }catch{return res.status(503).json({error:'Gift transfer failed.'});}
+  });
+
   return router;
 }
