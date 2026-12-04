@@ -28,7 +28,7 @@ async function startServer() {
   const autoApprovePendingRegistrations = async () => {
     try {
       const setting = await pool.query("SELECT value_json FROM platform_settings WHERE key='registration_auto_approve_seconds' LIMIT 1");
-      const seconds = Number(parseSetting(setting.rows[0]?.value_json, 30));
+      const seconds = Number(parseSetting(setting.rows[0]?.value_json, 15));
       if (!Number.isFinite(seconds) || seconds <= 0) return;
       const approvedUsers = await withPostgresTransaction(pool, async client => {
         const candidates = await client.query(
