@@ -5723,6 +5723,38 @@ body { position:relative; overflow:hidden; }
 
 
 /* Final UI audit corrections: chat owns the bottom edge, profile hero gets its selected palette texture. */
+/* Stable navigation and low-cost screen transitions. */
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(135%) !important;
+  backdrop-filter: blur(18px) saturate(135%) !important;
+}
+.nex-quiz-view[data-exiting='true'] {
+  filter: none !important;
+  transition: transform 300ms cubic-bezier(.22,1,.36,1), opacity 260ms ease !important;
+  transform: translate3d(0, 8px, 0) scale(.995) !important;
+}
+.nex-quiz-view,
+.nex-screen-transition {
+  transition: transform 300ms cubic-bezier(.22,1,.36,1), opacity 260ms ease !important;
+  will-change: transform, opacity !important;
+}
+.nex-chat-screen > .nex-chat-header {
+  flex: 0 0 auto !important;
+  min-height: calc(58px + env(safe-area-inset-top, 0px)) !important;
+  height: auto !important;
+  padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  box-sizing: border-box !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-quiz-view,
+  .nex-screen-transition {
+    transition: none !important;
+    will-change: auto !important;
+  }
+}
+
 .nex-app-shell.has-active-chat > nav.nex-bottom-nav-dock {
   display: none;
 }
