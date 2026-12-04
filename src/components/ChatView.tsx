@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatNexDate, formatNexTime, parseNexDate } from '../lib/dateFormat';
 import {
   ArrowLeft,
   Camera,
@@ -894,7 +895,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
     if (chat.type === 'channel') return `${chat.member_count} subscribers`;
     if (chat.peer?.online) return t(currentUser.language, 'online');
     if (chat.peer?.last_seen_at) {
-      return `last seen ${new Date(chat.peer.last_seen_at + 'Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const lastSeen = formatNexTime(chat.peer.last_seen_at);
+      return lastSeen ? `last seen ${lastSeen}` : t(currentUser.language, 'offline');
     }
     return t(currentUser.language, 'offline');
   }, [typingUserIds.length, chat]);
@@ -1054,11 +1056,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
               );
             }
 
-            const messageDate = new Date(msg.created_at.endsWith('Z') ? msg.created_at : msg.created_at + 'Z');
+            const messageDate = parseNexDate(msg.created_at);
             const previousMessage = messages[msgIndex - 1];
-            const previousDate = previousMessage ? new Date(previousMessage.created_at.endsWith('Z') ? previousMessage.created_at : previousMessage.created_at + 'Z') : null;
-            const showDateDivider = !previousDate || messageDate.toDateString() !== previousDate.toDateString();
-            const dateLabel = messageDate.toLocaleDateString([], { day: 'numeric', month: 'long', year: messageDate.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+            const previousDate = previousMessage ? parseNexDate(previousMessage.created_at) : null;
+            const showDateDivider = !previousDate || !messageDate || messageDate.toDateString() !== previousDate.toDateString();
+            const dateLabel = formatNexDate(messageDate);
             const isOwn = msg.sender_id === currentUser.id;
             const urlMatch = msg.content?.match(/https?:\/\/[^\s]+/);
 
@@ -1098,7 +1100,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   currentUser.animations_enabled !== false ? 'nex-msg-animate' : ''
                 }`}
               >
-                {showDateDivider && <div className="nex-chat-date-divider self-center my-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[10px] font-semibold text-white/75 backdrop-blur-md">{dateLabel}</div>}
+                {showDateDivider && <div className="nex-chat-date-divider self-center my-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[10px] font-semibold text-white/75 backdrop-blur-md">{dateLabel || 'Дата неизвестна'}</div>}
                 <div className={`flex items-end gap-2 max-w-[85%] sm:max-w-[70%] ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
                   {!isOwn && chat.type === 'group' && (
                     <button onClick={() => onOpenUserProfile(msg.sender_id)} className="shrink-0 mb-1">
@@ -1294,13 +1296,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       {msg.scheduled_for && <Clock className="w-3 h-3" />}
                       {chat.type === 'channel' && <span>{msg.views_count} views ·</span>}
                       {msg.is_edited && <span>edited</span>}
-                      <span className="opacity-75">{messageDate.toLocaleDateString([], { day: '2-digit', month: '2-digit' })}</span>
-                      <span>
-                        {messageDate.toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+                      {messageDate && <span className="opacity-75">{messageDate.toLocaleDateString([], { day: '2-digit', month: '2-digit' })}</span>}
+                      {messageDate && <span>{formatNexTime(messageDate)}</span>}
                       {isOwn &&
                         (msg.local_status === 'sending' ? (
                           <Clock className="w-3 h-3 opacity-80 animate-pulse" />
