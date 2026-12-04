@@ -86,3 +86,15 @@ The schema also contains 17 declared indexes and 33 calls to the SQLite-only `en
 - Keep startup migrations idempotent and non-destructive. Do not create or drop tables based on assumptions about an existing production database.
 
 No runtime database code has been switched in this audit commit. This is intentional: a partial adapter would make the app appear migrated while unconverted synchronous calls still depend on SQLite.
+
+## PostgreSQL schema verification
+
+A standalone check is now available:
+
+```bash
+bun run db:verify-postgres-schema
+```
+
+It checks that all 49 source tables are represented exactly once, all 17 indexes are present, foreign keys target declared tables in dependency order, the expected 29 generated identity columns exist, and obvious SQLite-only syntax has not leaked into the PostgreSQL DDL.
+
+This is a static schema check only. It does not connect to Railway, execute DDL, or prove that runtime queries have been ported.
