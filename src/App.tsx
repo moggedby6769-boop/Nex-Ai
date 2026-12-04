@@ -58,29 +58,23 @@ type MainTab = 'contacts' | 'chats' | 'dep' | 'profile' | 'admin';
 
 export default function App() {
   const isOnline = useOnlineStatus();
-  // Keep the app aligned to the actually visible mobile viewport (iOS Safari/PWA included).
-  // The visual viewport changes when browser chrome, orientation, or the keyboard changes.
+  // Track visible height only. Keep the app in normal flow to prevent mobile offset drift.
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;
     const syncViewport = () => {
       const height = Math.max(1, Math.round(viewport?.height ?? window.innerHeight));
-      const top = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
       root.style.setProperty('--nex-viewport-height', height + 'px');
-      root.style.setProperty('--nex-viewport-top', top + 'px');
     };
     syncViewport();
     window.addEventListener('resize', syncViewport, { passive: true });
     window.addEventListener('orientationchange', syncViewport, { passive: true });
     viewport?.addEventListener('resize', syncViewport, { passive: true });
-    viewport?.addEventListener('scroll', syncViewport, { passive: true });
     return () => {
       window.removeEventListener('resize', syncViewport);
       window.removeEventListener('orientationchange', syncViewport);
       viewport?.removeEventListener('resize', syncViewport);
-      viewport?.removeEventListener('scroll', syncViewport);
       root.style.removeProperty('--nex-viewport-height');
-      root.style.removeProperty('--nex-viewport-top');
     };
   }, []);
   const [bootLoading, setBootLoading] = useState(true);
