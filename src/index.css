@@ -945,3 +945,26 @@ button:active:not(:disabled) { transform: scale(.985); }
     padding: 12px 12px calc(5.5rem + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+.nex-quiz-view {
+  background-color: #05070c !important;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(210,220,255,.28) 50%, transparent 100%),
+    radial-gradient(1px 1px at 78% 24%, rgba(210,220,255,.22) 50%, transparent 100%),
+    radial-gradient(1px 1px at 44% 72%, rgba(210,220,255,.18) 50%, transparent 100%),
+    radial-gradient(1px 1px at 88% 83%, rgba(210,220,255,.22) 50%, transparent 100%),
+    radial-gradient(ellipse at 50% 0%, rgba(24,42,76,.18), transparent 58%),
+    linear-gradient(180deg, #080b12 0%, #05070c 100%) !important;
+}
+.nex-chat-screen,
+.nex-settings-screen,
+.nex-admin-screen {
+  width: 100%;
+  min-width: 0;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
