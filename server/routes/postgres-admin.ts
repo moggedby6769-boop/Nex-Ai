@@ -1,0 +1,224 @@
+/**
+ * Core PostgreSQL administrator endpoints: dashboard, registrations, moderation,
+ * platform settings and reports. Isolated until the full admin surface is ported.
+ */
+import { Router, type Request, type Response } from 'express';
+import type { Pool } from 'pg';
+import { createPostgresRequireAdmin, createPostgresRequireSeniorAdmin } from '../postgres-security.ts';
+import { withPostgresTransaction } from '../postgres.ts';
+
+type AdminReq = Request & { authUser?: any };
+function parsePlatformValue(raw: unknown) {
+  try { return typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return raw; }
+}
+async function audit(client: any, adminId: number, action: string, targetType: string, targetId: string | number, details: unknown, ip: string) {
+  await client.query(
+    'INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,$2,$3,$4,$5,$6)',
+    [adminId,action,targetType,String(targetId),JSON.stringify(details ?? {}),ip || ''],
+  );
+}
+
+export function createPostgresAdminRouter(pool: Pool) {
+  const router = Router();
+  router.use(createPostgresRequireAdmin(pool));
+
+  router.get('/overview', async (_req: AdminReq, res: Response) => {
+    try {
+      const q = await Promise.all([
+        pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER (WHERE status='approved' AND last_seen_at::timestamptz > NOW()-INTERVAL '7 days')::int AS active,COUNT(*) FILTER (WHERE status='pending')::int AS pending,COUNT(*) FILTER (WHERE status='banned')::int AS banned,COUNT(*) FILTER (WHERE status='suspended')::int AS suspended,COUNT(*) FILTER (WHERE created_at::timestamptz > NOW()-INTERVAL '1 day')::int AS new_24h,COUNT(*) FILTER (WHERE is_premium=1)::int AS premium FROM users"),
+        pool.query("SELECT COUNT(*)::int AS messages FROM messages WHERE deleted_for_all=0"),
+        pool.query("SELECT COUNT(*) FILTER (WHERE type='group')::int AS groups,COUNT(*) FILTER (WHERE type='channel')::int AS channels FROM chats"),
+        pool.query("SELECT COUNT(*)::int AS stories FROM stories WHERE is_archived=0"),
+        pool.query("SELECT COUNT(*)::int AS tx,COALESCE(SUM(GREATEST(amount,0)),0)::bigint AS granted,COALESCE(SUM(ABS(LEAST(amount,0))),0)::bigint AS spent FROM stars_ledger"),
+        pool.query("SELECT COUNT(*)::int AS purchases FROM gift_inventory"),
+        pool.query("SELECT COUNT(*)::int AS payments,COUNT(*) FILTER (WHERE status='verified')::int AS verified,COUNT(*) FILTER (WHERE status='pending')::int AS pending,COUNT(*) FILTER (WHERE status='refunded')::int AS refunded,COALESCE(SUM(amount_uzs) FILTER (WHERE status='verified'),0)::bigint AS revenue FROM payment_transactions"),
+        pool.query("SELECT COUNT(*)::int AS open FROM reports WHERE status IN ('open','reviewing')"),
+        pool.query("SELECT COUNT(*)::int AS pending FROM password_resets WHERE status='pending'"),
+        pool.query("SELECT COUNT(*)::int AS catalog FROM gifts WHERE is_enabled=1"),
+        pool.query("SELECT COUNT(*)::int AS listings FROM gift_marketplace_listings WHERE status='active'"),
+        pool.query("SELECT COALESCE(SUM(balance),0)::bigint AS circulation FROM stars_wallets"),
+        pool.query("SELECT COUNT(*)::int AS giveaways FROM giveaways"),
+      ]);
+      const u=q[0].rows[0], pay=q[6].rows[0], ledger=q[4].rows[0];
+      return res.json({overview:{
+        totalUsers:Number(u.total),activeUsers:Number(u.active),pendingRegistrations:Number(u.pending),
+        bannedUsers:Number(u.banned),suspendedUsers:Number(u.suspended),newRegistrations24h:Number(u.new_24h),
+        totalMessages:Number(q[1].rows[0].messages),groupsCount:Number(q[2].rows[0].groups),channelsCount:Number(q[2].rows[0].channels),
+        storiesCount:Number(q[3].rows[0].stories),premiumSubscribers:Number(u.premium),
+        starsTransactions:Number(ledger.tx),starsVolumeGranted:Number(ledger.granted),starsVolumeSpent:Number(ledger.spent),
+        giftPurchases:Number(q[5].rows[0].purchases),giftsIssued:Number(q[5].rows[0].purchases),
+        paymentsCount:Number(pay.payments),paymentStats:{totalPayments:Number(pay.payments),verifiedPayments:Number(pay.verified),pendingPayments:Number(pay.pending),refundedPayments:Number(pay.refunded),totalRevenueUzs:Number(pay.revenue)},
+        openReports:Number(q[7].rows[0].open),pendingResets:Number(q[8].rows[0].pending),
+        totalGiftsCatalog:Number(q[9].rows[0].catalog),activeMarketplaceListings:Number(q[10].rows[0].listings),
+        starsCirculation:Number(q[11].rows[0].circulation),giveawaysCount:Number(q[12].rows[0].giveaways),
+      }});
+    } catch { return res.status(503).json({error:'Administrator overview is temporarily unavailable.'}); }
+  });
+
+  router.get('/registrations-history', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query(
+        "SELECT u.id,u.phone,u.username,u.full_name,u.avatar_url,u.role,u.status,u.created_at,u.last_login_at,"+
+        "(SELECT mh.action FROM moderation_history mh WHERE mh.user_id=u.id ORDER BY mh.created_at DESC,mh.id DESC LIMIT 1) AS last_action,"+
+        "(SELECT mh.created_at FROM moderation_history mh WHERE mh.user_id=u.id ORDER BY mh.created_at DESC,mh.id DESC LIMIT 1) AS last_action_at,"+
+        "(SELECT a.username FROM moderation_history mh LEFT JOIN users a ON a.id=mh.admin_id WHERE mh.user_id=u.id ORDER BY mh.created_at DESC,mh.id DESC LIMIT 1) AS action_by "+
+        "FROM users u WHERE u.role='user' ORDER BY u.created_at DESC LIMIT 300",
+      );
+      return res.json({registrations:result.rows.map(row=>({...row,id:Number(row.id)}))});
+    } catch { return res.status(503).json({error:'Registration history is temporarily unavailable.'}); }
+  });
+
+  router.get('/users', async (req: AdminReq,res: Response) => {
+    const query=String(req.query.q||'').trim().slice(0,100);
+    const status=String(req.query.status||'').trim();
+    const values:any[]=[];
+    let where='WHERE 1=1';
+    if(['pending','approved','rejected','suspended','banned'].includes(status)){values.push(status);where+=' AND u.status=$'+values.length;}
+    if(query){values.push('%'+query.replace(/^@/,'')+'%');where+=' AND (u.full_name ILIKE $'+values.length+' OR u.username ILIKE $'+values.length+' OR u.phone ILIKE $'+values.length+')';}
+    try {
+      const result=await pool.query(
+        "SELECT u.id,u.phone,u.username,u.full_name,u.bio,u.avatar_url,u.role,u.status,u.is_verified,u.is_premium,"+
+        "u.premium_expires_at,u.last_seen_at,u.last_login_at,u.suspended_until,u.suspension_reason,u.created_at,"+
+        "COALESCE(sw.balance,0)::bigint AS stars_balance,(SELECT COUNT(*)::int FROM gift_inventory gi WHERE gi.owner_id=u.id) AS gifts_count "+
+        "FROM users u LEFT JOIN stars_wallets sw ON sw.user_id=u.id "+where+
+        " ORDER BY CASE u.status WHEN 'pending' THEN 0 ELSE 1 END,u.created_at DESC LIMIT 200",values);
+      return res.json({users:result.rows.map(row=>({...row,id:Number(row.id),is_verified:Boolean(row.is_verified),is_premium:Boolean(row.is_premium),stars_balance:Number(row.stars_balance),gifts_count:Number(row.gifts_count)}))});
+    } catch { return res.status(503).json({error:'User list is temporarily unavailable.'}); }
+  });
+
+  router.post('/users/:id/approve', async (req: AdminReq,res: Response) => {
+    const adminId=Number(req.authUser!.id), targetId=Number(req.params.id);
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const target=await client.query('SELECT username,status FROM users WHERE id=$1 FOR UPDATE',[targetId]);
+        if(!target.rows[0])return 'missing';
+        if(target.rows[0].status!=='pending')return 'conflict';
+        await client.query("UPDATE users SET status='approved',suspended_until=NULL,suspension_reason='',updated_at=NOW()::text WHERE id=$1",[targetId]);
+        await client.query("INSERT INTO moderation_history (user_id,admin_id,action,reason) VALUES ($1,$2,'approved','Registration approved')",[targetId,adminId]);
+        await audit(client,adminId,'user_approved','user',targetId,{username:target.rows[0].username},req.ip||'');
+        await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'account_status','Account Approved','Your NEX registration has been approved. Welcome!','{}')",[targetId]);
+        return 'ok';
+      });
+      if(result==='missing')return res.status(404).json({error:'User not found.'});
+      if(result==='conflict')return res.status(409).json({error:'This registration request is no longer pending.'});
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Registration could not be approved.'}); }
+  });
+
+  router.post('/users/:id/reject', async (req: AdminReq,res: Response) => {
+    const adminId=Number(req.authUser!.id), targetId=Number(req.params.id);
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const target=await client.query('SELECT username,role,status FROM users WHERE id=$1 FOR UPDATE',[targetId]);
+        if(!target.rows[0])return 'missing';
+        if(target.rows[0].role==='super_admin')return 'protected';
+        if(target.rows[0].status!=='pending')return 'conflict';
+        await client.query("UPDATE users SET status='rejected',updated_at=NOW()::text WHERE id=$1",[targetId]);
+        await client.query("INSERT INTO moderation_history (user_id,admin_id,action,reason) VALUES ($1,$2,'rejected','Registration rejected')",[targetId,adminId]);
+        await audit(client,adminId,'user_rejected','user',targetId,{username:target.rows[0].username},req.ip||'');
+        return 'ok';
+      });
+      if(result==='missing')return res.status(404).json({error:'User not found.'});
+      if(result==='protected')return res.status(403).json({error:'Cannot reject super administrator.'});
+      if(result==='conflict')return res.status(409).json({error:'This registration request is no longer pending.'});
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Registration could not be rejected.'}); }
+  });
+
+  router.post('/users/:id/status', async (req: AdminReq,res: Response) => {
+    const adminId=Number(req.authUser!.id), targetId=Number(req.params.id);
+    const status=String(req.body?.status||'');
+    const rawHours=Number(req.body?.durationHours);
+    const reason=String(req.body?.reason||'').trim().slice(0,300);
+    if(!['approved','suspended','banned'].includes(status))return res.status(400).json({error:'Invalid status.'});
+    const duration=status==='suspended'&&Number.isFinite(rawHours)&&rawHours>0?Math.min(24*365,Math.round(rawHours)):null;
+    const finalReason=reason||(status==='approved'?'Account restored by administrator':status==='suspended'?'Temporary suspension':'Permanent ban');
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const target=await client.query('SELECT role,username FROM users WHERE id=$1 FOR UPDATE',[targetId]);
+        if(!target.rows[0])return {kind:'missing'};
+        if(target.rows[0].role==='super_admin')return {kind:'protected'};
+        let expiresAt:string|null=null;
+        if(status==='suspended'&&duration){
+          const updated=await client.query("UPDATE users SET status='suspended',suspended_until=(NOW()+($1::bigint*INTERVAL '1 hour'))::text,suspension_reason=$2,updated_at=NOW()::text WHERE id=$3 RETURNING suspended_until",[duration,finalReason,targetId]);
+          expiresAt=updated.rows[0].suspended_until;
+        }else if(status==='approved'){
+          await client.query("UPDATE users SET status='approved',suspended_until=NULL,suspension_reason='',updated_at=NOW()::text WHERE id=$1",[targetId]);
+        }else{
+          await client.query('UPDATE users SET status=$1,suspended_until=NULL,suspension_reason=$2,updated_at=NOW()::text WHERE id=$3',[status,finalReason,targetId]);
+        }
+        if(status==='suspended'||status==='banned')await client.query('UPDATE sessions SET revoked_at=NOW()::text WHERE user_id=$1 AND revoked_at IS NULL',[targetId]);
+        const action=status==='approved'?'unbanned':status==='suspended'?'suspended':'banned';
+        await client.query('INSERT INTO moderation_history (user_id,admin_id,action,reason,duration_hours,expires_at) VALUES ($1,$2,$3,$4,$5,$6)',[targetId,adminId,action,finalReason,duration,expiresAt]);
+        await audit(client,adminId,'user_status_'+status,'user',targetId,{username:target.rows[0].username,reason:finalReason,durationHours:duration,expiresAt},req.ip||'');
+        if(status==='approved')await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'account_status','Account Restored','Your NEX account access has been restored.','{}')",[targetId]);
+        return {kind:'ok',expiresAt};
+      });
+      if(result.kind==='missing')return res.status(404).json({error:'User not found.'});
+      if(result.kind==='protected')return res.status(403).json({error:'Cannot suspend or ban super administrator.'});
+      return res.json({success:true,status,suspended_until:result.expiresAt||null});
+    } catch { return res.status(503).json({error:'Account status could not be updated.'}); }
+  });
+
+  router.post('/users/:id/verify', async (req: AdminReq,res: Response) => {
+    const targetId=Number(req.params.id), verified=req.body?.verified!==false;
+    try {
+      const result=await pool.query('UPDATE users SET is_verified=$1,updated_at=NOW()::text WHERE id=$2 RETURNING id',[verified?1:0,targetId]);
+      if(!result.rowCount)return res.status(404).json({error:'User not found.'});
+      await pool.query('INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,$2,$3,$4,$5,$6)',[Number(req.authUser!.id),'user_verification','user',String(targetId),JSON.stringify({verified}),req.ip||'']);
+      return res.json({success:true,is_verified:verified});
+    } catch { return res.status(503).json({error:'Verification status could not be changed.'}); }
+  });
+
+  router.post('/users/:id/role', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const targetId=Number(req.params.id), role=String(req.body?.role||'');
+    if(!['user','moderator','admin'].includes(role))return res.status(400).json({error:'Invalid role.'});
+    try {
+      const result=await pool.query("UPDATE users SET role=$1,updated_at=NOW()::text WHERE id=$2 AND role <> 'super_admin' RETURNING id",[role,targetId]);
+      if(!result.rowCount)return res.status(404).json({error:'User not found or protected.'});
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'user_role_changed','user',$2,$3,$4)",[Number(req.authUser!.id),String(targetId),JSON.stringify({role}),req.ip||'']);
+      return res.json({success:true,role});
+    } catch { return res.status(503).json({error:'Role could not be updated.'}); }
+  });
+
+  router.get('/settings', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query('SELECT key,value_json FROM platform_settings ORDER BY key');
+      return res.json({settings:Object.fromEntries(result.rows.map(row=>[row.key,parsePlatformValue(row.value_json)]))});
+    } catch { return res.status(503).json({error:'Platform settings are unavailable.'}); }
+  });
+
+  router.patch('/settings', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const updates=req.body?.settings;
+    if(!updates||typeof updates!=='object'||Array.isArray(updates))return res.status(400).json({error:'Settings object is required.'});
+    try {
+      await withPostgresTransaction(pool,async client=>{
+        for(const [key,value] of Object.entries(updates)){
+          if(!/^[a-zA-Z0-9_.-]{1,100}$/.test(key))continue;
+          await client.query('INSERT INTO platform_settings (key,value_json,updated_at) VALUES ($1,$2,NOW()::text) ON CONFLICT (key) DO UPDATE SET value_json=EXCLUDED.value_json,updated_at=NOW()::text',[key,JSON.stringify(value)]);
+        }
+        await audit(client,Number(req.authUser!.id),'platform_settings_updated','platform','settings',{keys:Object.keys(updates)},req.ip||'');
+      });
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Platform settings could not be saved.'}); }
+  });
+
+  router.get('/reports', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT r.*,u.full_name AS reporter_name,u.username AS reporter_username FROM reports r JOIN users u ON u.id=r.reporter_id ORDER BY CASE r.status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END,r.created_at DESC LIMIT 300");
+      return res.json({reports:result.rows});
+    } catch { return res.status(503).json({error:'Reports are temporarily unavailable.'}); }
+  });
+
+  router.post('/reports/:id/resolve', async (req: AdminReq,res: Response) => {
+    const id=Number(req.params.id), action=String(req.body?.action||'resolved');
+    if(!['resolved','dismissed','reviewing'].includes(action))return res.status(400).json({error:'Invalid report action.'});
+    try {
+      const result=await pool.query('UPDATE reports SET status=$1,resolved_by=$2,resolved_at=NOW()::text WHERE id=$3 RETURNING id',[action,Number(req.authUser!.id),id]);
+      if(!result.rowCount)return res.status(404).json({error:'Report not found.'});
+      return res.json({success:true,status:action});
+    } catch { return res.status(503).json({error:'Report could not be updated.'}); }
+  });
+
+  return router;
+}
