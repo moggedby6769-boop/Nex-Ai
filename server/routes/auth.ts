@@ -450,6 +450,54 @@ authRouter.get('/me', (req, res) => {
   const vaultId = resolveVaultIdForRequest(req);
   const accounts = getVaultAccounts(vaultId);
 
+  // A deleted account is retained as a minimal tombstone so this endpoint can
+  // distinguish deletion from an ordinary expired session and release its identifiers.
+  let deletedAccount: any = null;
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) {
+    const raw = authHeader.slice(7).trim();
+    if (raw) {
+      deletedAccount = db.prepare(
+        `SELECT u.id, s.id AS session_id, da.vault_id
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         LEFT JOIN device_accounts da ON da.session_id = s.id
+         WHERE s.token_hash = ? AND s.revoked_at IS NULL
+           AND datetime(s.expires_at) > datetime('now')
+           AND u.status = 'rejected' AND u.suspension_reason = 'deleted_by_admin'
+         LIMIT 1`
+      ).get(hashToken(raw));
+    }
+  }
+  if (!deletedAccount && vaultId) {
+    deletedAccount = db.prepare(
+      `SELECT u.id, s.id AS session_id, da.vault_id
+       FROM device_accounts da
+       JOIN sessions s ON s.id = da.session_id
+       JOIN users u ON u.id = da.user_id
+       WHERE da.vault_id = ? AND da.is_active = 1
+         AND s.revoked_at IS NULL AND datetime(s.expires_at) > datetime('now')
+         AND u.status = 'rejected' AND u.suspension_reason = 'deleted_by_admin'
+       LIMIT 1`
+    ).get(vaultId);
+  }
+
+  if (deletedAccount) {
+    const remaining = getVaultAccounts(vaultId || deletedAccount.vault_id);
+    if (remaining.length > 0 && (vaultId || deletedAccount.vault_id)) {
+      const activeVault = vaultId || deletedAccount.vault_id;
+      const nextId = remaining[0].id;
+      db.prepare(`UPDATE device_accounts SET is_active = 0 WHERE vault_id = ?`).run(activeVault);
+      db.prepare(`UPDATE device_accounts SET is_active = 1 WHERE vault_id = ? AND user_id = ?`).run(activeVault, nextId);
+      const next = db.prepare(`SELECT da.session_id, u.* FROM device_accounts da JOIN users u ON u.id = da.user_id WHERE da.vault_id = ? AND da.user_id = ?`).get(activeVault, nextId) as any;
+      const nextToken = next?.session_id ? rotateSessionToken(next.session_id) : null;
+      setVaultCookie(req, res, activeVault);
+      return res.json({ token: nextToken, user: next ? formatSelfUser(next) : null, accounts: getVaultAccounts(activeVault), accountDeleted: false });
+    }
+    clearVaultCookie(req, res);
+    return res.json({ user: null, accounts: [], accountDeleted: true });
+  }
+
   // Check Bearer or active vault account
   let activeUser: any = null;
   const authHeader = req.headers.authorization;
