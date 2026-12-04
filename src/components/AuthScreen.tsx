@@ -88,7 +88,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     e?.preventDefault();
     const submittedCode = (codeOverride ?? adminCode).trim();
     setError('');
-    if (!/^\\d{4}$/.test(submittedCode)) {
+    if (!/^\d{4}$/.test(submittedCode)) {
       setError('Please enter your administrator access code.');
       return;
     }
