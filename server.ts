@@ -23,6 +23,13 @@ async function startServer() {
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
+  // API responses contain account/session data and must never be cached by browsers or proxies.
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    next();
+  });
+
   // Security headers compatible with AI Studio iframe preview
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -60,9 +67,23 @@ async function startServer() {
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
     if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
+      app.use(
+        express.static(distDir, {
+          setHeaders: (res, filePath) => {
+            const fileName = path.basename(filePath);
+            if (fileName === 'index.html' || fileName === 'sw.js' || fileName === 'manifest.webmanifest') {
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            } else if (/\.[a-f0-9]{8,}\./i.test(fileName)) {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            } else {
+              res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+            }
+          },
+        })
+      );
       app.get('*', (req, res, next) => {
         if (req.path.startsWith('/api/') || req.path.startsWith('/ws')) return next();
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.sendFile(path.join(distDir, 'index.html'));
       });
     }

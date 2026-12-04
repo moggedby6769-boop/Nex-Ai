@@ -2,6 +2,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import {
   db,
+  getPlatformSettings,
   hashPassword,
   verifyPassword,
   ensureUserBootstrap,
@@ -263,35 +264,41 @@ authRouter.post('/register', rateLimit('register', 15, 60_000), (req, res) => {
     return res.status(409).json({ error: 'This username is already taken.' });
   }
 
+  const approvalRequired = getPlatformSettings().registration_approval_required !== false;
+  const initialStatus = approvalRequired ? 'pending' : 'approved';
   const info = db
     .prepare(
       `INSERT INTO users (phone, username, full_name, avatar_url, password_hash, role, status)
-       VALUES (?, ?, ?, ?, ?, 'user', 'pending')`
+       VALUES (?, ?, ?, ?, ?, 'user', ?)`
     )
-    .run(phone, username, fullName, avatarUrl, hashPassword(password));
+    .run(phone, username, fullName, avatarUrl, hashPassword(password), initialStatus);
 
   const newUserId = Number(info.lastInsertRowid);
   ensureUserBootstrap(newUserId);
 
-  // Notify all admins & super-admins
-  const admins = db
-    .prepare(`SELECT id FROM users WHERE role IN ('admin', 'super_admin', 'moderator') AND status = 'approved'`)
-    .all() as { id: number }[];
+  // Notify approved administrators when manual approval is enabled.
+  if (approvalRequired) {
+    const admins = db
+      .prepare(`SELECT id FROM users WHERE role IN ('admin', 'super_admin', 'moderator') AND status = 'approved'`)
+      .all() as { id: number }[];
 
-  for (const admin of admins) {
-    const notif = createNotification(
-      admin.id,
-      'admin_approval',
-      'New Registration Request',
-      `${fullName} (@${username}, ${phone}) requested access to NEX.`,
-      { userId: newUserId, username, phone }
-    );
-    sendToUser(admin.id, 'notification:new', notif);
+    for (const admin of admins) {
+      const notif = createNotification(
+        admin.id,
+        'admin_approval',
+        'New Registration Request',
+        `${fullName} (@${username}, ${phone}) requested access to NEX.`,
+        { userId: newUserId, username, phone }
+      );
+      sendToUser(admin.id, 'notification:new', notif);
+    }
   }
 
   res.status(201).json({
-    status: 'pending',
-    message: 'Registration submitted. An administrator must approve your account before you can sign in.',
+    status: initialStatus,
+    message: approvalRequired
+      ? 'Registration submitted. An administrator must approve your account before you can sign in.'
+      : 'Registration successful. You can now sign in.',
   });
 });
 
