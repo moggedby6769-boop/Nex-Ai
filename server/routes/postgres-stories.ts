@@ -2,6 +2,14 @@ import { Router, type Request, type Response } from 'express';
 import type { Pool } from 'pg';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
 
+const BUILTIN_AMBIENT_TRACKS = [
+  { id: 'ambient-obsidian', title: 'Obsidian Drift', artist: 'NEX Studio Audio', durationSec: 45, preset: 'obsidian', source: 'builtin' },
+  { id: 'ambient-violet', title: 'Violet Horizon', artist: 'NEX Studio Audio', durationSec: 45, preset: 'violet', source: 'builtin' },
+  { id: 'ambient-cyan', title: 'Cyan Pulse', artist: 'NEX Studio Audio', durationSec: 45, preset: 'cyan', source: 'builtin' },
+  { id: 'ambient-velvet', title: 'Velvet Night', artist: 'NEX Studio Audio', durationSec: 45, preset: 'velvet', source: 'builtin' },
+  { id: 'ambient-tashkent', title: 'Samarkand Dawn', artist: 'NEX Studio Audio', durationSec: 45, preset: 'dawn', source: 'builtin' },
+];
+
 function parseJson(value: unknown, fallback: any) {
   try { return typeof value === 'string' ? JSON.parse(value) : value ?? fallback; } catch { return fallback; }
 }
@@ -150,7 +158,7 @@ export function createPostgresStoriesRouter(pool: Pool) {
       const found = await pool.query('SELECT * FROM stories WHERE id = $1 LIMIT 1', [storyId]);
       if (!found.rows[0] || !(await canView(found.rows[0], userId))) return res.status(404).json({ error: 'Story not found.' });
       await pool.query('INSERT INTO story_reactions (story_id,user_id,emoji) VALUES ($1,$2,$3) ON CONFLICT (story_id,user_id) DO UPDATE SET emoji = EXCLUDED.emoji, created_at = CURRENT_TIMESTAMP::text', [storyId,userId,emoji]);
-      return res.json({ success: true });
+      return res.json({ success: true, emoji });
     } catch { return res.status(503).json({ error: 'Story reaction could not be saved.' }); }
   });
 
@@ -162,7 +170,7 @@ export function createPostgresStoriesRouter(pool: Pool) {
       if (!owner.rows[0]) return res.status(404).json({ error: 'Story not found.' });
       if (Number(owner.rows[0].user_id) !== userId) return res.status(403).json({ error: 'Access denied.' });
       const result = await pool.query(`SELECT u.id,u.full_name,u.username,u.avatar_url,u.is_verified,sv.viewed_at
-        FROM story_views sv JOIN users u ON u.id = sv.viewer_id WHERE sv.story_id = $1 ORDER BY sv.viewed_at DESC`, [storyId]);
+        FROM story_views sv JOIN users u ON u.id = sv.viewer_id LEFT JOIN story_reactions sr ON sr.story_id = sv.story_id AND sr.user_id = sv.viewer_id WHERE sv.story_id = $1 ORDER BY sv.viewed_at DESC`, [storyId]);
       return res.json({ viewers: result.rows });
     } catch { return res.status(503).json({ error: 'Story viewers could not be loaded.' }); }
   });
@@ -171,9 +179,10 @@ export function createPostgresStoriesRouter(pool: Pool) {
     const userId = Number((req as any).authUser.id);
     const storyId = Number(req.params.id);
     try {
-      const result = await pool.query('UPDATE stories SET is_archived = CASE WHEN is_archived = 0 THEN 1 ELSE 0 END WHERE id = $1 AND user_id = $2 RETURNING is_archived', [storyId,userId]);
+      const isArchived = req.body?.is_archived ? 1 : 0;
+      const result = await pool.query('UPDATE stories SET is_archived = $1 WHERE id = $2 AND user_id = $3 RETURNING is_archived', [isArchived,storyId,userId]);
       if (!result.rows[0]) return res.status(404).json({ error: 'Story not found.' });
-      return res.json({ is_archived: Boolean(result.rows[0].is_archived) });
+      return res.json({ success: true, is_archived: Boolean(result.rows[0].is_archived) });
     } catch { return res.status(503).json({ error: 'Story archive status could not be changed.' }); }
   });
 
@@ -192,13 +201,13 @@ export function createPostgresStoriesRouter(pool: Pool) {
     try {
       const result = await pool.query(`SELECT u.id,u.full_name,u.username,u.avatar_url
         FROM close_friends cf JOIN users u ON u.id = cf.friend_id WHERE cf.user_id = $1 ORDER BY u.full_name`, [userId]);
-      return res.json({ friends: result.rows });
+      return res.json({ closeFriends: result.rows });
     } catch { return res.status(503).json({ error: 'Close friends could not be loaded.' }); }
   });
 
   router.post('/close-friends', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
-    const friendId = Number(req.body?.user_id);
+    const friendId = Number(req.body?.userId ?? req.body?.user_id);
     if (!Number.isSafeInteger(friendId) || friendId < 1 || friendId === userId) return res.status(400).json({ error: 'Invalid close friend.' });
     try {
       const exists = await pool.query('SELECT 1 FROM users WHERE id = $1 AND status = \'approved\'', [friendId]);
@@ -216,6 +225,33 @@ export function createPostgresStoriesRouter(pool: Pool) {
       return res.json({ success: true });
     } catch { return res.status(503).json({ error: 'Close friend could not be removed.' }); }
   });
+
+
+  async function handleMusicSearch(req: Request, res: Response) {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const musicApiKey = (process.env.MUSIC_API_KEY || '').trim();
+    if (musicApiKey) {
+      try {
+        const response = await fetch(`https://api.jamendo.com/v3.0/tracks/?client_id=${encodeURIComponent(musicApiKey)}&format=json&limit=12&search=${encodeURIComponent(q || 'ambient')}`);
+        if (response.ok) {
+          const data: any = await response.json();
+          const tracks = (data.results || []).map((track: any) => ({
+            id: `jamendo-${track.id}`, title: track.name, artist: track.artist_name,
+            coverUrl: track.album_image || track.image || '', durationSec: track.duration || 30,
+            audioUrl: track.audio, source: 'licensed_api',
+          }));
+          return res.json({ tracks, licensedApiConfigured: true, sourceNote: 'Connected to external licensed music catalog.' });
+        }
+      } catch { /* Use built-in tracks if the catalog is unavailable. */ }
+    }
+    const tracks = q ? BUILTIN_AMBIENT_TRACKS.filter(track => track.title.toLowerCase().includes(q) || track.artist.toLowerCase().includes(q)) : BUILTIN_AMBIENT_TRACKS;
+    return res.json({
+      tracks, licensedApiConfigured: Boolean(musicApiKey),
+      sourceNote: musicApiKey ? 'Connected to external licensed music catalog.' : 'Using built-in NEX Studio Audio tracks or upload your own audio. Configure MUSIC_API_KEY for licensed catalog search.',
+    });
+  }
+  router.get('/stories/music/search', handleMusicSearch);
+  router.get('/music/search', handleMusicSearch);
 
   return router;
 }
