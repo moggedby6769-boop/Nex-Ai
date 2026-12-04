@@ -1582,7 +1582,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           >
             <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
               <div>
-                <h3 className="font-display font-bold text-base">Send 3D Gift to {chat.peer.full_name}</h3>
+                <h3 className="font-display font-bold text-base">Send 3D Gift to {chat.peer?.full_name || 'contact'}</h3>
                 <div className="text-xs text-amber-500 dark:text-amber-400 font-mono-nums">
                   Your Balance: {walletStars} ★ Stars
                 </div>
@@ -1706,7 +1706,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       {sendingGift
                         ? 'Sending...'
                         : giftTab === 'catalog' && selectedCatalogGift
-                        ? `Buy & Send (${selectedCatalogGift.price_stars} ★)`
+                        ? `Buy & Send (${selectedCatalogGift?.price_stars ?? 0} ★)`
                         : 'Send Owned Collectible'}
                     </button>
                   </div>
