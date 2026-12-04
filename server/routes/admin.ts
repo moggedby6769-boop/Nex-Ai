@@ -339,6 +339,7 @@ adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest,
       ).run(`deleted-${targetId}@invalid.nex`, `deleted_${targetId}`, hashPassword(crypto.randomBytes(32).toString('hex')), targetId);
       logAdminAudit(adminId, 'user_deleted', 'user', targetId, { username: target.username }, req.ip || '');
     })();
+    sendToUser(targetId, 'account:deleted', { userId: targetId });
     return res.json({ success: true, accountDeleted: true });
   } catch {
     return res.status(503).json({ error: 'Account could not be deleted. Check related account data and try again.' });
