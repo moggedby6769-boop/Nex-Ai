@@ -6679,3 +6679,17 @@ body { position:fixed; inset:0; }
 .nex-app-shell .nex-story-creator .nex-story-preview > .absolute.top-4 {
   top: calc(var(--nex-shell-top-inset) + 12px) !important;
 }
+
+
+/* Final cascade guard: nested screens never add their own top inset. */
+.nex-app-shell .nex-quiz-view {
+  position: absolute !important;
+  top: var(--nex-shell-top-inset) !important;
+  bottom: 0 !important;
+  height: calc(100% - var(--nex-shell-top-inset)) !important;
+}
+.nex-app-shell .nex-profile-modal-hero,
+.nex-app-shell .nex-story-viewer-header,
+.nex-app-shell .nex-store-header { padding-top: 16px !important; }
+.nex-app-shell .nex-story-creator .nex-story-preview > .absolute.top-4 { top: 12px !important; }
+.nex-app-shell.has-active-chat > nav.nex-bottom-nav-dock { bottom: var(--nex-dock-bottom) !important; }
