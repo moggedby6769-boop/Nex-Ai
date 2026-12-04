@@ -252,8 +252,16 @@ adminRouter.post('/users/:id/approve', (req: AuthenticatedRequest, res) => {
   const targetId = Number(req.params.id);
   const target = db.prepare(`SELECT * FROM users WHERE id = ?`).get(targetId) as any;
   if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.status !== 'pending') {
+    return res.status(409).json({ error: 'This registration request is no longer pending.' });
+  }
 
-  db.prepare(`UPDATE users SET status = 'approved', suspended_until = NULL, suspension_reason = '', updated_at = datetime('now') WHERE id = ?`).run(targetId);
+  const updated = db.prepare(
+    `UPDATE users SET status = 'approved', suspended_until = NULL, suspension_reason = '', updated_at = datetime('now') WHERE id = ? AND status = 'pending'`
+  ).run(targetId);
+  if (updated.changes === 0) {
+    return res.status(409).json({ error: 'This registration request has already been processed.' });
+  }
   db.prepare(`INSERT INTO moderation_history (user_id, admin_id, action, reason) VALUES (?, ?, 'approved', 'Registration approved')`).run(
     targetId,
     adminId
@@ -270,8 +278,16 @@ adminRouter.post('/users/:id/reject', (req: AuthenticatedRequest, res) => {
   const target = db.prepare(`SELECT * FROM users WHERE id = ?`).get(targetId) as any;
   if (!target) return res.status(404).json({ error: 'User not found.' });
   if (target.role === 'super_admin') return res.status(403).json({ error: 'Cannot reject super administrator.' });
+  if (target.status !== 'pending') {
+    return res.status(409).json({ error: 'This registration request is no longer pending.' });
+  }
 
-  db.prepare(`UPDATE users SET status = 'rejected', updated_at = datetime('now') WHERE id = ?`).run(targetId);
+  const updated = db.prepare(
+    `UPDATE users SET status = 'rejected', updated_at = datetime('now') WHERE id = ? AND status = 'pending'`
+  ).run(targetId);
+  if (updated.changes === 0) {
+    return res.status(409).json({ error: 'This registration request has already been processed.' });
+  }
   db.prepare(`INSERT INTO moderation_history (user_id, admin_id, action, reason) VALUES (?, ?, 'rejected', 'Registration rejected')`).run(
     targetId,
     adminId
