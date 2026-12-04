@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   X,
+  ArrowLeft,
   Gift,
   Star,
   Sparkles,
@@ -467,7 +468,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
             <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
           </div>
-          <div className="flex items-center gap-2">{marketConfig?.enabled ? <button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button> : null}<button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><X className="h-4 w-4" /></button></div>
+          <div className="flex items-center gap-2">{marketConfig?.enabled ? <button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button> : null}<button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button></div>
         </header>
 
         <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
@@ -527,10 +528,10 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close Store"
+              aria-label={section === 'premium' ? 'Back to profile' : 'Close Store'}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors shrink-0"
             >
-              <X className="w-5 h-5" />
+              {section === 'premium' ? <ArrowLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
             </button>
 
             <div className="text-center min-w-0">
