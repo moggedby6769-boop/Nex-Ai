@@ -2,7 +2,7 @@ name: NEX CI
 
 on:
   push:
-    branches: [nex-fixes]
+    branches: [nex-fixes, postgres-migration]
   pull_request:
     branches: [main, nex-fixes]
   workflow_dispatch:
