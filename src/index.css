@@ -5722,3 +5722,51 @@ body { position:relative; overflow:hidden; }
 .nex-quiz-view {
   transition:transform 680ms cubic-bezier(.22,1,.36,1),opacity 660ms cubic-bezier(.22,1,.36,1),filter 660ms ease !important;
 }
+
+
+/* Final UI audit corrections: chat owns the bottom edge, profile hero gets its selected palette texture. */
+.nex-app-shell.has-active-chat > nav.nex-bottom-nav-dock {
+  display: none;
+}
+.nex-chat-screen > .nex-chat-message-list {
+  padding-bottom: 12px;
+}
+.nex-chat-screen > .nex-chat-composer {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.nex-profile-hero {
+  isolation: isolate;
+  overflow: hidden;
+  background-blend-mode: normal;
+}
+.nex-profile-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .19;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='112' viewBox='0 0 112 112'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.72' stroke-width='1.5'%3E%3Ccircle cx='24' cy='22' r='6'/%3E%3Cpath d='M12 45c1-9 6-13 12-13s11 4 12 13M73 16l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM78 76c-7-8-18 2 0 15 18-13 7-23 0-15zM20 83c0-8 5-12 11-12s11 4 11 12M31 71v-5'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 112px 112px;
+  background-repeat: repeat;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 62%, transparent 100%);
+}
+.nex-profile-hero > * {
+  position: relative;
+  z-index: 1;
+}
+.nex-profile-panel svg {
+  filter: saturate(1.8) brightness(1.18);
+}
+.nex-profile-panel button svg {
+  stroke-width: 2.25;
+}
+.nex-story-media-fallback {
+  background: radial-gradient(ellipse at 50% 42%, rgba(55,65,81,.28), transparent 58%), #050506;
+}
+@media (max-width: 639px) {
+  .nex-chat-screen > .nex-chat-composer {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
