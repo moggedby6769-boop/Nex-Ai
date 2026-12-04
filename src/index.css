@@ -2860,3 +2860,10 @@ body { position:relative !important; overflow-y:hidden !important; }
 @media(prefers-reduced-motion:reduce) {
   .nex-app-shell button,.nex-quiz-view button,.nex-admin-screen * { transition:none !important;animation:none !important; }
 }
+
+
+/* Correct column count for both standard (4-tab) and owner (5-tab) navigation. */
+.nex-bottom-nav-dock { grid-template-columns:repeat(4,minmax(0,1fr)) !important; }
+.nex-bottom-nav-dock:has(.nex-bottom-nav-item:nth-child(5)) {
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+}
