@@ -6617,3 +6617,5 @@ body { position:fixed; inset:0; }
   color:#050505 !important;
   background:linear-gradient(135deg,#fff,#dedbd2) !important;
 }
+
+.nex-app-shell .nex-profile-modal-hero { padding-top: calc(var(--nex-safe-area-top) + 16px) !important; }
