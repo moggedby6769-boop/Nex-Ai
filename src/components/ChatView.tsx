@@ -353,23 +353,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
     list.scrollTo({ top: list.scrollHeight, behavior: currentUser.animations_enabled !== false ? 'smooth' : 'auto' });
   }, [messages.length, chat.id]);
 
-  useEffect(() => {
-    const root = chatScreenRef.current;
-    const viewport = window.visualViewport;
-    if (!root || !viewport) return;
-    const syncViewport = () => root.style.setProperty('--nex-chat-viewport-height', `${Math.max(240, viewport.height)}px`);
-    syncViewport();
-    viewport.addEventListener('resize', syncViewport);
-    viewport.addEventListener('scroll', syncViewport);
-    window.addEventListener('orientationchange', syncViewport);
-    return () => {
-      viewport.removeEventListener('resize', syncViewport);
-      viewport.removeEventListener('scroll', syncViewport);
-      window.removeEventListener('orientationchange', syncViewport);
-      root.style.removeProperty('--nex-chat-viewport-height');
-    };
-  }, [chat.id]);
-
   // Save draft lazily
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -992,13 +975,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <Phone className="w-4 h-4" />
               </button>
-              <button
-                onClick={() => onStartCall(chat.peer!.id, 'video', chat.id)}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-slate-200/50 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
-                title="Video Call"
-              >
-                <Video className="w-4 h-4" />
-              </button>
             </>
           )}
           <button
@@ -1580,6 +1556,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSendText} className="flex items-center gap-1.5">
+              <label className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--nex-accent)] dark:text-zinc-400" aria-label="Send photo or video" title="Photo / Video">
+                <Camera className="w-5 h-5" />
+                <input type="file" accept="image/*,video/*" onChange={(e) => handleFileUpload(e)} className="hidden" />
+              </label>
               <button
                 type="button"
                 onClick={() => {
@@ -1590,21 +1570,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 aria-label="Emoji and Stickers"
               >
                 <Smile className="w-5 h-5" />
-              </button>
-              <label className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--nex-accent)] dark:text-zinc-400" aria-label="Send photo or video" title="Photo / Video">
-                <Camera className="w-5 h-5" />
-                <input type="file" accept="image/*,video/*" onChange={(e) => handleFileUpload(e)} className="hidden" />
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowAttachMenu(!showAttachMenu);
-                  setShowEmojiPicker(false);
-                }}
-                className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
-                aria-label="Attachments"
-              >
-                <Paperclip className="w-5 h-5" />
               </button>
               <input
                 type="text"
