@@ -7,6 +7,7 @@ import { createPostgresMessagingRouter } from '../server/routes/postgres-messagi
 import { createPostgresSocialRouter } from '../server/routes/postgres-social.ts';
 import { createPostgresStoriesRouter } from '../server/routes/postgres-stories.ts';
 import { createPostgresEconomyRouter } from '../server/routes/postgres-economy.ts';
+import { createPostgresQuizRouter } from '../server/routes/postgres-quiz.ts';
 import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
@@ -26,6 +27,7 @@ app.use('/api', createPostgresMessagingRouter(pool));
 app.use('/api', createPostgresSocialRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
 app.use('/api', createPostgresEconomyRouter(pool));
+app.use('/api/quiz', createPostgresQuizRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
 const server = createServer(app);
 
@@ -252,6 +254,49 @@ try {
   });
   assert.equal(premiumRevoke.status, 200, 'admin should revoke Premium');
 
+
+  const quizSessionId = `quiz-${suffix}`;
+  const quizSessionStart = await request(base, '/api/quiz/session', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ sessionId: quizSessionId, action: 'start' }),
+  });
+  assert.equal(quizSessionStart.status, 200, 'quiz session should start');
+  const quizEvent = await request(base, '/api/quiz/events', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ type: 'answer', sessionId: quizSessionId, level: 'Beginner', topic: 'Grammar', question: 'Choose the verb', selectedAnswer: 'is', correctAnswer: 'is', correct: true }),
+  });
+  assert.equal(quizEvent.status, 200, 'quiz event should persist');
+  const quizProgressSave = await request(base, '/api/quiz/progress', {
+    method: 'PUT', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ xp: 125, completed: 2, streak: 3, unlocked: 2, correct: 8, total: 10, words: ['apple'], missed: [], done: ['lesson-1'], activity: { lastDay: '2026-12-04' } }),
+  });
+  assert.equal(quizProgressSave.status, 200, 'quiz progress should save');
+  const quizProgress = await request(base, '/api/quiz/progress', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  const quizProgressBody = await quizProgress.json() as any;
+  assert.equal(quizProgressBody.progress.xp, 125);
+  assert.equal(quizProgressBody.progress.streak, 3);
+  const quizVocabulary = await request(base, '/api/quiz/vocabulary', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ level: 'Beginner', existingWords: [] }),
+  });
+  assert.equal(quizVocabulary.status, 200, 'offline vocabulary fallback should work without Gemini');
+  assert.ok((await quizVocabulary.json() as any).words.length > 0);
+  const quizPractice = await request(base, '/api/quiz/practice', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ level: 'Beginner', category: 'Vocabulary' }),
+  });
+  assert.equal(quizPractice.status, 200);
+  const quizLeaderboard = await request(base, '/api/quiz/leaderboard', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.ok((await quizLeaderboard.json() as any).leaderboard.some((row: any) => row.id === firstLogin.user.id));
+  const quizSessionEnd = await request(base, '/api/quiz/session', {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ sessionId: quizSessionId, action: 'end' }),
+  });
+  assert.equal(quizSessionEnd.status, 200);
 
   const profileResponse = await request(base, '/api/me', {
     method: 'PATCH',
