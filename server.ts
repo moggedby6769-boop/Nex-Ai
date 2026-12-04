@@ -3,7 +3,8 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
-import { initDatabase } from './server/db.ts';
+import { db, getPlatformSettings, initDatabase } from './server/db.ts';
+import { createNotification } from './server/security.ts';
 import { attachWebSocketServer } from './server/realtime.ts';
 import { authRouter } from './server/routes/auth.ts';
 import { socialRouter } from './server/routes/social.ts';
@@ -16,6 +17,45 @@ import { quizRouter } from './server/routes/quiz.ts';
 
 async function startServer() {
   initDatabase();
+
+  // Auto-approve registrations 30 seconds after signup (configurable; 0 disables it).
+  // The database condition makes this safe across overlapping timer ticks.
+  const autoApprovePendingRegistrations = () => {
+    const seconds = Number(getPlatformSettings().registration_auto_approve_seconds ?? 30);
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const approved = db.prepare(`
+      UPDATE users
+      SET status = 'approved', updated_at = datetime('now')
+      WHERE status = 'pending'
+        AND role = 'user'
+        AND datetime(created_at) <= datetime('now', '-' || ? || ' seconds')
+    `).run(Math.floor(seconds));
+    if (approved.changes > 0) {
+      const rows = db.prepare(`
+        SELECT id, username FROM users
+        WHERE status = 'approved'
+          AND role = 'user'
+          AND datetime(updated_at) >= datetime('now', '-8 seconds')
+          AND NOT EXISTS (
+            SELECT 1 FROM moderation_history mh
+            WHERE mh.user_id = users.id AND mh.action = 'auto_approved'
+          )
+      `).all() as { id: number; username: string }[];
+      const record = db.transaction(() => {
+        for (const user of rows) {
+          db.prepare(`INSERT INTO moderation_history (user_id, admin_id, action, reason)
+            VALUES (?, NULL, 'auto_approved', 'Automatically approved 30 seconds after registration')`).run(user.id);
+        }
+      });
+      record();
+      for (const user of rows) {
+        createNotification(user.id, 'account_status', 'Account Approved', 'Your NEX account was automatically approved. Welcome!', {});
+      }
+    }
+  };
+  autoApprovePendingRegistrations();
+  const registrationApprovalTimer = setInterval(autoApprovePendingRegistrations, 5000);
+  registrationApprovalTimer.unref?.();
 
   const app = express();
   app.set('trust proxy', 1);
