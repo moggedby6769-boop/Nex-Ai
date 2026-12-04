@@ -322,5 +322,61 @@ export function createPostgresAdminRouter(pool: Pool) {
     } catch { return res.status(503).json({error:'Password could not be reset.'}); }
   });
 
+
+  router.get('/audit-logs', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT l.*,u.username AS admin_username,u.full_name AS admin_name FROM admin_audit_logs l LEFT JOIN users u ON u.id=l.admin_id ORDER BY l.created_at DESC,l.id DESC LIMIT 150");
+      return res.json({logs:result.rows});
+    } catch { return res.status(503).json({error:'Audit log is temporarily unavailable.'}); }
+  });
+
+  router.get('/sessions', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT s.id,s.user_id,s.user_agent,s.ip_address,s.created_at,s.expires_at,u.username,u.full_name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.revoked_at IS NULL AND s.expires_at::timestamptz>NOW() ORDER BY s.created_at DESC LIMIT 80");
+      return res.json({sessions:result.rows});
+    } catch { return res.status(503).json({error:'Active sessions are temporarily unavailable.'}); }
+  });
+
+  router.delete('/sessions/:id', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const sessionId=String(req.params.id||'');
+    try {
+      const result=await pool.query("UPDATE sessions SET revoked_at=NOW()::text WHERE id=$1 AND revoked_at IS NULL RETURNING id",[sessionId]);
+      if(!result.rowCount)return res.status(404).json({error:'Active session not found.'});
+      await pool.query("INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'session_revoked','session',$2,'{}',$3)",[Number(req.authUser!.id),sessionId,req.ip||'']);
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Session could not be revoked.'}); }
+  });
+
+  router.get('/announcements', async (_req: AdminReq,res: Response) => {
+    try {
+      const result=await pool.query("SELECT a.*,u.username AS author_username,u.full_name AS author_name FROM announcements a JOIN users u ON u.id=a.created_by ORDER BY a.created_at DESC LIMIT 40");
+      return res.json({announcements:result.rows});
+    } catch { return res.status(503).json({error:'Announcements are temporarily unavailable.'}); }
+  });
+
+  router.post('/announcements', async (req: AdminReq,res: Response) => {
+    const adminId=Number(req.authUser!.id),title=String(req.body?.title||'').trim().slice(0,120),body=String(req.body?.body||'').trim().slice(0,2000);
+    const scope=['all','premium','selected'].includes(req.body?.targetScope)?req.body.targetScope:'all';
+    const selectedIds=Array.isArray(req.body?.selectedUserIds)?req.body.selectedUserIds.map(Number).filter((id:number)=>Number.isInteger(id)&&id>0):[];
+    if(!title||!body)return res.status(400).json({error:'Announcement title and body are required.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const inserted=await client.query('INSERT INTO announcements (title,body,target_scope,target_user_ids_json,created_by) VALUES ($1,$2,$3,$4,$5) RETURNING id',[title,body,scope,JSON.stringify(selectedIds),adminId]);
+        const recipients=scope==='all'
+          ? await client.query("SELECT id FROM users WHERE status='approved'")
+          : scope==='premium'
+            ? await client.query("SELECT id FROM users WHERE status='approved' AND is_premium=1")
+            : await client.query("SELECT id FROM users WHERE status='approved' AND id=ANY($1::bigint[])",[selectedIds]);
+        const announcementId=Number(inserted.rows[0].id);
+        for(const recipient of recipients.rows){
+          await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'announcement',$2,$3,$4)",[Number(recipient.id),title,body,JSON.stringify({announcementId})]);
+        }
+        await audit(client,adminId,'announcement_sent','announcement',announcementId,{scope,recipients:recipients.rowCount||0},req.ip||'');
+        return {announcementId,recipients:recipients.rowCount||0};
+      });
+      return res.status(201).json({success:true,recipients:result.recipients});
+    } catch { return res.status(503).json({error:'Announcement could not be sent.'}); }
+  });
+
   return router;
 }
