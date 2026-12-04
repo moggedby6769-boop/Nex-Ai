@@ -968,3 +968,173 @@ button:active:not(:disabled) { transform: scale(.985); }
   min-width: 0;
   min-height: 0;
 }
+
+
+/* NEX iPhone full-screen correction: never animate/transform the viewport host.
+   A transformed ancestor makes position:fixed descendants use that ancestor as
+   their containing block, which is why Quiz appeared as a half-screen panel. */
+html, body, #root {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+body { position: fixed !important; inset: 0 !important; }
+#root { height: 100dvh !important; }
+.nex-app-shell {
+  position: relative !important;
+  width: 100% !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  transform: none !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+}
+.nex-screen-transition {
+  animation: none !important;
+  transform: none !important;
+  filter: none !important;
+  contain: none !important;
+}
+.nex-screen-transition > * { animation: none !important; }
+.nex-quiz-view {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  width: 100vw !important;
+  max-width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 100dvh !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* Shared midnight starfield across every NEX screen, including auth and Quiz. */
+.nex-app-shell,
+.nex-auth-screen,
+.nex-quiz-view,
+.nex-admin-screen,
+.nex-settings-screen,
+.nex-chat-screen {
+  background-color: #05060b !important;
+  background-image:
+    radial-gradient(1.5px 1.5px at 8% 16%, rgba(196,215,255,.62) 45%, transparent 100%),
+    radial-gradient(1px 1px at 22% 72%, rgba(113,177,255,.55) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 47% 28%, rgba(255,255,255,.48) 45%, transparent 100%),
+    radial-gradient(1px 1px at 69% 61%, rgba(156,139,255,.56) 45%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 88% 19%, rgba(255,255,255,.5) 45%, transparent 100%),
+    radial-gradient(1px 1px at 91% 83%, rgba(113,177,255,.5) 45%, transparent 100%),
+    radial-gradient(ellipse at 50% 0%, rgba(26,52,100,.28), transparent 62%),
+    linear-gradient(180deg, #080d19 0%, #05060b 58%, #080b14 100%) !important;
+  background-attachment: fixed !important;
+}
+.nex-quiz-view::before,
+.nex-app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .28;
+  background-image:
+    radial-gradient(2px 2px at 17% 38%, rgba(255,255,255,.8) 45%, transparent 100%),
+    radial-gradient(2px 2px at 61% 14%, rgba(130,190,255,.8) 45%, transparent 100%),
+    radial-gradient(2px 2px at 82% 76%, rgba(190,160,255,.75) 45%, transparent 100%);
+  animation: nexStarTwinkle 5.5s ease-in-out infinite alternate;
+}
+@keyframes nexStarTwinkle {
+  from { opacity: .12; }
+  to { opacity: .42; }
+}
+
+/* Admin: readable horizontal scroll tabs, full-width workspace, no clipped header. */
+@media (max-width: 639px) {
+  .nex-admin-screen {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  .nex-admin-sidebar {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    flex: 0 0 auto !important;
+    padding: 10px 12px 8px !important;
+    gap: 9px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(255,255,255,.12) !important;
+    overflow: visible !important;
+    background: rgba(8,12,22,.96) !important;
+  }
+  .nex-admin-sidebar > div:first-child {
+    min-height: 28px !important;
+    justify-content: space-between !important;
+  }
+  .nex-admin-sidebar h1,
+  .nex-admin-sidebar p { display: block !important; }
+  .nex-admin-nav {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 42px !important;
+    max-height: 48px !important;
+    flex: 0 0 auto !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    padding: 0 0 3px !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nex-admin-nav-item {
+    display: inline-flex !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: max-content !important;
+    min-height: 38px !important;
+    padding: 8px 13px !important;
+    flex-direction: row !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    border-radius: 15px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+  .nex-admin-screen > main {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+    overflow-y: auto !important;
+    padding: 14px 14px calc(6.5rem + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Full-bleed iPhone layout and consistent centered content gutters. */
+.nex-app-shell > .relative.z-10 {
+  width: 100%;
+  min-width: 0;
+}
+.nex-app-shell main,
+.nex-app-shell aside,
+.nex-app-shell section {
+  min-width: 0;
+}
+.nex-bottom-nav-dock {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+@media (max-width: 639px) {
+  .nex-bottom-nav-dock { border-radius: 24px !important; }
+  .nex-bottom-nav-item { min-height: 54px !important; border-radius: 18px !important; }
+  .nex-auth-screen { min-height: 100dvh !important; height: 100dvh !important; padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)) !important; }
+}
