@@ -530,7 +530,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
         </div>
         <div className="mt-4 space-y-3">
           {!store ? <div className="py-10 text-center text-xs text-slate-400">Загружаем тарифы…</div> : (store.premiumPlans || []).map((plan: any) => (
-            <article key={plan.id} className={\`relative overflow-hidden rounded-2xl border p-4 \${plan.id === bestPremiumPlanId ? 'border-amber-200/40 bg-gradient-to-r from-amber-300/10 via-violet-400/10 to-cyan-300/10 shadow-lg shadow-violet-950/20' : 'border-white/10 bg-white/[.045]'}\`}>
+            <article key={plan.id} className={plan.id === bestPremiumPlanId ? "relative overflow-hidden rounded-2xl border border-amber-200/40 bg-gradient-to-r from-amber-300/10 via-violet-400/10 to-cyan-300/10 p-4 shadow-lg shadow-violet-950/20" : "relative overflow-hidden rounded-2xl border border-white/10 bg-white/[.045] p-4"}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="text-base font-extrabold">{plan.name}</h3>
@@ -548,7 +548,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           ))}
           {store && (!store.premiumPlans || store.premiumPlans.length === 0) ? <div className="rounded-2xl border border-white/10 bg-white/[.04] p-5 text-center text-xs text-slate-400">Тарифы Premium пока недоступны.</div> : null}
         </div>
-        {feedback ? <div className={\`mt-3 rounded-xl border px-3 py-2.5 text-[11px] \${feedback.type === 'err' ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-cyan-400/20 bg-cyan-500/10 text-cyan-100'}\`}><div>{feedback.text}</div>{feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}</div> : null}
+        {feedback ? <div className={feedback.type === "err" ? "mt-3 rounded-xl border border-rose-400/20 bg-rose-500/10 px-3 py-2.5 text-[11px] text-rose-200" : "mt-3 rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-3 py-2.5 text-[11px] text-cyan-100"}><div>{feedback.text}</div>{feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}</div> : null}
         <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Заказ создаётся через существующий поток NEX и подтверждается администратором.</p>
       </section>
     </div>
