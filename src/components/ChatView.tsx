@@ -1053,7 +1053,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       {/* Message List */}
-      <div className="relative z-10 flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-2.5">
+      <div className="relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-6 py-4 space-y-2.5" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center py-12">
             <div className="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 flex items-center justify-center mb-3 backdrop-blur-md">
