@@ -58,25 +58,8 @@ type MainTab = 'contacts' | 'chats' | 'dep' | 'profile' | 'admin';
 
 export default function App() {
   const isOnline = useOnlineStatus();
-  // Track visible height only. Keep the app in normal flow to prevent mobile offset drift.
-  useEffect(() => {
-    const root = document.documentElement;
-    const viewport = window.visualViewport;
-    const syncViewport = () => {
-      const height = Math.max(1, Math.round(viewport?.height ?? window.innerHeight));
-      root.style.setProperty('--nex-viewport-height', height + 'px');
-    };
-    syncViewport();
-    window.addEventListener('resize', syncViewport, { passive: true });
-    window.addEventListener('orientationchange', syncViewport, { passive: true });
-    viewport?.addEventListener('resize', syncViewport, { passive: true });
-    return () => {
-      window.removeEventListener('resize', syncViewport);
-      window.removeEventListener('orientationchange', syncViewport);
-      viewport?.removeEventListener('resize', syncViewport);
-      root.style.removeProperty('--nex-viewport-height');
-    };
-  }, []);
+  // Use the CSS dynamic viewport as the single height source. visualViewport
+  // changes when the iOS keyboard opens and was causing the entire app to jump.
   const [bootLoading, setBootLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<SelfUser | null>(null);
   const [accounts, setAccounts] = useState<VaultAccount[]>([]);
