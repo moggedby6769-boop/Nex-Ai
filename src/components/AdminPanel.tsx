@@ -396,7 +396,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         const nextStudents = d.students || [];
         setQuizStudents(nextStudents);
         setQuizSelectedStudent((current: any) => current
-          ? (nextStudents.find((student: any) => student.id === current.id) || current)
+          ? (nextStudents.find((student: any) => String(student.id) === String(current.id)) || current)
           : current);
       }).catch(() => {});
     };
@@ -629,7 +629,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   <table className="w-full min-w-[680px] text-left text-xs">
                     <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th className="px-3 py-3">Ученик</th><th className="px-3 py-3">Статус</th><th className="px-3 py-3">Уровень</th><th className="px-3 py-3">XP</th><th className="px-3 py-3">Уроки</th><th className="px-3 py-3">Время</th><th className="px-3 py-3">Точность</th><th className="px-3 py-3">Последнее занятие</th></tr></thead>
                     <tbody className="divide-y divide-black/5 dark:divide-white/10">
-                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{if(quizSelectedStudent?.id)setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:quizMessageBody}));setQuizSelectedStudent(u);setQuizMessageBody(quizMessageDrafts[u.id]??'');setQuizActivity(null);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
+                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{if(quizSelectedStudent?.id)setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:quizMessageBody}));setQuizSelectedStudent(u);setQuizMessageBody(quizMessageDrafts[u.id]??'');setQuizActivity(null);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${String(quizSelectedStudent?.id)===String(u.id)?'bg-[#007AFF]/10':''}`}>
                         <td className="px-3 py-3"><div className="flex items-center gap-2"><Avatar name={u.full_name} src={u.avatar_url} size="sm"/><div><div className="font-semibold">{u.full_name}</div><div className="text-[10px] text-slate-500">@{u.username}</div></div></div></td>
                         <td className="px-3 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${u.online?'bg-emerald-500/10 text-emerald-600':'bg-slate-500/10 text-slate-500'}`}><span className={`h-1.5 w-1.5 rounded-full ${u.online?'bg-emerald-500':'bg-slate-400'}`}/>{u.online?'Онлайн':'Офлайн'}</span></td>
                         <td className="px-3 py-3">{['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Pre-IELTS','IELTS'][(u.unlocked_level||0)]||'Beginner'}</td>
