@@ -6503,12 +6503,16 @@ body { position:fixed; inset:0; }
 
 /* NEX safe-area ownership: the app shell is the sole owner of the top inset. */
 :root {
-  --nex-safe-area-top: env(safe-area-inset-top, 0px);
+  --nex-safe-area-top: 0px;
   --nex-dock-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
 .nex-app-shell {
   box-sizing: border-box !important;
-  padding-top: var(--nex-safe-area-top) !important;
+  --nex-shell-top-inset: env(safe-area-inset-top, 0px);
+  --nex-safe-area-top: 0px !important;
+  --tg-content-safe-area-inset-top: 0px !important;
+  --tg-safe-area-inset-top: 0px !important;
+  padding-top: var(--nex-shell-top-inset) !important;
   padding-bottom: 0 !important;
 }
 .nex-app-shell.has-active-chat { padding-top: var(--nex-safe-area-top) !important; }
@@ -6636,3 +6640,23 @@ body { position:fixed; inset:0; }
 .nex-story-creator .nex-story-preview > .absolute.top-4 { top: calc(var(--nex-safe-area-top) + 12px) !important; }
 
 .nex-app-shell .nex-chat-screen { padding-top: 0 !important; }
+
+
+/* App Shell owns the only top safe-area inset; all nested screens consume zero. */
+.nex-app-shell,
+.nex-app-shell * {
+  --nex-safe-area-top: 0px !important;
+  --tg-content-safe-area-inset-top: 0px !important;
+  --tg-safe-area-inset-top: 0px !important;
+}
+.nex-app-shell {
+  --nex-shell-top-inset: env(safe-area-inset-top, 0px) !important;
+  padding-top: var(--nex-shell-top-inset) !important;
+}
+.nex-app-shell .nex-quiz-view {
+  top: var(--nex-shell-top-inset) !important;
+  height: calc(100% - var(--nex-shell-top-inset)) !important;
+  bottom: 0 !important;
+}
+.nex-store-sheet [class*="text-slate-"],
+.nex-store-sheet [class*="text-gray-"] { color:rgba(255,255,255,.68) !important; }
