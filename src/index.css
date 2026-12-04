@@ -4923,3 +4923,153 @@ html, body, #root {
   border:1px solid rgba(255,255,255,.13) !important;
   background:rgba(255,255,255,.045) !important;
 }
+
+
+/* NEX unified viewport + motion layer: overrides legacy experimental rules above. */
+.nex-app-shell,
+.nex-app-shell > .relative.z-10.flex-1,
+.nex-screen-transition {
+  min-width:0 !important;
+  min-height:0 !important;
+}
+.nex-screen-transition {
+  position:relative !important;
+  overflow:hidden !important;
+  transition:opacity 360ms cubic-bezier(.22,1,.36,1), transform 420ms cubic-bezier(.22,1,.36,1) !important;
+}
+.nex-screen-transition > :not(.nex-quiz-view) {
+  animation:nex-screen-enter 360ms cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes nex-screen-enter {
+  from { opacity:0; transform:translate3d(0,9px,0); filter:blur(3px); }
+  to { opacity:1; transform:translate3d(0,0,0); filter:blur(0); }
+}
+.nex-bottom-nav-dock .nex-bottom-nav-item,
+.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  position:relative !important;
+  transition:color 260ms ease, background-color 320ms cubic-bezier(.22,1,.36,1), border-color 320ms ease, transform 320ms cubic-bezier(.22,1,.36,1) !important;
+}
+.nex-bottom-nav-dock .nex-bottom-nav-item.is-active,
+.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  transform:translateY(-1px) !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  background:rgba(20,20,24,.24) !important;
+  background-color:rgba(20,20,24,.24) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(34px) saturate(145%) !important;
+  backdrop-filter:blur(34px) saturate(145%) !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 10px 32px rgba(0,0,0,.48) !important;
+}
+.nex-chat-screen {
+  height:var(--nex-chat-viewport-height,100%) !important;
+  max-height:var(--nex-chat-viewport-height,100%) !important;
+  min-height:0 !important;
+  overflow:hidden !important;
+  overscroll-behavior:none !important;
+  contain:layout paint;
+}
+.nex-chat-screen > .nex-chat-header {
+  position:relative !important;
+  flex:0 0 auto !important;
+  transform:none !important;
+  z-index:35 !important;
+  min-width:0 !important;
+}
+.nex-chat-message-list {
+  flex:1 1 0% !important;
+  min-height:0 !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain !important;
+  scroll-padding-bottom:18px;
+}
+.nex-chat-screen > .nex-chat-composer {
+  position:relative !important;
+  flex:0 0 auto !important;
+  margin-top:auto !important;
+  transform:none !important;
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px)) !important;
+  z-index:40 !important;
+}
+.nex-chat-date-divider {
+  position:relative;
+  z-index:1;
+  letter-spacing:.01em;
+}
+.nex-chat-header > div:first-child > button {
+  min-width:0 !important;
+}
+.nex-message-bubble {
+  overflow-wrap:anywhere;
+}
+.nex-story-camera {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  padding:0 !important;
+  margin:0 !important;
+  overflow:hidden !important;
+  background:#000 !important;
+  z-index:100000 !important;
+}
+.nex-story-camera > div {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  max-height:none !important;
+  border-radius:0 !important;
+  overflow:hidden !important;
+}
+.nex-story-camera video {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  object-fit:cover !important;
+  object-position:center !important;
+}
+.nex-story-camera > div > div:last-child {
+  padding-bottom:calc(22px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-quiz-onboarding-card {
+  animation:nex-screen-enter 520ms cubic-bezier(.22,1,.36,1) both;
+}
+.nex-quiz-view .nex-quiz-home :is(button,section) {
+  border-color:rgba(255,255,255,.16);
+}
+@media (max-width:380px) {
+  .nex-app-shell > nav.nex-bottom-nav-dock,
+  .nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+    width:calc(100vw - 18px) !important;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 7px) !important;
+  }
+  .nex-chat-screen > .nex-chat-composer {
+    padding-left:8px !important;
+    padding-right:8px !important;
+  }
+  .nex-chat-composer-row {
+    gap:2px !important;
+    padding-inline:3px !important;
+  }
+  .nex-chat-composer-row > button,
+  .nex-chat-composer-row > label {
+    flex-basis:34px !important;
+    width:34px !important;
+    min-width:34px !important;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nex-screen-transition,
+  .nex-screen-transition > :not(.nex-quiz-view),
+  .nex-bottom-nav-dock .nex-bottom-nav-item,
+  .nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+    animation:none !important;
+    transition:none !important;
+  }
+}
