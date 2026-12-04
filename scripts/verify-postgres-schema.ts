@@ -13,7 +13,7 @@ const declaredIndexes = [...sql.matchAll(/CREATE INDEX IF NOT EXISTS\s+([a-z_]+)
 const referencedTables = [...sql.matchAll(/REFERENCES\s+([a-z_]+)\s*\(/gi)].map((match) => match[1]);
 const tableSet = new Set(declaredTables);
 
-assert(declaredTables.length === 49, `Expected 49 tables, found ${declaredTables.length}`);
+assert(declaredTables.length === 51, `Expected 51 tables, found ${declaredTables.length}`);
 assert(new Set(declaredTables).size === declaredTables.length, 'Duplicate table declaration found');
 assert(POSTGRES_SCHEMA_TABLES.length === declaredTables.length, 'Exported table list does not match SQL');
 assert(POSTGRES_SCHEMA_TABLES.every((table) => tableSet.has(table)), 'Exported table list contains an undeclared table');
