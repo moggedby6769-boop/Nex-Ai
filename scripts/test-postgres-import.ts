@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -76,20 +77,25 @@ async function main() {
       columns.push(column.column_name);
       columnsByTable.set(column.table_name, columns);
     }
+    const manifestTables = SQLITE_SOURCE_TABLES.map(name => {
+      const rows = rowsByTable.get(name) || [];
+      const columns = columnsByTable.get(name) || [];
+      const file = name + '.json';
+      const serializedRows = JSON.stringify(rows);
+      fs.writeFileSync(path.join(exportDir, file), serializedRows);
+      return {
+        name, rows: rows.length, file,
+        sha256: createHash('sha256').update(serializedRows).digest('hex'),
+        columns: columns.map(column => ({ name: column })),
+      };
+    });
     const manifest = {
-      format: 'nex-sqlite-json-v2',
+      format: 'nex-sqlite-json-v3',
       exportedAt: new Date().toISOString(),
       sourceDatabase: 'fixture.db',
-      tables: SQLITE_SOURCE_TABLES.map(name => {
-        const rows = rowsByTable.get(name) || [];
-        const columns = columnsByTable.get(name) || [];
-        return { name, rows: rows.length, file: name + '.json', columns: columns.map(column => ({ name: column })) };
-      }),
+      tables: manifestTables,
     };
     fs.writeFileSync(path.join(exportDir, 'manifest.json'), JSON.stringify(manifest));
-    for (const name of SQLITE_SOURCE_TABLES) {
-      fs.writeFileSync(path.join(exportDir, name + '.json'), JSON.stringify(rowsByTable.get(name) || []));
-    }
 
     const dryRun = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.equal(dryRun.status, 0, 'Importer dry-run should succeed: ' + dryRun.stderr);
