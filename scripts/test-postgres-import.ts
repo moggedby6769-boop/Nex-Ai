@@ -6,6 +6,10 @@ import { spawnSync } from 'node:child_process';
 import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
 import { SQLITE_SOURCE_TABLES } from '../server/postgres-schema.ts';
 
+if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
+  throw new Error('Refusing to run PostgreSQL import tests unless NEX_POSTGRES_TEST_MODE=true.');
+}
+
 const exportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nex-postgres-import-'));
 const databaseUrl = new URL(process.env.DATABASE_URL || '');
 if (!['localhost', '127.0.0.1', 'postgres'].includes(databaseUrl.hostname)) {
