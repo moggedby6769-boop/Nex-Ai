@@ -612,6 +612,12 @@ try {
   const channelBody = await channelResponse.json() as any;
   assert.equal(channelBody.chat.type, 'channel');
 
+  const socialDiscovery = await request(base, '/api/discover', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(socialDiscovery.status, 200, 'social discovery should load');
+  assert.ok((await socialDiscovery.json() as any).publicCommunities.some((item: any) => item.id === channelBody.chat.id));
+
   const discoveryResponse = await request(base, '/api/channels/discover', {
     headers: { authorization: `Bearer ${secondLogin.token}` },
   });
