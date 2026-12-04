@@ -304,3 +304,10 @@ GitHub Actions run `47340604198` passed all current PostgreSQL staging checks on
 - SQLite export import dry-run and execution fixture, foreign-key relationships, reply links, identity sequence reset, and non-empty-target refusal.
 
 This is a green staging verification checkpoint, not a production cutover. The PostgreSQL routers remain unmounted in `server.ts`; no Railway production switch or merge has been performed. A real export from the production SQLite file and a controlled test import into a separate Railway PostgreSQL database remain outstanding.
+
+
+## Latest staging verification (2026-12-04)
+
+GitHub Actions run `47342065133` passed on commit `ce7a2c2`. All 13 verification steps completed successfully, including PostgreSQL schema verification, 158-route parity, schema initialization, TypeScript, production build, PostgreSQL runtime smoke, auth integration, and SQLite import integration.
+
+The import tests now also reject malformed manifests, including unsafe export filenames, duplicate table declarations, and missing source tables. This is still disposable-fixture CI: it does not access the production SQLite file or Railway PostgreSQL. Production remains on SQLite and no cutover has been authorized.
