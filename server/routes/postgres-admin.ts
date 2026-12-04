@@ -150,7 +150,8 @@ export function createPostgresAdminRouter(pool: Pool) {
       });
       if(result==='missing')return res.status(404).json({error:'User not found.'});
       if(result==='protected')return res.status(403).json({error:'Only ordinary user accounts can be deleted.'});
-      return res.json({success:true});
+      sendPostgresToUser(targetId,'account:deleted',{userId:targetId});
+      return res.json({success:true,accountDeleted:true});
     } catch { return res.status(503).json({error:'Account could not be deleted. Check related account data and try again.'}); }
   });
 
