@@ -27,6 +27,8 @@ import {
   createPostgresSessionAndAttachVault,
   getPostgresVaultAccounts,
   resolvePostgresSession,
+  getPostgresSessionByToken,
+  getPostgresActiveVaultSession,
   rotatePostgresSessionToken,
   revokePostgresSession,
   isPostgresAdminClaimNeeded,
@@ -237,7 +239,20 @@ export function createPostgresAuthRouter(pool: Pool) {
         vaultId,
       });
       const accounts = await getPostgresVaultAccounts(pool, vaultId);
-      if (!resolved) return res.json({ user: null, accounts });
+      if (!resolved) {
+        // A deleted account is retained as a tombstone so an existing session
+        // can distinguish administrative deletion from an expired login.
+        const sessionRow = bearer
+          ? await getPostgresSessionByToken(pool, hashToken(bearer))
+          : vaultId
+            ? await getPostgresActiveVaultSession(pool, vaultId)
+            : null;
+        if (sessionRow?.status === 'rejected' && sessionRow?.suspension_reason === 'deleted_by_admin') {
+          clearVaultCookie(req as any, res as any);
+          return res.json({ token: null, user: null, accounts: [], accountDeleted: true });
+        }
+        return res.json({ user: null, accounts });
+      }
       if (resolved.vaultId) setVaultCookie(req as any, res as any, resolved.vaultId);
       return res.json({ user: await formatPostgresSelfUser(pool, resolved.user), accounts });
     } catch {
