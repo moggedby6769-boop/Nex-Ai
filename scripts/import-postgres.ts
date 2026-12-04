@@ -155,7 +155,7 @@ async function main() {
       }
       const available = columnsByTable.get(table)!;
       const allowed = new Set(available.filter(column => column.generated !== 'ALWAYS').map(column => column.name));
-      const columns = Object.keys(rows[0]).filter(column => allowed.has(column));
+      const columns = [...new Set((rows as Array<Record<string, unknown>>).flatMap(row => Object.keys(row)))].filter(column => allowed.has(column));
       if (!columns.length) throw new Error('No compatible columns found for table: ' + table);
       const quotedColumns = columns.map(quoteIdentifier).join(',');
       const insertPrefix = 'INSERT INTO ' + quoteIdentifier(table) + ' (' + quotedColumns + ') VALUES ';
