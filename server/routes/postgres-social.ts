@@ -5,7 +5,7 @@
 import { Router, type Request, type Response } from 'express';
 import type { Pool } from 'pg';
 import { createPostgresRequireAuth } from '../postgres-security.ts';
-import { normalizeUsername } from '../auth-shared.ts';
+import { normalizeUsername, normalizeUzPhone } from '../auth-shared.ts';
 import { withPostgresTransaction } from '../postgres.ts';
 
 function publicPostgresUser(user: any, viewerId: number, isContact = false) {
@@ -138,6 +138,76 @@ export function createPostgresSocialRouter(pool: Pool) {
     } catch {
       console.error('NEX PostgreSQL profile update failed.');
       return res.status(503).json({ error: 'Profile could not be updated.' });
+    }
+  });
+
+
+  router.get('/search', async (req: Request, res: Response) => {
+    const viewerId = Number((req as any).authUser.id);
+    const query = String(req.query.q || '').trim().slice(0, 100);
+    if (!query) return res.json({ users: [], contacts: [], chats: [], messages: [], channels: [] });
+    const like = `%${query.replace(/^@/, '')}%`;
+    const phone = normalizeUzPhone(query) || '';
+    try {
+      const [contactRows, userRows, chatRows, channelRows, messageRows] = await Promise.all([
+        pool.query(
+          `SELECT u.* FROM contacts ct JOIN users u ON u.id = ct.contact_id
+           WHERE ct.user_id = $1 AND u.status = 'approved'
+             AND (u.full_name ILIKE $2 OR u.username ILIKE $2 OR (u.phone = $3 AND u.privacy_phone <> 'nobody'))
+           LIMIT 20`,
+          [viewerId, like, phone],
+        ),
+        pool.query(
+          `SELECT u.*,
+            EXISTS(SELECT 1 FROM contacts ct WHERE ct.user_id = $1 AND ct.contact_id = u.id) AS is_contact,
+            EXISTS(SELECT 1 FROM contact_requests cr WHERE cr.from_user_id = $1 AND cr.to_user_id = u.id AND cr.status = 'pending') AS pending_outgoing,
+            (SELECT COUNT(*)::int FROM contacts a JOIN contacts b ON b.contact_id = a.contact_id WHERE a.user_id = $1 AND b.user_id = u.id) AS mutual_contacts_count
+           FROM users u
+           WHERE u.id <> $1 AND u.status = 'approved'
+             AND NOT EXISTS(SELECT 1 FROM blocked_users bu WHERE (bu.user_id = $1 AND bu.blocked_id = u.id) OR (bu.user_id = u.id AND bu.blocked_id = $1))
+             AND (u.username ILIKE $2 OR u.full_name ILIKE $2 OR ($3 <> '' AND u.phone = $3 AND
+               (u.privacy_phone = 'everyone' OR (u.privacy_phone = 'contacts' AND EXISTS(SELECT 1 FROM contacts ct WHERE ct.user_id = u.id AND ct.contact_id = $1)))))
+           LIMIT 24`,
+          [viewerId, like, phone],
+        ),
+        pool.query(
+          `SELECT c.id, c.type, c.title, c.username, c.avatar_url, c.is_public
+           FROM chats c JOIN chat_members cm ON cm.chat_id = c.id AND cm.user_id = $1 AND cm.is_banned = 0
+           WHERE c.title ILIKE $2 OR c.username ILIKE $2 LIMIT 20`,
+          [viewerId, like],
+        ),
+        pool.query(
+          `SELECT c.id, c.type, c.title, c.description, c.username, c.avatar_url,
+            (SELECT COUNT(*)::int FROM chat_members cm WHERE cm.chat_id = c.id AND cm.is_banned = 0) AS member_count,
+            EXISTS(SELECT 1 FROM chat_members cm WHERE cm.chat_id = c.id AND cm.user_id = $1 AND cm.is_banned = 0) AS is_member
+           FROM chats c WHERE c.is_public = 1 AND c.type IN ('channel', 'group')
+             AND (c.title ILIKE $2 OR c.username ILIKE $2 OR c.description ILIKE $2) LIMIT 20`,
+          [viewerId, like],
+        ),
+        pool.query(
+          `SELECT m.id, m.chat_id, m.content, m.type, m.created_at, c.title AS chat_title, c.type AS chat_type, u.full_name AS sender_name
+           FROM messages m JOIN chats c ON c.id = m.chat_id
+           JOIN chat_members cm ON cm.chat_id = c.id AND cm.user_id = $1 AND cm.is_banned = 0
+           JOIN users u ON u.id = m.sender_id
+           WHERE m.deleted_for_all = 0 AND m.content ILIKE $2
+             AND NOT EXISTS(SELECT 1 FROM message_deletions md WHERE md.message_id = m.id AND md.user_id = $1)
+           ORDER BY m.created_at DESC LIMIT 30`,
+          [viewerId, like],
+        ),
+      ]);
+      return res.json({
+        contacts: contactRows.rows.map(row => ({ ...publicPostgresUser(row, viewerId, true), online: false })),
+        users: userRows.rows.map(row => ({
+          ...publicPostgresUser(row, viewerId, Boolean(row.is_contact)), online: false,
+          is_contact: Boolean(row.is_contact), pending_outgoing: Boolean(row.pending_outgoing),
+          mutual_contacts_count: Number(row.mutual_contacts_count || 0),
+        })),
+        chats: chatRows.rows.map(row => ({ ...row, id: Number(row.id), is_public: Boolean(row.is_public) })),
+        channels: channelRows.rows.map(row => ({ ...row, id: Number(row.id), member_count: Number(row.member_count), is_member: Boolean(row.is_member) })),
+        messages: messageRows.rows.map(row => ({ ...row, id: Number(row.id), chat_id: Number(row.chat_id) })),
+      });
+    } catch {
+      return res.status(503).json({ error: 'Search is temporarily unavailable.' });
     }
   });
 
