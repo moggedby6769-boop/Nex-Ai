@@ -59,6 +59,7 @@ export const DEFAULT_PLATFORM_SETTINGS: Record<string, any> = {
   stories_max_video_sec: 60,
   stories_max_file_mb: 50,
   registration_approval_required: true,
+  registration_auto_approve_seconds: 30,
   gifts_enabled: true,
   calls_enabled: true,
   discovery_enabled: true,
