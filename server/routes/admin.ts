@@ -329,6 +329,7 @@ adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest,
     // the dedicated deleted-account screen instead of falling into a dead session.
     // Release the original unique identifiers so the person can register again.
     db.transaction(() => {
+      const tombstoneSuffix = crypto.randomBytes(4).toString('hex');
       db.prepare(
         `UPDATE users
          SET phone = ?, username = ?, full_name = 'Deleted account',
@@ -336,7 +337,7 @@ adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest,
              status = 'rejected', suspended_until = NULL,
              suspension_reason = 'deleted_by_admin', updated_at = datetime('now')
          WHERE id = ?`
-      ).run(`deleted-${targetId}@invalid.nex`, `deleted_${targetId}`, hashPassword(crypto.randomBytes(32).toString('hex')), targetId);
+      ).run(`deleted-${targetId}-${tombstoneSuffix}@invalid.nex`, `deleted_${targetId}_${tombstoneSuffix}`, hashPassword(crypto.randomBytes(32).toString('hex')), targetId);
       logAdminAudit(adminId, 'user_deleted', 'user', targetId, { username: target.username }, req.ip || '');
     })();
     sendToUser(targetId, 'account:deleted', { userId: targetId });
