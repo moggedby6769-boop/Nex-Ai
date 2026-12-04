@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   X,
   ArrowLeft,
@@ -52,6 +52,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   onRefreshUser,
   onInspectGift,
 }) => {
+  const premiumSwipeStartX = useRef<number | null>(null);
+  const premiumSwipeStartY = useRef<number | null>(null);
   const [section, setSection] = useState<
     'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups'
   >(initialSection || 'stars');
@@ -511,6 +513,21 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
       onClick={onClose}
+      onTouchStart={(event) => {
+        if (section !== 'premium') return;
+        const touch = event.touches[0];
+        premiumSwipeStartX.current = touch.clientX;
+        premiumSwipeStartY.current = touch.clientY;
+      }}
+      onTouchEnd={(event) => {
+        if (section !== 'premium' || premiumSwipeStartX.current === null || premiumSwipeStartY.current === null) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - premiumSwipeStartX.current;
+        const dy = touch.clientY - premiumSwipeStartY.current;
+        premiumSwipeStartX.current = null;
+        premiumSwipeStartY.current = null;
+        if (dx > 90 && Math.abs(dx) > Math.abs(dy) * 1.35) onClose();
+      }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
