@@ -6703,3 +6703,168 @@ body { position:fixed; inset:0; }
 .nex-app-shell .nex-store-header { padding-top: 16px !important; }
 .nex-app-shell .nex-story-creator .nex-story-preview > .absolute.top-4 { top: 12px !important; }
 .nex-app-shell.has-active-chat > nav.nex-bottom-nav-dock { bottom: var(--nex-dock-bottom) !important; }
+
+
+/* NEX mobile navigation: both docks use one floating capsule and exact bottom offset. */
+:root { --nex-dock-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-app-shell .nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: var(--nex-dock-bottom) !important;
+  transform: translate3d(-50%,0,0) !important;
+  width: calc(100% - 32px) !important;
+  max-width: 420px !important;
+  height: 62px !important;
+  min-height: 62px !important;
+  max-height: 62px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 5px !important;
+  display: grid !important;
+  align-items: center !important;
+  gap: 3px !important;
+  border: 1px solid rgba(255,255,255,.16) !important;
+  border-radius: 999px !important;
+  background: rgba(0,0,0,.68) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(24px) saturate(115%) !important;
+  backdrop-filter: blur(24px) saturate(115%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 10px 32px rgba(0,0,0,.5) !important;
+  z-index: 220 !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock { grid-template-columns: inherit !important; }
+.nex-app-shell .nex-quiz-view > nav.nex-quiz-bottom-nav-dock { grid-template-columns: repeat(4,minmax(0,1fr)) !important; }
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
+.nex-app-shell .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  height: 50px !important;
+  min-height: 50px !important;
+  max-height: 50px !important;
+  border-radius: 16px !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+}
+.nex-app-shell > nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active,
+.nex-app-shell .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  color: #fff !important;
+  background: rgba(255,255,255,.10) !important;
+  border-color: rgba(255,255,255,.15) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+/* Quiz is already inside the shell's safe-area-adjusted workspace; don't add the top inset twice. */
+.nex-app-shell .nex-quiz-view {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+.nex-app-shell .nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position: absolute !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: var(--nex-dock-bottom) !important;
+  transform: translate3d(-50%,0,0) !important;
+}
+.nex-app-shell .nex-quiz-view > main {
+  padding-bottom: calc(62px + env(safe-area-inset-bottom,0px) + 24px) !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 > main {
+  padding-bottom: calc(62px + env(safe-area-inset-bottom,0px) + 24px) !important;
+}
+
+/* Store sheets are portalled to body so app-shell overflow cannot clip or intercept them. */
+.nex-store-overlay {
+  pointer-events: auto !important;
+  touch-action: pan-y !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+.nex-store-panel {
+  box-sizing: border-box !important;
+  position: relative !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  max-width: 440px !important;
+  min-height: 100dvh !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  pointer-events: auto !important;
+  padding-bottom: calc(24px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-store-panel > header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 2 !important;
+  padding-top: max(8px, env(safe-area-inset-top,0px)) !important;
+  background: rgba(0,0,0,.94) !important;
+  backdrop-filter: blur(18px) !important;
+}
+@media (min-width: 640px) {
+  .nex-store-overlay { align-items: center !important; padding: 16px !important; }
+  .nex-store-panel {
+    min-height: 0 !important;
+    height: auto !important;
+    max-height: 90dvh !important;
+    border-radius: 28px !important;
+  }
+}
+/* Black glass + starfield; the only accents are white and restrained warm highlights. */
+.nex-store-panel {
+  color: #fff !important;
+  background-color: rgba(0,0,0,.94) !important;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 16%,rgba(255,255,255,.72) 45%,transparent 100%),
+    radial-gradient(1px 1px at 76% 24%,rgba(255,255,255,.55) 45%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 42% 78%,rgba(255,255,255,.46) 45%,transparent 100%),
+    linear-gradient(180deg,rgba(0,0,0,.91),rgba(0,0,0,.98)) !important;
+  border-color: rgba(255,255,255,.16) !important;
+}
+.nex-store-panel [class*="bg-gradient-to-"],
+.nex-store-panel [class*="from-violet"],
+.nex-store-panel [class*="to-cyan"],
+.nex-store-panel [class*="via-violet"],
+.nex-store-panel [class*="bg-violet-"],
+.nex-store-panel [class*="bg-cyan-"],
+.nex-store-panel [class*="bg-blue-"] {
+  background: rgba(255,255,255,.045) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+.nex-store-panel [class*="text-violet-"],
+.nex-store-panel [class*="text-cyan-"],
+.nex-store-panel [class*="text-blue-"],
+.nex-store-panel [class*="text-slate-"],
+.nex-store-panel [class*="text-gray-"] { color: rgba(255,255,255,.72) !important; }
+.nex-store-panel [class*="border-violet-"],
+.nex-store-panel [class*="border-cyan-"],
+.nex-store-panel [class*="border-blue-"] { border-color: rgba(255,255,255,.15) !important; }
+.nex-store-panel .nex-pay-button {
+  color: #050505 !important;
+  background: linear-gradient(135deg,#fff,#e5e1d7) !important;
+  box-shadow: 0 6px 20px rgba(255,255,255,.12) !important;
+}
+.nex-stars-offer-card { min-height: 104px !important; }
+.nex-stars-offer-card-best {
+  border-color: rgba(255,255,255,.45) !important;
+  background: linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.045)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.14),0 12px 32px rgba(0,0,0,.34) !important;
+}
+.nex-stars-best-badge {
+  color: #fff !important;
+  border-color: rgba(255,255,255,.3) !important;
+  background: rgba(255,255,255,.12) !important;
+}
+.nex-stars-buy-button { min-width: 104px !important; }
+.nex-stars-balance { color: rgba(255,255,255,.88) !important; }
