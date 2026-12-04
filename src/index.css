@@ -6653,6 +6653,7 @@ body { position:fixed; inset:0; }
   --nex-shell-top-inset: env(safe-area-inset-top, 0px) !important;
   padding-top: var(--nex-shell-top-inset) !important;
 }
+.nex-app-shell.has-active-chat { padding-top: var(--nex-shell-top-inset) !important; }
 .nex-app-shell .nex-quiz-view {
   top: var(--nex-shell-top-inset) !important;
   height: calc(100% - var(--nex-shell-top-inset)) !important;
