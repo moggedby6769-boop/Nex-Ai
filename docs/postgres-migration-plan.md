@@ -139,3 +139,16 @@ These are repository functions only. The existing `security.ts` middleware still
 ### Timestamp type correction
 
 The PostgreSQL schema intentionally preserves the application's timestamp columns as `TEXT` for compatibility with existing response shapes. A follow-up review caught comparisons and inserts that still treated those columns as native timestamp values. Auth repository queries now cast stored expiry strings to `timestamptz` for comparisons and cast newly calculated expiry values back to text before storing them. This avoids PostgreSQL text/timestamp operator errors without changing the schema's established data representation.
+
+
+## Credential lookup and login preparation
+
+The auth repository now includes:
+- password-hash verification using the same scrypt format as the existing SQLite implementation;
+- normalized phone/username lookup for login;
+- reading the registration-approval setting from PostgreSQL with the same default behavior;
+- transactional login timestamp updates and refreshed-user retrieval.
+
+A further timestamp audit fixed session-token rotation to cast the stored TEXT expiry to `timestamptz` before comparing it with `NOW()`.
+
+The credential helper commit passed GitHub Actions TypeScript check and production build. The latest timestamp-fix commit is running CI. None of these helpers are connected to the live auth router yet; registration, login, and persistence still require route integration and real PostgreSQL integration tests.
