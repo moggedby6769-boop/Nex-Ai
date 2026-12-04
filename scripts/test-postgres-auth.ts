@@ -142,6 +142,12 @@ try {
   assert.equal(editResponse.status, 200, 'message edit should succeed');
   assert.equal((await editResponse.json() as any).message.content, 'NEX PostgreSQL edited message');
 
+  const messageSearch = await request(base, '/api/search?q=edited%20message', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(messageSearch.status, 200);
+  assert.ok((await messageSearch.json() as any).messages.some((message: any) => message.id === sentMessage.message.id));
+
   const readResponse = await request(base, `/api/chats/${savedChat.rows[0].id}/read`, {
     method: 'POST',
     headers: { authorization: `Bearer ${firstLogin.token}` },
