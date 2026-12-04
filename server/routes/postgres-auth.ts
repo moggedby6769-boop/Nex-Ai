@@ -123,7 +123,7 @@ export function createPostgresAuthRouter(pool: Pool) {
       return res.status(201).json({
         status: result.status,
         message: result.status === 'pending'
-          ? 'Registration submitted. Your account will be automatically approved in about 15 seconds. Then return to sign in.'
+          ? 'Заявка отправлена и ожидает решения администратора. Заявки обновляются в админ-панели каждые 30 секунд. После одобрения можно войти.'
           : 'Registration successful. You can now sign in.',
       });
     } catch (error: any) {
