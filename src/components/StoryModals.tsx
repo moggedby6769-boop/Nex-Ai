@@ -604,7 +604,6 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
               src={mediaUrl}
               controls
               playsInline
-              onError={() => setMediaFailed(true)}
               onLoadedMetadata={(e) => {
                 const dur = Math.floor(e.currentTarget.duration || 0);
                 setVideoDuration(dur);
