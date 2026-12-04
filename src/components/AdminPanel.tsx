@@ -349,6 +349,38 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     loadTab();
   }, [tab, userSearch, userStatusFilter, giftSearch, giftCollection, giftRarity, giftAdminOnly, giftPage]);
 
+  // Keep registration requests fresh while the pending tab is open.
+  useEffect(() => {
+    if (tab !== 'pending') return;
+    let active = true;
+    let refreshing = false;
+    const refreshPending = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const [usersData, resetsData] = await Promise.all([
+          apiFetch('/api/admin/users?status=pending'),
+          apiFetch('/api/admin/password-resets'),
+        ]);
+        if (active) {
+          setPendingUsers(usersData.users || []);
+          setResets(resetsData.resets || []);
+          setErrorBanner('');
+        }
+      } catch (err: any) {
+        if (active) setErrorBanner(err.message || 'Could not refresh pending registrations');
+      } finally {
+        refreshing = false;
+      }
+    };
+    refreshPending();
+    const timer = window.setInterval(refreshPending, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [tab]);
+
   useEffect(() => {
     if (tab !== 'quiz') return;
     const timer = window.setInterval(() => {
