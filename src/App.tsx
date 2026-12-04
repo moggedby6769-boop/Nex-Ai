@@ -14,7 +14,6 @@ import {
   X,
   ChevronDown,
   WifiOff,
-  Store,
   Archive,
   MailOpen,
   Trash2,
@@ -44,7 +43,6 @@ import { CallOverlay, type ActiveCallSession } from './components/CallOverlay';
 import { ProfileModal } from './components/ProfileModal';
 import { CreateCommunityModal } from './components/CreateCommunityModal';
 import { StoreModal } from './components/StoreModal';
-import { GiftInspectModal } from './components/GiftInspectModal';
 import type {
   ChatMessage,
   ChatSummary,
@@ -65,6 +63,9 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<SelfUser | null>(null);
   const [accounts, setAccounts] = useState<VaultAccount[]>([]);
   const [addAccountMode, setAddAccountMode] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(() => {
+    try { return localStorage.getItem('nex-account-deleted') === '1'; } catch { return false; }
+  });
 
   const [activeTab, setActiveTab] = useState<MainTab>('chats');
   const [chats, setChats] = useState<ChatSummary[]>([]);
@@ -103,12 +104,11 @@ export default function App() {
   // Modals
   const [profileModalUserId, setProfileModalUserId] = useState<number | null>(null);
   const [showCommunityModal, setShowCommunityModal] = useState(false);
-  const [inspectGiftId, setInspectGiftId] = useState<number | null>(null);
   const [storeModalConfig, setStoreModalConfig] = useState<{
     open: boolean;
-    section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
+    section: 'stars' | 'premium';
     recipientId?: number | null;
-  }>({ open: false, section: 'gifts', recipientId: null });
+  }>({ open: false, section: 'stars', recipientId: null });
 
   // WebRTC Active Call
   const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(null);
@@ -141,8 +141,21 @@ export default function App() {
   const loadMe = useCallback(async () => {
     try {
       const data = await apiFetch('/api/auth/me');
-      setCurrentUser(data.user || null);
-      setAccounts(data.accounts || []);
+      if (data.token !== undefined) setInMemoryToken(data.token || null);
+      if (data.accountDeleted) {
+        setInMemoryToken(null);
+        setAccountDeleted(true);
+        try { localStorage.setItem('nex-account-deleted', '1'); } catch {}
+        setCurrentUser(null);
+        setAccounts([]);
+      } else {
+        if (data.user) {
+          setAccountDeleted(false);
+          try { localStorage.removeItem('nex-account-deleted'); } catch {}
+        }
+        setCurrentUser(data.user || null);
+        setAccounts(data.accounts || []);
+      }
     } catch {
       setCurrentUser(null);
     } finally {
@@ -241,7 +254,9 @@ export default function App() {
         try {
           const { event, payload } = JSON.parse(evt.data);
 
-          if (event === 'message:new') {
+          if (event === 'account:deleted') {
+            loadMe();
+          } else if (event === 'message:new') {
             const { chatId, message } = payload;
             setMessagesByChat((prev) => {
               const existing = prev[chatId] || [];
@@ -569,8 +584,12 @@ export default function App() {
       setMessagesByChat({});
       setCurrentUser(data.user);
       setAccounts(data.accounts || []);
+      setAccountDeleted(false);
+      try { localStorage.removeItem('nex-account-deleted'); } catch {}
     } catch (err) {
       showToastError(err);
+      setAccounts((prev) => prev.filter((account) => account.id !== userId));
+      await loadMe();
     }
   };
 
@@ -633,10 +652,26 @@ export default function App() {
     );
   }
 
+  if (accountDeleted && !addAccountMode) {
+    return (
+      <div className="nex-deleted-account-screen relative flex min-h-[100dvh] w-full flex-col items-center justify-between overflow-hidden px-6 py-8 text-white">
+        <div className="nex-deleted-account-stars pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center text-center">
+          <div className="mb-6 grid h-20 w-20 place-items-center rounded-[28px] border border-white/15 bg-white/[0.06] text-3xl">✦</div>
+          <p className="text-[10px] font-bold tracking-[.28em] text-white/40">NEX ACCOUNT</p>
+          <h1 className="mt-4 text-2xl font-black">Ваш аккаунт был удалён</h1>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/55">Этот аккаунт был удалён администратором. Вы можете создать новый аккаунт и снова пользоваться NEX.</p>
+        </div>
+        <button type="button" onClick={() => setAddAccountMode(true)} className="relative z-10 min-h-14 w-full max-w-md rounded-2xl bg-white px-5 py-4 text-sm font-black text-black transition active:scale-[.98]">Создать новый аккаунт</button>
+      </div>
+    );
+  }
+
   if (!currentUser || addAccountMode) {
     return (
       <AuthScreen
         isAddAccountMode={addAccountMode}
+        initialMode={accountDeleted ? 'register' : 'login'}
         onCancelAddAccount={() => setAddAccountMode(false)}
         initialLang={currentUser?.language || 'en'}
         onAuthenticated={(user, accs) => {
@@ -645,6 +680,8 @@ export default function App() {
           setMessagesByChat({});
           setCurrentUser(user);
           setAccounts(accs);
+          setAccountDeleted(false);
+          try { localStorage.removeItem('nex-account-deleted'); } catch {}
           setActiveTab('chats');
         }}
       />
@@ -748,13 +785,6 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setStoreModalConfig({ open: true, section: 'gifts', recipientId: null })}
-                  className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-amber-500 hover:opacity-85 transition"
-                  title={t(currentUser.language, 'nexStore')}
-                >
-                  <Store className="w-4 h-4" />
-                </button>
                 <button
                   onClick={() => setShowCommunityModal(true)}
                   className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-800 dark:text-white hover:opacity-85 transition"
@@ -1099,8 +1129,6 @@ export default function App() {
               onClearCustomizePanel={() => setChatOpenCustomizePanel(null)}
               onStartCall={(peerId, type, cid) => startCall(peerId, type, cid)}
               onOpenUserProfile={(uid) => setProfileModalUserId(uid)}
-              onOpenSendGift={(uid) => setStoreModalConfig({ open: true, section: 'gifts', recipientId: uid })}
-              onInspectGift={(invId) => setInspectGiftId(invId)}
               wsSend={wsSend}
             />
           ) : activeTab === 'chats' ? (
@@ -1475,8 +1503,7 @@ export default function App() {
           onClose={() => setProfileModalUserId(null)}
           onStartChat={openPrivateChatWith}
           onStartCall={(uid, type) => startCall(uid, type)}
-          onSendGift={(uid) => setStoreModalConfig({ open: true, section: 'gifts', recipientId: uid })}
-          onInspectGift={(invId) => setInspectGiftId(invId)}
+          onSendGift={() => {}}
           onProfileUpdated={loadMe}
         />
       )}
@@ -1499,23 +1526,8 @@ export default function App() {
           currentUser={currentUser}
           initialSection={storeModalConfig.section}
           preselectedRecipientId={storeModalConfig.recipientId}
-          onClose={() => setStoreModalConfig({ open: false, section: 'gifts', recipientId: null })}
+          onClose={() => setStoreModalConfig({ open: false, section: 'stars', recipientId: null })}
           onRefreshUser={loadMe}
-          onInspectGift={(invId) => setInspectGiftId(invId)}
-        />
-      )}
-
-      {/* 3D Collectible Gift Inspection & Opening Modal */}
-      {inspectGiftId !== null && (
-        <GiftInspectModal
-          inventoryId={inspectGiftId}
-          currentUserId={currentUser.id}
-          onClose={() => setInspectGiftId(null)}
-          onMutated={() => {
-            loadMe();
-            loadChats();
-            if (selectedChatId) loadMessages(selectedChatId);
-          }}
         />
       )}
 
