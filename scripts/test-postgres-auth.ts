@@ -359,6 +359,19 @@ try {
   });
   assert.equal(reports.status, 200, 'admin reports should load');
 
+  const reportSeed = await pool.query(
+    "INSERT INTO reports (reporter_id,target_type,target_id,reason,details) VALUES ($1,'user',$2,'CI review','Test moderation workflow') RETURNING id",
+    [firstLogin.user.id,secondLogin.user.id],
+  );
+  const resolveReport = await request(base, `/api/admin/reports/${reportSeed.rows[0].id}/resolve`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ status: 'reviewing', note: 'CI moderation review' }),
+  });
+  assert.equal(resolveReport.status, 200, 'admin should update report review status');
+  const reportAfterReview = await pool.query('SELECT status,resolution_note,resolved_by FROM reports WHERE id=$1',[reportSeed.rows[0].id]);
+  assert.equal(reportAfterReview.rows[0].status,'reviewing');
+  assert.equal(reportAfterReview.rows[0].resolution_note,'CI moderation review');
+
   const communitySeed = await pool.query(
     "INSERT INTO chats (type,title,created_by) VALUES ('group','CI Community',$1) RETURNING id",
     [firstLogin.user.id],
