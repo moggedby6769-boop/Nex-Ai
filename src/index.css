@@ -6634,3 +6634,5 @@ body { position:fixed; inset:0; }
 .nex-story-viewer-header,
 .nex-store-header { padding-top: calc(var(--nex-safe-area-top) + 16px) !important; }
 .nex-story-creator .nex-story-preview > .absolute.top-4 { top: calc(var(--nex-safe-area-top) + 12px) !important; }
+
+.nex-app-shell .nex-chat-screen { padding-top: 0 !important; }
