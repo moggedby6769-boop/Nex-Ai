@@ -102,6 +102,17 @@ async function main() {
     const before = await pool.query('SELECT COUNT(*)::int AS count FROM users');
     assert.equal(before.rows[0].count, 0, 'Dry-run must not write any rows');
 
+    const usersFile = path.join(exportDir, 'users.json');
+    const originalUsersFile = fs.readFileSync(usersFile, 'utf8');
+    fs.writeFileSync(usersFile, originalUsersFile.replace('Import User 701', 'Tampered User 701'));
+    const checksumRefused = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir], {
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: testDatabaseUrl },
+    });
+    assert.notEqual(checksumRefused.status, 0, 'Importer must reject a modified export file');
+    assert.match(checksumRefused.stderr + checksumRefused.stdout, /SHA-256 checksum mismatch/i);
+    fs.writeFileSync(usersFile, originalUsersFile);
+
     const execute = spawnSync('bun', ['run', 'scripts/import-postgres.ts', exportDir, '--execute'], { encoding: 'utf8', env: { ...process.env, DATABASE_URL: testDatabaseUrl } });
     assert.equal(execute.status, 0, 'Importer execute should succeed: ' + execute.stderr + execute.stdout);
 
