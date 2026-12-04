@@ -125,6 +125,25 @@ export function createPostgresAdminRouter(pool: Pool) {
     } catch { return res.status(503).json({error:'Registration could not be rejected.'}); }
   });
 
+  router.delete('/users/:id', createPostgresRequireSeniorAdmin(pool), async (req: AdminReq,res: Response) => {
+    const targetId=Number(req.params.id), adminId=Number(req.authUser!.id);
+    if(!Number.isInteger(targetId)||targetId<=0)return res.status(400).json({error:'Invalid user ID.'});
+    if(targetId===adminId)return res.status(403).json({error:'You cannot delete your own administrator account.'});
+    try {
+      const result=await withPostgresTransaction(pool,async client=>{
+        const target=await client.query('SELECT id,username,role FROM users WHERE id=$1 FOR UPDATE',[targetId]);
+        if(!target.rows[0])return 'missing';
+        if(target.rows[0].role!=='user')return 'protected';
+        await client.query('DELETE FROM users WHERE id=$1',[targetId]);
+        await audit(client,adminId,'user_deleted','user',targetId,{username:target.rows[0].username},req.ip||'');
+        return 'ok';
+      });
+      if(result==='missing')return res.status(404).json({error:'User not found.'});
+      if(result==='protected')return res.status(403).json({error:'Only ordinary user accounts can be deleted.'});
+      return res.json({success:true});
+    } catch { return res.status(503).json({error:'Account could not be deleted. Check related account data and try again.'}); }
+  });
+
   router.post('/users/:id/status', async (req: AdminReq,res: Response) => {
     const adminId=Number(req.authUser!.id), targetId=Number(req.params.id);
     const status=String(req.body?.status||'');
