@@ -35,6 +35,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   className = '',
 }) => {
   const [imageFailed, setImageFailed] = React.useState(false);
+  React.useEffect(() => setImageFailed(false), [src]);
   const initials = (name || 'N')
     .split(' ')
     .filter(Boolean)
@@ -66,7 +67,7 @@ export const Avatar: React.FC<AvatarProps> = ({
         />
       ) : (
         <div
-          className={`${sizeMap[size]} rounded-full flex items-center justify-center font-display font-semibold bg-gradient-to-br from-slate-700 to-slate-800 text-slate-100 border border-white/10 ${ringClass}`}
+          className={`${sizeMap[size]} rounded-full flex items-center justify-center font-display font-semibold bg-gradient-to-br from-indigo-600 via-violet-600 to-cyan-600 text-white border border-white/20 shadow-[0_2px_12px_rgba(99,102,241,.28)] ${ringClass}`}
         >
           {initials}
         </div>
