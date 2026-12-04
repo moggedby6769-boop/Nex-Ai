@@ -30,16 +30,18 @@ while (queue.length) {
   visited.add(file);
 
   const relative = path.relative(root, file).replace(/\\/g, '/');
-  if (/(^|\/)db\.ts$/i.test(relative)
-    || /(^|\/)server\/routes\/(auth|social|messaging|stories|economy|admin|quiz)\.ts$/i.test(relative)
-    || /(^|\/)server\/(realtime|security)\.ts$/i.test(relative)) {
+  if (/(^|\\/)db\\.ts$/i.test(relative)
+    || /(^|\\/)server\\/routes\\/(auth|social|messaging|stories|economy|admin|quiz)\\.ts$/i.test(relative)
+    || /(^|\\/)server\\/(realtime|security)\\.ts$/i.test(relative)) {
     violations.push('PostgreSQL runtime reaches SQLite module: ' + relative);
   }
 
   const source = fs.readFileSync(file, 'utf8');
-  const importPattern = /(?:from\s*|import\s*)['"]([^'"]+)['"]/g;
+  // Type-only imports are erased by TypeScript and do not create runtime dependencies.
+  const importPattern = /\\b(?:import|export)\\s+(type\\s+)?(?:[^'"]*?\\s+from\\s+)?['"]([^'"]+)['"]/g;
   for (const match of source.matchAll(importPattern)) {
-    const specifier = match[1];
+    if (match[1]) continue;
+    const specifier = match[2];
     if (specifier === 'better-sqlite3') {
       violations.push(relative + ' imports better-sqlite3 directly');
       continue;
