@@ -28,12 +28,12 @@ app.use(express.json());
 app.use('/api/auth', createPostgresAuthRouter(pool));
 app.use('/api', createPostgresMediaRouter(pool));
 app.use('/api', createPostgresEconomyRouter(pool));
-app.use('/api', createPostgresMessagingRouter(pool));
 app.use('/api', createPostgresSocialRouter(pool));
+app.use('/api', createPostgresMessagingRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
-app.use('/api/quiz', createPostgresQuizRouter(pool));
 app.use('/api/admin', createPostgresAdminRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
+app.use('/api/quiz', createPostgresQuizRouter(pool));
 const server = createServer(app);
 
 function cookieFrom(response: Response): string {
