@@ -3,7 +3,7 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
-import { createPostgresPool, initializePostgresSchema, verifyPostgresConnection, withPostgresTransaction } from './server/postgres.ts';
+import { createPostgresPool, initializePostgresSchema, initializePostgresEconomyCatalog, verifyPostgresConnection, withPostgresTransaction } from './server/postgres.ts';
 import { attachPostgresWebSocketServer, sendPostgresToUser } from './server/postgres-realtime.ts';
 import { createPostgresAuthRouter } from './server/routes/postgres-auth.ts';
 import { createPostgresSocialRouter } from './server/routes/postgres-social.ts';
@@ -24,6 +24,9 @@ async function startServer() {
   const pool = createPostgresPool();
   await verifyPostgresConnection(pool);
   await initializePostgresSchema(pool);
+  if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
+    await initializePostgresEconomyCatalog(pool);
+  }
 
   const autoApprovePendingRegistrations = async () => {
     try {
