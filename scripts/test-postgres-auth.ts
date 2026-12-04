@@ -273,6 +273,23 @@ try {
   assert.ok(Array.isArray(adminEconomyBody.telegramOrders));
   assert.ok(Array.isArray(adminEconomyBody.ledger));
 
+  const adminOverview = await request(base, '/api/admin/overview', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminOverview.status, 200, 'admin dashboard overview should load');
+  assert.ok((await adminOverview.json() as any).overview.totalUsers >= 2);
+
+  const adminUsers = await request(base, '/api/admin/users', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminUsers.status, 200, 'admin user list should load');
+  assert.ok((await adminUsers.json() as any).users.some((user: any) => user.id === secondLogin.user.id));
+
+  const registrationHistory = await request(base, '/api/admin/registrations-history', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(registrationHistory.status, 200);
+
   const auditLogs = await request(base, '/api/admin/audit-logs', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
