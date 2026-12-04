@@ -118,6 +118,20 @@ try {
   const missingMedia = await request(base, '/api/media/nex-ci-missing.pdf');
   assert.equal(missingMedia.status, 404, 'media route should safely report missing files');
 
+  const protectedRouteChecks = [
+    '/api/auth/me',
+    '/api/me',
+    '/api/chats',
+    '/api/stories',
+    '/api/marketplace/config',
+    '/api/quiz/progress',
+    '/api/admin/overview',
+  ];
+  for (const route of protectedRouteChecks) {
+    const response = await request(base, route);
+    assert.equal(response.status, 401, `unauthenticated request to ${route} must be rejected`);
+  }
+
   const suffix = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
   const phone1 = `+99890${suffix.slice(-7).padStart(7, '0')}`;
   const phone2 = `+99891${suffix.slice(-7).padStart(7, '0')}`;
@@ -263,6 +277,11 @@ try {
   const secondLogin = await login2.json() as any;
   const sharedCookie = cookieFrom(login2) || firstCookie;
   assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
+
+  const ordinaryUserAdminAccess = await request(base, '/api/admin/overview', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(ordinaryUserAdminAccess.status, 403, 'ordinary users must not access administrator APIs');
 
   const realtimeChat = await pool.query(
     "INSERT INTO chats (type,title,created_by) VALUES ('group','CI Realtime Group',$1) RETURNING id",
