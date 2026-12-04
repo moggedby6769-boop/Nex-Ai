@@ -911,5 +911,30 @@ export function createPostgresMessagingRouter(pool: Pool) {
     }
   });
 
+
+  router.get('/calls/ice-config', (_req: Request,res: Response) => {
+    const iceServers:any[]=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
+    const turnUrl=(process.env.TURN_SERVER_URL||'').trim();
+    const turnUser=(process.env.TURN_USERNAME||'').trim();
+    const turnCred=(process.env.TURN_CREDENTIAL||'').trim();
+    const turnConfigured=Boolean(turnUrl&&turnUser&&turnCred);
+    if(turnConfigured)iceServers.push({urls:turnUrl,username:turnUser,credential:turnCred});
+    return res.json({iceServers,turnConfigured,missingCredentials:turnConfigured?[]:['TURN_SERVER_URL','TURN_USERNAME','TURN_CREDENTIAL']});
+  });
+
+  router.get('/calls/history', async (req: Request,res: Response) => {
+    const userId=Number((req as any).authUser.id);
+    try {
+      const calls=await pool.query(
+        "SELECT cl.*,c1.full_name AS caller_name,c1.username AS caller_username,c1.avatar_url AS caller_avatar,"+
+        "c2.full_name AS callee_name,c2.username AS callee_username,c2.avatar_url AS callee_avatar "+
+        "FROM calls cl JOIN users c1 ON c1.id=cl.caller_id JOIN users c2 ON c2.id=cl.callee_id "+
+        "WHERE cl.caller_id=$1 OR cl.callee_id=$1 ORDER BY cl.started_at DESC LIMIT 40",
+        [userId],
+      );
+      return res.json({calls:calls.rows.map(row=>({...row,id:Number(row.id),caller_id:Number(row.caller_id),callee_id:Number(row.callee_id)}))});
+    } catch { return res.status(503).json({error:'Call history is temporarily unavailable.'}); }
+  });
+
   return router;
 }
