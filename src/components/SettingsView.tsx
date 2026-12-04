@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   User,
   KeyRound,
@@ -976,7 +977,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </div>
                     </div>
                     <span className="text-[11px] text-slate-400 font-mono-nums shrink-0">
-                      {new Date(c.started_at + 'Z').toLocaleDateString()}
+                      {formatNexDate(c.started_at)}
                     </span>
                   </div>
                 );
@@ -1069,7 +1070,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {s.is_current && <span className="text-[11px] text-[#007AFF]">This Device</span>}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono-nums truncate">
-                    {s.ip_address || 'Local'} · Active {new Date(s.last_active_at + 'Z').toLocaleString()}
+                    {s.ip_address || 'Local'} · Active {formatNexDateTime(s.last_active_at)}
                   </div>
                 </div>
                 {!s.is_current && (
