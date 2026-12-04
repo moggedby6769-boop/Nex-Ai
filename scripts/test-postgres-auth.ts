@@ -449,6 +449,26 @@ try {
   });
   assert.equal(patchPlan.status, 200, 'admin should update Premium plan');
 
+  const initiatePayment = await request(base, '/api/payments/initiate', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ provider: 'click', itemType: 'stars_package', itemId: packageId, idempotencyKey: `ci-initiate-${suffix}` }),
+  });
+  assert.equal(initiatePayment.status, 424, 'payment initiation should explain missing merchant credentials');
+  const initiatedBody = await initiatePayment.json() as any;
+  assert.equal(initiatedBody.status, 'awaiting_provider_credentials');
+  const retryPayment = await request(base, '/api/payments/initiate', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ provider: 'click', itemType: 'stars_package', itemId: packageId, idempotencyKey: `ci-initiate-${suffix}` }),
+  });
+  assert.equal(retryPayment.status, 200, 'payment initiation should be idempotent');
+
+  const telegramOrderRequest = await request(base, '/api/telegram-orders', {
+    method: 'POST', headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ itemType: 'stars_package', itemId: packageId, reason: 'CI manual payment', idempotencyKey: `ci-telegram-request-${suffix}` }),
+  });
+  assert.equal(telegramOrderRequest.status, 201, 'user should create a manual Telegram purchase order');
+  assert.ok((await telegramOrderRequest.json() as any).telegramUrl.includes('SkinPorts'));
+
   const paymentSeed = await pool.query(
     "INSERT INTO payment_transactions (user_id,provider,item_type,item_id,amount_uzs,status,idempotency_key) VALUES ($1,'click','stars_package',$2,12000,'verified',$3) RETURNING id",
     [secondLogin.user.id,packageId,`ci-payment-${suffix}`],
