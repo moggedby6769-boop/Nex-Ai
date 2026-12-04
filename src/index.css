@@ -7078,3 +7078,41 @@ body > .nex-store-overlay .nex-store-panel > header {
 @media (max-width: 380px) {
   body > .nex-bottom-nav-dock { left: 10px !important; right: 10px !important; }
 }
+
+/* Bottom navigation only: both React portals are direct body children, so no screen transform can move them. */
+:root {
+  --nex-dock-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+body > nav.nex-bottom-nav-dock,
+body > .nex-bottom-nav-dock {
+  position: fixed !important;
+  left: 50% !important;
+  right: auto !important;
+  top: auto !important;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+  transform: translate3d(-50%, 0, 0) !important;
+  width: calc(100% - 32px) !important;
+  max-width: 420px !important;
+  height: 62px !important;
+  min-height: 62px !important;
+  max-height: 62px !important;
+  margin: 0 !important;
+  padding: 5px !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  align-items: center !important;
+  gap: 3px !important;
+  z-index: 1000000 !important;
+  transition: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
+body > .nex-bottom-nav-dock .nex-bottom-nav-item {
+  min-width: 0 !important;
+  height: 50px !important;
+  min-height: 50px !important;
+  max-height: 50px !important;
+}
+body > .nex-bottom-nav-dock.nex-quiz-bottom-nav-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
