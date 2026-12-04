@@ -187,6 +187,27 @@ export default function App() {
     loadMe();
   }, [loadMe]);
 
+  // Revalidate on foreground and periodically so a deleted account is cleared
+  // even if the realtime socket was offline when the administrator removed it.
+  useEffect(() => {
+    if (!currentUser) return;
+    const verifyCurrentAccount = async () => {
+      try {
+        const data = await apiFetch('/api/auth/me');
+        if (data.accountDeleted || data.user?.id !== currentUser.id) loadMe();
+      } catch {}
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') verifyCurrentAccount();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const interval = window.setInterval(verifyCurrentAccount, 30000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(interval);
+    };
+  }, [currentUser?.id, loadMe]);
+
   const loadChats = useCallback(async () => {
     if (!currentUser) return;
     try {
