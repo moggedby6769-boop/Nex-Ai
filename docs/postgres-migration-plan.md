@@ -98,3 +98,12 @@ bun run db:verify-postgres-schema
 It checks that all 49 source tables are represented exactly once, all 17 indexes are present, foreign keys target declared tables in dependency order, the expected 29 generated identity columns exist, and obvious SQLite-only syntax has not leaked into the PostgreSQL DDL.
 
 This is a static schema check only. It does not connect to Railway, execute DDL, or prove that runtime queries have been ported.
+
+
+## PostgreSQL connection foundation
+
+- Added `pg` and `@types/pg` to the migration branch dependencies; Bun regenerated and committed `bun.lock` through the isolated lock-sync workflow.
+- Added `server/postgres.ts` with a bounded connection pool, safe BIGINT parsing, connection verification, explicit schema initialization, and a transaction helper.
+- This module is intentionally not imported by `server.ts`. Startup, API routes, and Railway production remain on SQLite.
+- GitHub Actions typecheck and production build passed for the new connection module.
+- Next implementation stage: convert authentication/session data access and middleware to async PostgreSQL operations, then continue route-by-route. Do not switch runtime storage until all routes/background jobs are migrated and integration-tested against Railway PostgreSQL.
