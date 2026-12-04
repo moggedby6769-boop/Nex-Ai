@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { createPostgresPool, initializePostgresSchema } from '../server/postgres.ts';
 import { createPostgresAuthRouter } from '../server/routes/postgres-auth.ts';
 import { createPostgresMessagingRouter } from '../server/routes/postgres-messaging.ts';
+import { createPostgresSocialRouter } from '../server/routes/postgres-social.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
@@ -19,6 +20,7 @@ const app = express();
 app.use(express.json());
 app.use('/api/auth', createPostgresAuthRouter(pool));
 app.use('/api/messaging', createPostgresMessagingRouter(pool));
+app.use('/api/social', createPostgresSocialRouter(pool));
 const server = createServer(app);
 
 function cookieFrom(response: Response): string {
@@ -158,6 +160,41 @@ try {
   const secondLogin = await login2.json() as any;
   const sharedCookie = cookieFrom(login2) || firstCookie;
   assert.equal(secondLogin.accounts.length, 2, 'both accounts should be attached to the device vault');
+
+  const profileResponse = await request(base, '/api/social/me', {
+    method: 'PATCH',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ bio: 'NEX PostgreSQL profile test', language: 'ru' }),
+  });
+  assert.equal(profileResponse.status, 200, 'profile update should succeed');
+  const profileBody = await profileResponse.json() as any;
+  assert.equal(profileBody.user.bio, 'NEX PostgreSQL profile test');
+  assert.equal(profileBody.user.language, 'ru');
+
+  const contactRequestResponse = await request(base, '/api/social/contacts/request', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ userId: secondLogin.user.id }),
+  });
+  assert.equal(contactRequestResponse.status, 200, 'contact request should be created');
+  assert.equal((await contactRequestResponse.json() as any).status, 'pending');
+
+  const incomingContacts = await request(base, '/api/social/contacts', {
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+  });
+  assert.equal(incomingContacts.status, 200);
+  const incomingBody = await incomingContacts.json() as any;
+  assert.equal(incomingBody.incomingRequests.length, 1);
+  const acceptContact = await request(base, '/api/social/contacts/respond', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secondLogin.token}` },
+    body: JSON.stringify({ requestId: incomingBody.incomingRequests[0].id, action: 'accept' }),
+  });
+  assert.equal(acceptContact.status, 200, 'contact request should be accepted');
+  const acceptedContacts = await request(base, '/api/social/contacts', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.ok((await acceptedContacts.json() as any).contacts.some((contact: any) => contact.id === secondLogin.user.id));
 
   const savedChatResponse = await request(base, '/api/messaging/chats/saved', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
