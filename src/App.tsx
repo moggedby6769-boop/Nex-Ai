@@ -269,6 +269,10 @@ export default function App() {
           const { event, payload } = JSON.parse(evt.data);
 
           if (event === 'account:deleted') {
+            // Stop the old authenticated socket immediately; /me will clear
+            // the cookie and switch to the dedicated account-deleted screen.
+            ws.close();
+            setInMemoryToken(null);
             loadMe();
           } else if (event === 'message:new') {
             const { chatId, message } = payload;
