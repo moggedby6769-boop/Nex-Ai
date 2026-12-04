@@ -41,6 +41,52 @@ async function notifyAdmins(pool: Pool, order: any, buyer: any) {
 
 export function createPostgresEconomyRouter(pool: Pool) {
   const router = Router();
+
+  router.post('/payments/webhook/:provider', async (req: Request,res: Response) => {
+    const provider=String(req.params.provider||'').toLowerCase();
+    if(!['click','payme','paynet'].includes(provider))return res.status(400).json({error:'Unknown payment provider.'});
+    const secrets:Record<string,string|undefined>={click:process.env.CLICK_SECRET_KEY,payme:process.env.PAYME_SECRET_KEY,paynet:process.env.PAYNET_SECRET_KEY};
+    const secret=(secrets[provider]||'').trim();
+    if(!secret)return res.status(503).json({error:provider.toUpperCase()+' merchant secret is not configured on the server.'});
+    const signature=String(req.headers['x-nex-signature']||req.body?.sign_string||'');
+    const payload=JSON.stringify({txId:req.body?.transactionId,providerTxId:req.body?.providerTxId,status:req.body?.status});
+    const expected=crypto.createHmac('sha256',secret).update(payload).digest('hex');
+    if(!signature||signature.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected)))return res.status(401).json({error:'Invalid payment webhook signature.'});
+    const txId=Number(req.body?.transactionId),providerTxId=String(req.body?.providerTxId||'').trim(),status=String(req.body?.status||'');
+    if(!Number.isSafeInteger(txId)||txId<1)return res.status(400).json({error:'Invalid payment transaction ID.'});
+    try{
+      const result=await withPostgresTransaction(pool,async client=>{
+        const found=await client.query('SELECT * FROM payment_transactions WHERE id=$1 AND provider=$2 FOR UPDATE',[txId,provider]);
+        const tx=found.rows[0];if(!tx)return {kind:'missing'};
+        if(tx.status==='verified')return {kind:'verified',userId:Number(tx.user_id),idempotent:true};
+        if(status!=='verified'){
+          await client.query("UPDATE payment_transactions SET status='failed',provider_tx_id=$1,error_message=$2,updated_at=CURRENT_TIMESTAMP::text WHERE id=$3",[providerTxId,String(req.body?.error||'Provider declined payment'),txId]);
+          return {kind:'failed'};
+        }
+        if(tx.item_type==='stars_package'){
+          const pkg=await client.query('SELECT * FROM stars_packages WHERE id=$1',[Number(tx.item_id)]);
+          if(!pkg.rows[0])return {kind:'item'};
+          const amount=Number(pkg.rows[0].stars_amount)+Number(pkg.rows[0].bonus_stars||0);
+          await client.query('INSERT INTO stars_wallets (user_id,balance,total_earned,total_spent) VALUES ($1,0,0,0) ON CONFLICT (user_id) DO NOTHING',[Number(tx.user_id)]);
+          const wallet=await client.query('UPDATE stars_wallets SET balance=balance+$1,total_earned=total_earned+$1,updated_at=CURRENT_TIMESTAMP::text WHERE user_id=$2 RETURNING balance',[amount,Number(tx.user_id)]);
+          await client.query("INSERT INTO stars_ledger (user_id,amount,balance_after,tx_type,reference_id,idempotency_key,description,actor_id) VALUES ($1,$2,$3,'purchase',$4,$5,$6,$1) ON CONFLICT (idempotency_key) DO NOTHING",[Number(tx.user_id),amount,Number(wallet.rows[0].balance),'pay:'+txId,'pay_stars:'+txId,'Purchased '+pkg.rows[0].name+' via '+provider.toUpperCase()]);
+        }else if(tx.item_type==='premium_plan'){
+          const plan=await client.query('SELECT * FROM premium_plans WHERE id=$1',[Number(tx.item_id)]);
+          if(!plan.rows[0])return {kind:'item'};
+          await client.query("UPDATE users SET is_premium=1,premium_plan_id=$1,premium_expires_at=(GREATEST(COALESCE(premium_expires_at::timestamptz,NOW()),NOW()) + ($2::bigint * INTERVAL '1 day'))::text,updated_at=CURRENT_TIMESTAMP::text WHERE id=$3",[Number(plan.rows[0].id),Number(plan.rows[0].duration_days),Number(tx.user_id)]);
+        }
+        await client.query("UPDATE payment_transactions SET status='verified',provider_tx_id=$1,error_message='',updated_at=CURRENT_TIMESTAMP::text WHERE id=$2",[providerTxId,txId]);
+        const notification=await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) VALUES ($1,'payment','Payment Confirmed',$2,$3) RETURNING *",[Number(tx.user_id),'Your '+provider.toUpperCase()+' payment (#'+txId+') has been verified.',JSON.stringify({transactionId:txId})]);
+        return {kind:'verified',userId:Number(tx.user_id),notification:notification.rows[0],idempotent:false};
+      });
+      if(result.kind==='missing')return res.status(404).json({error:'Payment transaction not found.'});
+      if(result.kind==='item')return res.status(404).json({error:'Payment item no longer exists.'});
+      if(result.kind==='failed')return res.json({success:true,status:'failed'});
+      if(result.notification)sendPostgresToUser(result.userId,'notification:new',result.notification);
+      return res.json({success:true,status:'verified',idempotent:Boolean(result.idempotent)});
+    }catch{return res.status(503).json({error:'Payment webhook could not be processed.'});}
+  });
+
   router.use(createPostgresRequireAuth(pool));
 
   router.get('/marketplace/config', (_req: AuthReq, res: Response) => {
@@ -587,6 +633,71 @@ export function createPostgresEconomyRouter(pool: Pool) {
       await sendPostgresToChatMembers(pool,out.chatId,'message:new',{chatId:out.chatId,message:{id:out.msgId,chat_id:out.chatId,sender_id:userId,sender_name:req.authUser!.full_name,sender_username:req.authUser!.username,type:'gift',content:message||('Sent 3D Collectible: '+out.name),metadata:out.giftMeta,reactions:[],created_at:new Date().toISOString()}});
       return res.json({success:true});
     }catch{return res.status(503).json({error:'Gift transfer failed.'});}
+  });
+
+
+  router.post('/telegram-orders', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),itemType=String(req.body?.itemType||''),itemId=Number(req.body?.itemId);
+    const key=String(req.body?.idempotencyKey||crypto.randomUUID()).slice(0,128),reason=String(req.body?.reason||'').trim().slice(0,500);
+    if(!['stars_package','premium_plan'].includes(itemType)||!Number.isSafeInteger(itemId)||itemId<1||!key)return res.status(400).json({error:'Invalid purchase request.'});
+    try{
+      const result=await withPostgresTransaction(pool,async client=>{
+        const table=itemType==='stars_package'?'stars_packages':'premium_plans';
+        const itemResult=await client.query('SELECT * FROM '+table+' WHERE id=$1 AND is_enabled=1',[itemId]);
+        const item=itemResult.rows[0];if(!item)return {kind:'missing'};
+        const existing=await client.query('SELECT * FROM telegram_purchase_orders WHERE user_id=$1 AND idempotency_key=$2',[userId,key]);
+        if(existing.rows[0])return {kind:'ok',order:existing.rows[0],item};
+        const inserted=await client.query('INSERT INTO telegram_purchase_orders (user_id,item_type,item_id,item_name,amount_uzs,reason,idempotency_key) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',[userId,itemType,itemId,item.name,Number(item.price_uzs),reason,key]);
+        const order=inserted.rows[0],description=itemType==='stars_package'?(Number(item.stars_amount)+' NEX Stars'+(Number(item.bonus_stars)?' + '+Number(item.bonus_stars)+' bonus':'')):('NEX Premium: '+Number(item.duration_days)+' days');
+        const buyer=await client.query('SELECT username FROM users WHERE id=$1',[userId]);
+        const detail='#'+order.id+' · @'+(buyer.rows[0]?.username||'user')+' · '+description+' · '+Number(item.price_uzs).toLocaleString('en-US')+' UZS · Причина: '+(reason||'не указана');
+        await client.query("INSERT INTO notifications (user_id,type,title,body,data_json) SELECT id,'telegram_purchase_order','Новая заявка на покупку',$1,$2 FROM users WHERE role IN ('admin','super_admin','moderator') AND status='approved'",[detail,JSON.stringify({orderId:Number(order.id),userId,itemType,itemId})]);
+        return {kind:'ok',order,item};
+      });
+      if(result.kind==='missing')return res.status(404).json({error:'Selected package or plan not found.'});
+      const description=itemType==='stars_package'?(Number(result.item.stars_amount)+' NEX Stars'+(Number(result.item.bonus_stars)?' + '+Number(result.item.bonus_stars)+' bonus':'')):('NEX Premium '+Number(result.item.duration_days)+' days');
+      const message='Здравствуйте! Хочу оформить заказ в NEX: '+description+'. Сумма: '+Number(result.item.price_uzs).toLocaleString('en-US')+' UZS. Заказ #'+result.order.id+'.';
+      return res.status(201).json({success:true,orderId:Number(result.order.id),status:result.order.status,telegramUrl:'https://t.me/SkinPorts?text='+encodeURIComponent(message)});
+    }catch{return res.status(503).json({error:'Purchase request could not be created.'});}
+  });
+
+  router.post('/payments/initiate', async (req: AuthReq,res: Response) => {
+    const userId=Number(req.authUser!.id),provider=String(req.body?.provider||'').toLowerCase(),itemType=String(req.body?.itemType||''),itemId=Number(req.body?.itemId);
+    const raw=req.body?.idempotencyKey,key=typeof raw==='string'&&raw.trim()?raw.trim():crypto.randomUUID();
+    if(key.length>128)return res.status(400).json({error:'Idempotency key is too long.'});
+    if(!['click','payme','paynet'].includes(provider))return res.status(400).json({error:'Unsupported payment provider.'});
+    if(!['stars_package','premium_plan'].includes(itemType)||!Number.isSafeInteger(itemId)||itemId<1)return res.status(400).json({error:'Invalid payment item.'});
+    try{
+      const result=await withPostgresTransaction(pool,async client=>{
+        const existing=await client.query('SELECT id,provider,item_type,item_id,amount_uzs,status FROM payment_transactions WHERE user_id=$1 AND idempotency_key=$2',[userId,key]);
+        if(existing.rows[0]){
+          const tx=existing.rows[0];
+          if(tx.provider!==provider||tx.item_type!==itemType||Number(tx.item_id)!==itemId)return {kind:'conflict'};
+          return {kind:'existing',tx};
+        }
+        const table=itemType==='stars_package'?'stars_packages':'premium_plans';
+        const itemResult=await client.query('SELECT * FROM '+table+' WHERE id=$1 AND is_enabled=1',[itemId]);
+        const item=itemResult.rows[0];if(!item)return {kind:'missing'};
+        const config:Record<string,{configured:boolean,missing:string[],note:string}>={
+          click:{configured:Boolean(process.env.CLICK_MERCHANT_ID&&process.env.CLICK_SERVICE_ID&&process.env.CLICK_SECRET_KEY),missing:['CLICK_MERCHANT_ID','CLICK_SERVICE_ID','CLICK_SECRET_KEY'],note:'Requires registered merchant contract and service approval from Click Uzbekistan.'},
+          payme:{configured:Boolean(process.env.PAYME_MERCHANT_ID&&process.env.PAYME_SECRET_KEY),missing:['PAYME_MERCHANT_ID','PAYME_SECRET_KEY'],note:'Requires active Payme Business merchant ID and Subscribe/Merchant API approval.'},
+          paynet:{configured:Boolean(process.env.PAYNET_MERCHANT_ID&&process.env.PAYNET_SECRET_KEY),missing:['PAYNET_MERCHANT_ID','PAYNET_SECRET_KEY'],note:'Requires active Paynet merchant onboarding and callback secret.'}
+        };
+        const info=config[provider],status=info.configured?'pending':'awaiting_provider_credentials',error=info.configured?'':'Merchant credentials missing ('+info.missing.join(', ')+'). '+info.note;
+        const inserted=await client.query('INSERT INTO payment_transactions (user_id,provider,item_type,item_id,amount_uzs,status,idempotency_key,error_message) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id,provider,item_type,item_id,amount_uzs,status',[userId,provider,itemType,itemId,Number(item.price_uzs),status,key,error]);
+        return {kind:'new',tx:inserted.rows[0],info};
+      });
+      if(result.kind==='conflict')return res.status(409).json({error:'Idempotency key was already used for a different order.'});
+      if(result.kind==='missing')return res.status(404).json({error:'Selected package or plan not found.'});
+      const tx=result.tx;
+      if(result.kind==='existing')return res.status(200).json({transactionId:Number(tx.id),status:tx.status,provider:tx.provider,amountUzs:Number(tx.amount_uzs),reused:true});
+      if(!result.info.configured)return res.status(424).json({transactionId:Number(tx.id),status:'awaiting_provider_credentials',provider,amountUzs:Number(tx.amount_uzs),missingCredentials:result.info.missing,error:tx.error_message});
+      let checkoutUrl='';
+      if(provider==='click')checkoutUrl='https://my.click.uz/services/pay?service_id='+encodeURIComponent(process.env.CLICK_SERVICE_ID!)+'&merchant_id='+encodeURIComponent(process.env.CLICK_MERCHANT_ID!)+'&amount='+Number(tx.amount_uzs)+'&transaction_param='+Number(tx.id);
+      else if(provider==='payme')checkoutUrl='https://checkout.paycom.uz/'+Buffer.from('m='+process.env.PAYME_MERCHANT_ID+';ac.order_id='+Number(tx.id)+';a='+Number(tx.amount_uzs)*100).toString('base64');
+      else checkoutUrl='https://app.paynet.uz/pay?merchant_id='+encodeURIComponent(process.env.PAYNET_MERCHANT_ID!)+'&order_id='+Number(tx.id)+'&amount='+Number(tx.amount_uzs);
+      return res.status(201).json({transactionId:Number(tx.id),status:'pending',provider,amountUzs:Number(tx.amount_uzs),checkoutUrl});
+    }catch{return res.status(503).json({error:'Payment could not be initiated.'});}
   });
 
   return router;
