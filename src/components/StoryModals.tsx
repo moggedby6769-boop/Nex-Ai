@@ -1435,14 +1435,14 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center sm:p-4">
+    <div className="nex-story-viewer fixed inset-0 z-50 bg-black/95 flex items-center justify-center sm:p-4">
       <div
         className={`relative w-full max-w-md h-full sm:h-[88vh] sm:rounded-3xl overflow-hidden flex flex-col justify-between border border-white/10 ${
           story.media_type === 'text' ? bgClass : 'bg-black'
         }`}
       >
         {/* Top Progress Bars + Author Header */}
-        <div className="relative z-30 p-4 bg-gradient-to-b from-black/75 to-transparent space-y-3">
+        <div className="nex-story-viewer-header relative z-30 p-4 bg-gradient-to-b from-black/75 to-transparent space-y-3">
           <div className="flex gap-1">
             {feed.stories.map((s, idx) => (
               <div key={s.id} className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
