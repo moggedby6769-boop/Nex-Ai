@@ -243,11 +243,12 @@ The importer is separate from server startup and defaults to a dry run:
 
 ~~~bash
 bun run db:export-sqlite
+bun run db:verify-sqlite-export
 bun run db:init-postgres
 bun run db:import-postgres
 ~~~
 
-The schema initializer creates missing PostgreSQL tables and indexes without deleting data. The dry run reports the dependency-ordered table plan and writes no rows. To execute, first point DATABASE_URL at a fresh, empty PostgreSQL database and use:
+The export verifier checks the manifest, schema metadata, row counts, and SHA-256 checksum of every table file before import. The schema initializer creates missing PostgreSQL tables and indexes without deleting data. The importer dry run reports the dependency-ordered table plan and writes no rows. To execute, first point DATABASE_URL at a fresh, empty PostgreSQL database and use:
 
 ~~~bash
 bun run db:import-postgres -- --execute
