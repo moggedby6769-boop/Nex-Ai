@@ -9,6 +9,7 @@ import { createPostgresStoriesRouter } from '../server/routes/postgres-stories.t
 import { createPostgresEconomyRouter } from '../server/routes/postgres-economy.ts';
 import { createPostgresQuizRouter } from '../server/routes/postgres-quiz.ts';
 import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
+import { createPostgresAdminEconomyRouter } from '../server/routes/postgres-admin-economy.ts';
 
 if (process.env.NEX_POSTGRES_TEST_MODE !== 'true') {
   throw new Error('Refusing to run PostgreSQL integration tests unless NEX_POSTGRES_TEST_MODE=true.');
@@ -28,6 +29,7 @@ app.use('/api', createPostgresSocialRouter(pool));
 app.use('/api', createPostgresStoriesRouter(pool));
 app.use('/api', createPostgresEconomyRouter(pool));
 app.use('/api/quiz', createPostgresQuizRouter(pool));
+app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
 app.use('/api/admin', createPostgresAdminEconomyRouter(pool));
 const server = createServer(app);
 
@@ -297,6 +299,41 @@ try {
     body: JSON.stringify({ sessionId: quizSessionId, action: 'end' }),
   });
   assert.equal(quizSessionEnd.status, 200);
+
+  await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [firstLogin.user.id]);
+
+  const adminOrders = await request(base, '/api/admin/marketplace/orders', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminOrders.status, 200, 'admin should load marketplace orders');
+
+  const confirmOrder = await request(base, `/api/admin/marketplace/orders/${marketplaceOrder.order.id}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ action: 'confirm', adminNote: 'CI payment verification' }),
+  });
+  assert.equal(confirmOrder.status, 200, 'admin should confirm marketplace payment');
+  assert.equal((await confirmOrder.json() as any).status, 'payment_confirmed');
+
+  const completeOrder = await request(base, `/api/admin/marketplace/orders/${marketplaceOrder.order.id}`, {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ action: 'complete', adminNote: 'CI order completed' }),
+  });
+  assert.equal(completeOrder.status, 200, 'admin should complete marketplace order');
+
+  const grantStars = await request(base, `/api/admin/users/${secondLogin.user.id}/stars`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ amount: 500, reason: 'PostgreSQL integration test' }),
+  });
+  assert.equal(grantStars.status, 200, 'admin should grant Stars');
+  assert.equal((await grantStars.json() as any).balance, 500);
+
+  const grantPremium = await request(base, `/api/admin/users/${secondLogin.user.id}/premium`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ grant: true, days: 30 }),
+  });
+  assert.equal(grantPremium.status, 200, 'admin should grant Premium');
+  const premiumCheck = await pool.query('SELECT is_premium FROM users WHERE id = $1', [secondLogin.user.id]);
+  assert.equal(Number(premiumCheck.rows[0].is_premium), 1);
 
   const profileResponse = await request(base, '/api/me', {
     method: 'PATCH',
