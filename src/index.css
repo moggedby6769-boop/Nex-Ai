@@ -4255,3 +4255,75 @@ html, body, #root {
 #root .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item svg {
   color:currentColor !important;
 }
+
+
+/* Final NEX Quiz-only edge fix: include safe-area padding inside the viewport,
+   not outside it, and keep the dock identical to the main NEX glass dock. */
+#root .nex-quiz-view,
+.nex-quiz-view.nex-quiz-shell {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  box-sizing:border-box !important;
+  border:0 !important;
+  border-radius:0 !important;
+  overflow:hidden !important;
+}
+.nex-quiz-view > header {
+  flex:0 0 auto !important;
+  padding-top:max(12px,env(safe-area-inset-top,0px)) !important;
+}
+.nex-quiz-view > main {
+  flex:1 1 0% !important;
+  min-height:0 !important;
+  padding-bottom:calc(62px + 24px + env(safe-area-inset-bottom,0px)) !important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position:fixed !important;
+  top:auto !important;
+  right:auto !important;
+  bottom:10px !important;
+  left:50% !important;
+  transform:translate3d(-50%,0,0) !important;
+  width:calc(100% - 32px) !important;
+  max-width:420px !important;
+  height:62px !important;
+  min-height:62px !important;
+  max-height:62px !important;
+  margin:0 !important;
+  padding:5px !important;
+  box-sizing:border-box !important;
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:3px !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  border-radius:999px !important;
+  background:rgba(0,0,0,.38) !important;
+  background-color:rgba(0,0,0,.38) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(30px) saturate(120%) !important;
+  backdrop-filter:blur(30px) saturate(120%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 9px 30px rgba(0,0,0,.5) !important;
+  z-index:100000 !important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  border:1px solid transparent !important;
+  color:rgba(255,255,255,.76) !important;
+  box-shadow:none !important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  background:rgba(255,255,255,.12) !important;
+  background-color:rgba(255,255,255,.12) !important;
+  border-color:rgba(255,255,255,.18) !important;
+  color:#fff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
