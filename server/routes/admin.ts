@@ -316,6 +316,23 @@ adminRouter.post('/users/:id/reject', (req: AuthenticatedRequest, res) => {
   res.json({ success: true });
 });
 
+adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest, res) => {
+  const adminId = req.authUser!.id;
+  const targetId = Number(req.params.id);
+  if (!Number.isInteger(targetId) || targetId <= 0) return res.status(400).json({ error: 'Invalid user ID.' });
+  if (targetId === adminId) return res.status(403).json({ error: 'You cannot delete your own administrator account.' });
+  const target = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(targetId) as any;
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.role !== 'user') return res.status(403).json({ error: 'Only ordinary user accounts can be deleted.' });
+  try {
+    db.prepare('DELETE FROM users WHERE id = ?').run(targetId);
+    logAdminAudit(adminId, 'user_deleted', 'user', targetId, { username: target.username }, req.ip || '');
+    return res.json({ success: true });
+  } catch {
+    return res.status(503).json({ error: 'Account could not be deleted. Check related account data and try again.' });
+  }
+});
+
 adminRouter.post('/users/:id/status', (req: AuthenticatedRequest, res) => {
   const adminId = req.authUser!.id;
   const targetId = Number(req.params.id);
