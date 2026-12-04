@@ -2712,3 +2712,151 @@ body { position:relative !important; overflow-y:hidden !important; }
 }
 .nex-quiz-view > header, .nex-quiz-view > main { position:relative; z-index:1; }
 .nex-quiz-view > nav { z-index:120 !important; }
+
+
+/* Stage 4 — compact monochrome navigation and admin density */
+.nex-bottom-nav-dock {
+  position:absolute !important;
+  left:0 !important; right:0 !important; bottom:0 !important;
+  width:100% !important; height:calc(60px + env(safe-area-inset-bottom,0px)) !important;
+  min-height:0 !important; max-height:none !important;
+  box-sizing:border-box !important;
+  grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+  align-items:center !important;
+  gap:2px !important;
+  padding:3px 8px env(safe-area-inset-bottom,0px) !important;
+  background:#000 !important;
+  background-image:none !important;
+  border:0 !important;
+  border-top:1px solid rgba(255,255,255,.08) !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  transform:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+.nex-bottom-nav-item {
+  height:54px !important; min-height:54px !important; max-height:54px !important;
+  padding:3px 2px !important; margin:0 !important;
+  gap:2px !important; border-radius:12px !important;
+  border:1px solid transparent !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:rgba(255,255,255,.62) !important;
+  transition:color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease !important;
+}
+.nex-bottom-nav-item.is-active {
+  color:#fff !important;
+  background:rgba(255,255,255,.055) !important;
+  border-color:rgba(255,255,255,.12) !important;
+  box-shadow:0 0 12px rgba(108,92,255,.10) !important;
+}
+.nex-bottom-nav-item:active { transform:scale(.96) !important; }
+.nex-bottom-nav-icon { width:23px !important;height:23px !important;flex:0 0 23px !important; }
+.nex-bottom-nav-icon svg { width:22px !important;height:22px !important; }
+.nex-bottom-nav-label { font-size:11px !important;line-height:13px !important;font-weight:500 !important; }
+.nex-app-shell > .relative.z-10.flex-1 > main {
+  padding-bottom:calc(60px + env(safe-area-inset-bottom,0px) + 16px) !important;
+}
+.nex-quiz-view > nav {
+  height:calc(60px + env(safe-area-inset-bottom,0px)) !important;
+  min-height:0 !important; max-height:none !important;
+  padding:3px 8px env(safe-area-inset-bottom,0px) !important;
+  gap:2px !important;
+  background:#000 !important;background-image:none !important;
+  border-radius:0 !important;border:0 !important;
+  border-top:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:none !important;
+}
+.nex-quiz-view > nav button {
+  height:54px !important;min-height:54px !important;
+  padding:3px 2px !important;border-radius:12px !important;
+  background:transparent !important;box-shadow:none !important;
+}
+.nex-quiz-view > main { padding-bottom:calc(60px + env(safe-area-inset-bottom,0px) + 16px) !important; }
+
+/* Admin Console: compact, monochrome, scrollable navigation and cards */
+.nex-admin-screen {
+  background:#000 !important;color:#fff !important;
+  gap:10px !important;
+}
+.nex-admin-sidebar {
+  width:68px !important;max-width:68px !important;
+  padding:8px 6px !important;gap:8px !important;
+  background:#000 !important;border-color:rgba(255,255,255,.08) !important;
+}
+.nex-admin-nav {
+  gap:5px !important;
+  padding-bottom:8px !important;
+}
+.nex-admin-nav button,
+.nex-admin-nav a {
+  min-height:38px !important;height:38px !important;
+  padding:7px 9px !important;
+  border-radius:11px !important;
+  font-size:13px !important;line-height:18px !important;
+  background:transparent !important;
+  color:rgba(255,255,255,.68) !important;
+  border:1px solid transparent !important;
+  box-shadow:none !important;
+}
+.nex-admin-nav button[aria-current="page"],
+.nex-admin-nav button[aria-selected="true"],
+.nex-admin-nav button[data-state="active"] {
+  color:#fff !important;background:#111218 !important;
+  border-color:rgba(255,255,255,.14) !important;
+  box-shadow:0 0 12px rgba(108,92,255,.10) !important;
+}
+.nex-admin-screen :is(.rounded-2xl,.rounded-3xl) {
+  border-radius:17px !important;
+}
+.nex-admin-screen :is(.p-6,.p-7,.p-8) { padding:16px !important; }
+.nex-admin-screen :is(.gap-6,.gap-7,.gap-8) { gap:12px !important; }
+.nex-admin-screen :is(.text-3xl,.text-4xl) { font-size:23px !important;line-height:1.2 !important; }
+.nex-admin-screen :is(.text-2xl) { font-size:19px !important;line-height:1.25 !important; }
+.nex-admin-screen :is(.text-lg) { font-size:16px !important; }
+.nex-admin-screen :is(.text-sm) { font-size:13px !important; }
+.nex-admin-screen :is(.text-xs) { font-size:11px !important; }
+.nex-admin-screen :is(button,input,textarea,select) { border-radius:12px !important; }
+.nex-admin-screen button { transition:transform .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease !important; }
+.nex-admin-screen button:active { transform:scale(.96) !important;box-shadow:0 0 12px rgba(108,92,255,.14) !important; }
+.nex-admin-screen :is([class*="bg-[#20222E"],[class*="bg-[#1a1c26"],[class*="bg-[#1A1C26"],[class*="bg-[#111318"],[class*="bg-[#0B0D12"],[class*="bg-[#1C1C1E"],[class*="bg-slate-800"],[class*="bg-slate-900"]) {
+  background-color:#0b0c10 !important;
+}
+.nex-admin-screen :is([class*="bg-[#007AFF"],[class*="bg-[#5856D6"],[class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-violet-"]) {
+  background:#111218 !important;color:#fff !important;
+}
+.nex-admin-screen :is([class*="text-[#007AFF"],[class*="text-blue-"],[class*="text-indigo-"],[class*="text-violet-"]) {
+  color:rgba(255,255,255,.88) !important;
+}
+
+/* Compact chat rows, stories and filters */
+.nex-chat-screen :is(input,button) { font-size:13px; }
+.nex-chat-screen input { min-height:40px !important; }
+.nex-chat-screen :is(.rounded-full,.rounded-2xl) { }
+.nex-chat-screen [class*="bg-[#20222E"],
+.nex-chat-screen [class*="bg-[#1a1c26"],
+.nex-chat-screen [class*="bg-[#1A1C26"],
+.nex-chat-screen [class*="bg-[#1C1C1E"],
+.nex-chat-screen [class*="bg-[#2C2C2E"] { background:#0b0c10 !important; }
+.nex-chat-screen [class*="bg-gradient-to"] { background:#0b0c10 !important; }
+.nex-chat-screen :is([class*="text-[#007AFF"],[class*="text-blue-"],[class*="text-indigo-"],[class*="text-violet-"]) { color:#fff !important; }
+
+/* Shared lightweight motion; never transform the shell that anchors the bar. */
+.nex-app-shell button,.nex-quiz-view button {
+  transition:transform .18s ease,opacity .18s ease,background-color .18s ease,border-color .18s ease,box-shadow .18s ease !important;
+}
+.nex-app-shell button:active:not(:disabled),.nex-quiz-view button:active:not(:disabled) {
+  transform:scale(.96) !important;
+  box-shadow:0 0 12px rgba(108,92,255,.12);
+}
+.nex-app-shell main > *, .nex-admin-screen main > * {
+  animation:nex-content-enter .24s ease both;
+}
+@keyframes nex-content-enter {
+  from { opacity:0; transform:translateY(8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media(prefers-reduced-motion:reduce) {
+  .nex-app-shell button,.nex-quiz-view button,.nex-admin-screen * { transition:none !important;animation:none !important; }
+}
