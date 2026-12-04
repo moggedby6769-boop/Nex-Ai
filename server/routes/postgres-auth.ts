@@ -18,7 +18,6 @@ import {
 import {
   registerPostgresUser,
   getPostgresUserForLogin,
-  verifyPostgresPassword,
   markPostgresUserLogin,
   resolvePostgresVaultId,
   createPostgresSessionAndAttachVault,
@@ -26,7 +25,7 @@ import {
   resolvePostgresSession,
 } from '../postgres-auth.ts';
 import { SUPER_ADMIN_PHONE } from '../auth-constants.ts';
-import { hashPassword } from '../password.ts';
+import { hashPassword, verifyPassword as verifyPostgresPassword } from '../password.ts';
 
 function getDeviceName(ua: string): string {
   if (/iphone/i.test(ua)) return 'iPhone Safari';
