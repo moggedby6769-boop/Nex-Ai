@@ -17,7 +17,8 @@ This procedure creates a separate staging service. It must not modify the existi
 3. In the new service's Settings, set the start command to `bun run start:postgres` (or `npm run start:postgres` if that is the configured package manager).
 4. Add a reference variable named `DATABASE_URL` pointing to the **staging PostgreSQL service's** `DATABASE_URL`. Use Railway's variable reference picker; do not copy credentials into source code.
 5. Ensure the service has `NODE_ENV=production`. Railway provides `PORT`; do not hardcode it.
-6. Deploy only this new staging service.
+6. Add `NEX_ADMIN_ACCESS_CODE` in the staging service Variables and set its value to the requested admin code. Keep it only in Railway Variables; never commit it to Git or send it in chat. The sign-in screen already has a dedicated **Вход для администратора** button, and the server checks this code before issuing an admin session. The corresponding super-admin account must also exist and have an approved administrator role.
+7. Deploy only this new staging service.
 
 ## Safe first boot
 
