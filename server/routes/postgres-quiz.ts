@@ -17,6 +17,16 @@ function geminiKey() {
   return process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY ||
     process.env.GOOGLE_GENAI_API_KEY || process.env.DEFAULT_GEMINI_API_KEY || process.env['Default Gemini API Key'];
 }
+async function generateText(apiKey: string, prompt: string) {
+  const ai = new GoogleGenAI({ apiKey });
+  try {
+    return await ai.models.generateContent({ model: 'gemini-4-hydrogen', contents: prompt });
+  } catch (error: any) {
+    const status = Number(error?.status || error?.code || 0);
+    if (status !== 429 && !String(error?.message || '').includes('RESOURCE_EXHAUSTED')) throw error;
+    return ai.models.generateContent({ model: 'gemini-3.1-flash-lite', contents: prompt });
+  }
+}
 async function generateJson(apiKey: string, prompt: string) {
   const ai = new GoogleGenAI({ apiKey });
   try {
@@ -277,7 +287,10 @@ export function createPostgresQuizRouter(pool: Pool) {
       }
       const apiKey=geminiKey();
       if(!apiKey) return res.status(503).json({error:'AI-проверка сейчас недоступна: серверный Gemini API key не настроен.'});
-      const generated=await generateJson(apiKey,'You are NEX Homework Coach, an English teacher. Review the learner submission at CEFR level '+level+'. Reply in Russian with a concise overall assessment, corrected full version, real errors and reasons, 2 focused practice tasks, and one encouraging next step. Do not invent errors or assign official scores. Topic: '+topic+'\nStudent submission:\n'+submission);
+      const generated=await generateText(apiKey,[
+        'You are NEX Homework Coach, an expert but supportive English teacher. Review the learner submission at the stated CEFR level. Reply in Russian for Beginner and Elementary; for higher levels use clear Russian explanations with English examples. Identify actual grammar, vocabulary, spelling, punctuation, word order and task-fulfilment errors. Do not invent errors. Return: 1) short overall assessment, 2) corrected full version, 3) a table-like list of each real error with original, correction and reason, 4) 2-3 focused practice tasks based on the learner\\'s mistakes, 5) one encouraging next step, 6) ask exactly one short follow-up question to check understanding and wait for the learner\\'s answer. If the text is already correct, say so and suggest a natural improvement. Do not assign an official CEFR or IELTS score. Be specific and educational. Keep under 500 words.',
+        'Learner level: '+level+'\\nAssignment/topic: '+topic+'\\nStudent submission:\\n'+submission,
+      ].join('\\n\\n'));
       const analysis=String(generated.text||'').trim()||'Не удалось получить разбор. Попробуй отправить работу ещё раз.';
       await pool.query(`INSERT INTO quiz_events (user_id,session_id,event_type,level_name,topic,question,selected_answer,detail)
         VALUES ($1,NULL,'homework_submit',$2,$3,$4,$5,$6)`,[userId,level,topic,submission.slice(0,500),submission,analysis.slice(0,1200)]);
