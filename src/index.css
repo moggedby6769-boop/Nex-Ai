@@ -4475,3 +4475,119 @@ html, body, #root {
   backdrop-filter:blur(30px) saturate(125%) !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 9px 30px rgba(0,0,0,.52) !important;
 }
+
+
+/* NEX Quiz final layout + contrast correction.
+   This last block is the single source of truth after older experimental overrides. */
+.nex-screen-transition:has(> .nex-quiz-view) {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  min-height:100dvh !important;
+  max-height:100dvh !important;
+  margin:0 !important;
+  padding:0 !important;
+  flex:none !important;
+  overflow:hidden !important;
+  transform:none !important;
+  filter:none !important;
+  animation:none !important;
+  box-sizing:border-box !important;
+  z-index:100 !important;
+}
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view {
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  min-height:100% !important;
+  max-height:100% !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  box-sizing:border-box !important;
+  overflow:hidden !important;
+}
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view > main {
+  flex:1 1 0% !important;
+  min-height:0 !important;
+  padding-bottom:calc(62px + env(safe-area-inset-bottom,0px) + 24px) !important;
+  overscroll-behavior-y:contain !important;
+  -webkit-overflow-scrolling:touch !important;
+}
+/* Exact same dock material, size and floating position as the main NEX dock. */
+.nex-app-shell > nav.nex-bottom-nav-dock,
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view > nav.nex-quiz-bottom-nav-dock {
+  position:fixed !important;
+  top:auto !important;
+  right:auto !important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px) !important;
+  left:50% !important;
+  transform:translate3d(-50%,0,0) !important;
+  width:calc(100% - 32px) !important;
+  max-width:420px !important;
+  height:62px !important;
+  min-height:62px !important;
+  max-height:62px !important;
+  margin:0 !important;
+  padding:5px !important;
+  display:grid !important;
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  align-items:center !important;
+  gap:3px !important;
+  box-sizing:border-box !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+  border-radius:999px !important;
+  background:rgba(0,0,0,.54) !important;
+  background-color:rgba(0,0,0,.54) !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:blur(28px) saturate(110%) !important;
+  backdrop-filter:blur(28px) saturate(110%) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 8px 28px rgba(0,0,0,.48) !important;
+  z-index:100000 !important;
+}
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  width:100% !important;
+  min-width:0 !important;
+  height:50px !important;
+  min-height:50px !important;
+  max-height:50px !important;
+  margin:0 !important;
+  padding:3px 1px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:1px !important;
+  border:1px solid transparent !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:rgba(255,255,255,.76) !important;
+  box-shadow:none !important;
+}
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item.is-active {
+  background:rgba(255,255,255,.12) !important;
+  border-color:rgba(255,255,255,.18) !important;
+  color:#fff !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 12px rgba(255,255,255,.045) !important;
+}
+.nex-screen-transition:has(> .nex-quiz-view) > .nex-quiz-view > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-icon svg {
+  width:22px !important;
+  height:22px !important;
+  color:currentColor !important;
+}
+/* Lift low-contrast secondary copy while keeping the whole Quiz strictly monochrome. */
+.nex-quiz-view :is(.text-white\\/20,.text-white\\/25,.text-white\\/30,.text-white\\/35) { color:rgba(255,255,255,.62) !important; }
+.nex-quiz-view :is(.text-white\\/40,.text-white\\/45,.text-white\\/50,.text-white\\/55) { color:rgba(255,255,255,.72) !important; }
+.nex-quiz-view :is(.text-white\\/60,.text-white\\/65,.text-white\\/70) { color:rgba(255,255,255,.82) !important; }
+.nex-quiz-view :is(input,textarea,select) { color:#fff !important; }
+.nex-placement-overlay {
+  background:#000 !important;
+  color:#fff !important;
+}
+.nex-placement-overlay :is(.text-white\\/30,.text-white\\/35,.text-white\\/40,.text-white\\/45,.text-white\\/50,.text-white\\/55,.text-white\\/60) {
+  color:rgba(255,255,255,.72) !important;
+}
