@@ -662,7 +662,9 @@ export default function App() {
   }
 
   return (
-    <div className="nex-app-shell relative w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden">
+    <div className="nex-app-shell relative w-full flex flex-col bg-black text-white overflow-hidden">
+      <div className="nex-global-stars" aria-hidden="true" />
+
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
           <WifiOff className="w-3.5 h-3.5" />
@@ -1154,52 +1156,42 @@ export default function App() {
         </main>
       </div>
 
-      {/* Telegram iOS Floating Capsule Bottom Navigation Dock (IMG_5919 & IMG_5920) */}
+      {/* Shared full-width NEX bottom navigation */}
       {!hideMobileBottomNav && (
-        <div className="relative z-30 px-4 pt-1 pb-[max(0.65rem,env(safe-area-inset-bottom))] pointer-events-none shrink-0">
-          <nav
-            aria-label="Primary Navigation"
-            className={`nex-bottom-nav-dock pointer-events-auto mx-auto max-w-[360px] w-full grid ${
-              isAuthorizedAdmin ? 'grid-cols-5 max-w-[460px]' : 'grid-cols-4'
-            } p-1 rounded-full tg-pill-dock`}
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    if (item.id !== 'chats') setSelectedChatId(null);
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  className={`nex-bottom-nav-item relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full transition-all duration-150 ${
-                    active
-                      ? 'is-active bg-black/[0.06] dark:bg-white/[0.11] text-[var(--nex-accent)]'
-                      : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    {item.id === 'profile' ? (
-                      <div className={`rounded-full p-[1.5px] ${active ? 'ring-2 ring-[var(--nex-accent)]' : ''}`}>
-                        <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" />
-                      </div>
-                    ) : (
-                      <Icon className="w-[21px] h-[21px]" />
-                    )}
-                    {item.badge && item.badge > 0 ? (
-                      <span className="absolute -top-1.5 -right-3 px-1.5 min-w-[18px] h-[18px] rounded-full bg-[#FF3B30] text-white text-[10px] font-mono-nums font-bold flex items-center justify-center">
-                        {item.badge > 99 ? '99+' : item.badge}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+        <nav
+          aria-label="Primary Navigation"
+          className="nex-bottom-nav-dock"
+          style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (item.id !== 'chats') setSelectedChatId(null);
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`nex-bottom-nav-item ${active ? 'is-active' : ''}`}
+              >
+                <span className="nex-bottom-nav-icon">
+                  {item.id === 'profile' ? (
+                    <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" />
+                  ) : (
+                    <Icon className="w-[21px] h-[21px]" />
+                  )}
+                  {item.badge && item.badge > 0 ? (
+                    <span className="nex-bottom-nav-badge">{item.badge > 99 ? '99+' : item.badge}</span>
+                  ) : null}
+                </span>
+                <span className="nex-bottom-nav-label">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       )}
 
       {/* Telegram-Style Centered Blurred Contextual Chat Menu (Long-Press or Right-Click) */}
