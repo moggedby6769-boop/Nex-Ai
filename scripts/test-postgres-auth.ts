@@ -290,6 +290,27 @@ try {
   });
   assert.equal(registrationHistory.status, 200);
 
+  const adminSettings = await request(base, '/api/admin/settings', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(adminSettings.status, 200, 'admin settings should load');
+  const updateSettings = await request(base, '/api/admin/settings', {
+    method: 'PATCH', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ settings: { nex_ci_admin_setting: 'enabled' } }),
+  });
+  assert.equal(updateSettings.status, 200, 'admin settings should save');
+
+  const reports = await request(base, '/api/admin/reports', {
+    headers: { authorization: `Bearer ${firstLogin.token}` },
+  });
+  assert.equal(reports.status, 200, 'admin reports should load');
+
+  const verifyUser = await request(base, `/api/admin/users/${secondLogin.user.id}/verify`, {
+    method: 'POST', headers: { authorization: `Bearer ${firstLogin.token}` },
+    body: JSON.stringify({ verified: true }),
+  });
+  assert.equal(verifyUser.status, 200, 'admin should verify a user');
+
   const auditLogs = await request(base, '/api/admin/audit-logs', {
     headers: { authorization: `Bearer ${firstLogin.token}` },
   });
