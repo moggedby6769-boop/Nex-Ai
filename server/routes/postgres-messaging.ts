@@ -263,5 +263,142 @@ export function createPostgresMessagingRouter(pool: Pool) {
     }
   });
 
+
+  router.patch('/messages/:id', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const messageId = Number(req.params.id);
+    const content = String(req.body?.content || '').trim().slice(0, 4000);
+    if (!Number.isSafeInteger(messageId) || messageId < 1) return res.status(400).json({ error: 'Invalid message ID.' });
+    if (!content) return res.status(400).json({ error: 'Message content cannot be empty.' });
+    try {
+      const found = await pool.query('SELECT * FROM messages WHERE id = $1 LIMIT 1', [messageId]);
+      const message = found.rows[0];
+      if (!message || Number(message.sender_id) !== userId || message.deleted_for_all) {
+        return res.status(403).json({ error: 'You can only edit your own active messages.' });
+      }
+      await pool.query('UPDATE messages SET content = $1, is_edited = 1, updated_at = NOW()::text WHERE id = $2', [content, messageId]);
+      return res.json({ message: await hydratePostgresMessage(pool, messageId, userId) });
+    } catch {
+      return res.status(503).json({ error: 'Message could not be edited.' });
+    }
+  });
+
+  router.delete('/messages/:id', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const messageId = Number(req.params.id);
+    const scope = String(req.query.scope || req.body?.scope || 'me');
+    if (!Number.isSafeInteger(messageId) || messageId < 1) return res.status(400).json({ error: 'Invalid message ID.' });
+    try {
+      const found = await pool.query('SELECT * FROM messages WHERE id = $1 LIMIT 1', [messageId]);
+      const message = found.rows[0];
+      if (!message) return res.status(404).json({ error: 'Message not found.' });
+      const membership = await pool.query(
+        'SELECT role, can_delete FROM chat_members WHERE chat_id = $1 AND user_id = $2 LIMIT 1',
+        [message.chat_id, userId],
+      );
+      const member = membership.rows[0];
+      if (!member) return res.status(403).json({ error: 'Access denied.' });
+      if (scope === 'everyone') {
+        const allowed = Number(message.sender_id) === userId || member.role === 'owner' || member.role === 'admin' || Boolean(member.can_delete);
+        if (!allowed) return res.status(403).json({ error: 'You do not have permission to delete this message for everyone.' });
+        await pool.query(
+          'UPDATE messages SET deleted_for_all = 1, content = $1, media_url = $2, updated_at = NOW()::text WHERE id = $3',
+          ['', '', messageId],
+        );
+      } else {
+        await pool.query(
+          'INSERT INTO message_deletions (message_id, user_id) VALUES ($1, $2) ON CONFLICT (message_id, user_id) DO NOTHING',
+          [messageId, userId],
+        );
+      }
+      return res.json({ success: true });
+    } catch {
+      return res.status(503).json({ error: 'Message could not be deleted.' });
+    }
+  });
+
+  router.post('/messages/:id/react', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const messageId = Number(req.params.id);
+    const emoji = String(req.body?.emoji || '').trim().slice(0, 16);
+    if (!Number.isSafeInteger(messageId) || messageId < 1) return res.status(400).json({ error: 'Invalid message ID.' });
+    if (!emoji) return res.status(400).json({ error: 'Emoji is required.' });
+    try {
+      const found = await pool.query('SELECT chat_id FROM messages WHERE id = $1 LIMIT 1', [messageId]);
+      if (!found.rows[0]) return res.status(404).json({ error: 'Message not found.' });
+      const membership = await pool.query(
+        'SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2 AND is_banned = 0 LIMIT 1',
+        [found.rows[0].chat_id, userId],
+      );
+      if (!membership.rows[0]) return res.status(403).json({ error: 'Access denied.' });
+      await withPostgresTransaction(pool, async client => {
+        const existing = await client.query(
+          'SELECT 1 FROM message_reactions WHERE message_id = $1 AND user_id = $2 AND emoji = $3',
+          [messageId, userId, emoji],
+        );
+        if (existing.rows[0]) {
+          await client.query('DELETE FROM message_reactions WHERE message_id = $1 AND user_id = $2 AND emoji = $3', [messageId, userId, emoji]);
+        } else {
+          await client.query('INSERT INTO message_reactions (message_id, user_id, emoji) VALUES ($1, $2, $3)', [messageId, userId, emoji]);
+        }
+      });
+      const reactions = await pool.query(
+        'SELECT emoji, COUNT(*)::int AS count FROM message_reactions WHERE message_id = $1 GROUP BY emoji',
+        [messageId],
+      );
+      return res.json({ reactions: reactions.rows.map(row => ({ emoji: row.emoji, count: Number(row.count) })) });
+    } catch {
+      return res.status(503).json({ error: 'Reaction could not be updated.' });
+    }
+  });
+
+  router.post('/messages/:id/pin', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const messageId = Number(req.params.id);
+    if (!Number.isSafeInteger(messageId) || messageId < 1) return res.status(400).json({ error: 'Invalid message ID.' });
+    try {
+      const found = await pool.query('SELECT chat_id, is_pinned FROM messages WHERE id = $1 LIMIT 1', [messageId]);
+      if (!found.rows[0]) return res.status(404).json({ error: 'Message not found.' });
+      const member = await pool.query('SELECT role FROM chat_members WHERE chat_id = $1 AND user_id = $2 LIMIT 1', [found.rows[0].chat_id, userId]);
+      if (!member.rows[0]) return res.status(403).json({ error: 'Access denied.' });
+      const nextPin = found.rows[0].is_pinned ? 0 : 1;
+      await pool.query('UPDATE messages SET is_pinned = $1 WHERE id = $2', [nextPin, messageId]);
+      return res.json({ is_pinned: Boolean(nextPin) });
+    } catch {
+      return res.status(503).json({ error: 'Message pin status could not be changed.' });
+    }
+  });
+
+  router.post('/messages/:id/vote', async (req: Request, res: Response) => {
+    const userId = Number((req as any).authUser.id);
+    const messageId = Number(req.params.id);
+    const optionIndex = Number(req.body?.optionIndex);
+    if (!Number.isSafeInteger(messageId) || messageId < 1 || !Number.isInteger(optionIndex) || optionIndex < 0) {
+      return res.status(400).json({ error: 'Invalid poll vote.' });
+    }
+    try {
+      const found = await pool.query('SELECT chat_id, type, metadata_json FROM messages WHERE id = $1 LIMIT 1', [messageId]);
+      if (!found.rows[0] || found.rows[0].type !== 'poll') return res.status(404).json({ error: 'Poll not found.' });
+      const member = await pool.query(
+        'SELECT 1 FROM chat_members WHERE chat_id = $1 AND user_id = $2 AND is_banned = 0 LIMIT 1',
+        [found.rows[0].chat_id, userId],
+      );
+      if (!member.rows[0]) return res.status(403).json({ error: 'Access denied.' });
+      let metadata: any = {};
+      try { metadata = JSON.parse(found.rows[0].metadata_json || '{}'); } catch { metadata = {}; }
+      if (!Array.isArray(metadata.options) || optionIndex >= metadata.options.length) {
+        return res.status(400).json({ error: 'Poll option does not exist.' });
+      }
+      await pool.query(
+        `INSERT INTO poll_votes (message_id, user_id, option_index) VALUES ($1, $2, $3)
+         ON CONFLICT (message_id, user_id) DO UPDATE SET option_index = EXCLUDED.option_index`,
+        [messageId, userId, optionIndex],
+      );
+      return res.json({ message: await hydratePostgresMessage(pool, messageId, userId) });
+    } catch {
+      return res.status(503).json({ error: 'Poll vote could not be saved.' });
+    }
+  });
+
   return router;
 }
