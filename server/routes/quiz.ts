@@ -430,11 +430,11 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
     const ai = createGeminiClient(apiKey);
     let generated: any;
     try {
-      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+      generated = await ai.models.generateContent({ model: 'gemini-3.8-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
     } catch (primaryError: any) {
       const status = Number(primaryError?.status || primaryError?.code || 0);
-      if (status !== 429 && !String(primaryError?.message || '').includes('RESOURCE_EXHAUSTED')) throw primaryError;
-      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+      if (![400,404,429].includes(status) && !String(primaryError?.message || '').includes('RESOURCE_EXHAUSTED')) throw primaryError;
+      generated = await ai.models.generateContent({ model: 'gemini-3.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
     }
     const raw = String(generated.text || '').trim();
     const match = raw.match(/\{[\s\S]*\}/);

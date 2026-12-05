@@ -314,7 +314,7 @@ export function createPostgresQuizRouter(pool: Pool) {
         generated=await ai.models.generateContent({model:'gemini-2.5-flash',config:{responseMimeType:'application/json'},contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType,data:audioBase64}}]}]});
       } catch(primaryError:any) {
         const status=Number(primaryError?.status||primaryError?.code||0);
-        if(status!==429&&!String(primaryError?.message||'').includes('RESOURCE_EXHAUSTED')) throw primaryError;
+        if(![400,404,429].includes(status)&&!String(primaryError?.message||'').includes('RESOURCE_EXHAUSTED')) throw primaryError;
         generated=await ai.models.generateContent({model:'gemini-2.5-flash-lite',config:{responseMimeType:'application/json'},contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType,data:audioBase64}}]}]});
       }
       const raw=String(generated.text||'').trim();
