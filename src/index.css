@@ -7765,3 +7765,29 @@ html, body, #root { height: 100% !important; min-height: 100% !important; }
 .nex-quiz-onboarding { min-height:100% !important; background:#000 !important; }
 .nex-quiz-onboarding-card { animation:nexOnboardingCardIn .75s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes nexOnboardingCardIn { from { opacity:0; transform:translate3d(0,18px,0) scale(.975); filter:blur(6px) } to { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0) } }
+
+
+/* Stable iPhone viewport: svh does not resize when Safari chrome collapses after first paint. */
+:root { --nex-stable-app-height: 100svh; }
+html, body, #root {
+  height: var(--nex-stable-app-height) !important;
+  min-height: var(--nex-stable-app-height) !important;
+  max-height: var(--nex-stable-app-height) !important;
+}
+#root { overflow: hidden !important; }
+.nex-app-shell {
+  height: var(--nex-stable-app-height) !important;
+  min-height: var(--nex-stable-app-height) !important;
+  max-height: var(--nex-stable-app-height) !important;
+  box-sizing: border-box !important;
+}
+.nex-app-shell .nex-quiz-view {
+  top: var(--nex-safe-top, env(safe-area-inset-top, 0px)) !important;
+  height: calc(var(--nex-stable-app-height) - var(--nex-safe-top, env(safe-area-inset-top, 0px))) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+.nex-quiz-onboarding-main {
+  height: 100% !important;
+  max-height: 100% !important;
+}
