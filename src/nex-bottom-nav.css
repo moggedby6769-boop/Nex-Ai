@@ -97,8 +97,9 @@ html, body { overflow:hidden; background:var(--nex-ui-bg, #000); }
 }
 .nex-app-shell .nex-bottom-nav-dock {
   width:100%; max-width:none; margin:0; box-sizing:border-box; transform:none;
-  flex-shrink:0; overflow:hidden;
+  flex-shrink:0; overflow:hidden; border-right:0;
 }
 .nex-app-shell > .relative.z-10.flex-1 { min-height:0; flex:1 1 auto; padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
-.nex-app-shell main { min-height:0; min-width:0; padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
+.nex-app-shell main { min-height:0; min-width:0; box-sizing:border-box; }
+.nex-app-shell .nex-quiz-shell { padding-top:0; }
 @media (max-height:700px) { :root { --nex-tab-bar-height:64px; } }
