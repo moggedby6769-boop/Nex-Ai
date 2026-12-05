@@ -151,7 +151,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
     </article>
     {!analysis && <div className="nex-speaking-recorder">
       <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Готово к проверке' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Запись останется только для этой проверки' : 'Лучше ответить полными предложениями'}</small></div>
-      <label className="nex-speaking-teacher-consent"><input type="checkbox" checked={teacherReviewConsent} onChange={event=>setTeacherReviewConsent(event.target.checked)} disabled={recording || analysing}/><span><strong>Разрешаю администратору NEX прослушать эту запись</strong><small>Необязательно. Без галочки запись не сохраняется. При согласии доступна только администратору и хранится до 30 дней.</small></span></label>
+      {audioBlob && !analysing && <div className="nex-speaking-share-consent"><button type="button" onClick={()=>setTeacherReviewConsent(value=>{if(value)return false;return window.confirm('Разрешить администратору NEX прослушать эту запись? Это не связано с доступом к микрофону.')})}>{teacherReviewConsent?'✓ Запись доступна преподавателю':'Разрешить преподавателю прослушать'}</button><small>По умолчанию запись не сохраняется для преподавателя.</small></div>}
       <div className={'nex-speaking-mic-wrap' + (recording ? ' is-recording' : '')}><span className="nex-speaking-mic-ring ring-one"/><span className="nex-speaking-mic-ring ring-two"/>
         <button type="button" className="nex-speaking-mic-button" onClick={recording ? stopRecording : audioBlob ? analyseRecording : startRecording} disabled={analysing} aria-label={recording ? 'Остановить запись' : audioBlob ? 'Проанализировать ответ' : 'Начать запись'}>
           {recording ? <Square size={26} fill="currentColor"/> : audioBlob ? analysing ? <AudioLines size={29}/> : <Sparkles size={28}/> : <Mic size={31}/>}
@@ -173,6 +173,6 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       <p className="nex-speaking-disclaimer">Оценка ориентировочная, не является официальным результатом IELTS, JLPT или TOPIK. Акцент сам по себе не считается ошибкой — важна понятность речи.</p>
     </div>}
     {error && <div role="alert" className="nex-speaking-error"><AlertCircle size={16}/>{error}</div>}
-    {!analysis && <p className="nex-speaking-privacy">Запись отправляется через сервер NEX в Gemini для анализа. Аудио сохраняется для преподавателя только если ты отдельно включил согласие выше; иначе после проверки файл не хранится.</p>}
+    {!analysis && <p className="nex-speaking-privacy">Запись отправляется в Gemini для проверки. Для преподавателя она сохраняется только после отдельного подтверждения.</p>}
   </section>;
 }
