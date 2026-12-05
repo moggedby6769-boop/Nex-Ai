@@ -158,21 +158,6 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
     if (cursor < source.length) nodes.push(source.slice(cursor));
     return nodes.length ? nodes : source;
   };
-  return <section className={'nex-speaking-view tone-' + meta.accent}>');
-    let fragments: React.ReactNode[] = [source];
-    (analysis?.issues || []).forEach((issue, issueIndex) => {
-      const target = String(issue.heard || '').trim();
-      if (!target) return;
-      const pattern = new RegExp('(' + escapePattern(target) + ')', 'gi');
-      const next: React.ReactNode[] = [];
-      fragments.forEach(fragment => {
-        if (typeof fragment !== 'string') { next.push(fragment); return; }
-        fragment.split(pattern).forEach(part => next.push(part.toLocaleLowerCase() === target.toLocaleLowerCase() ? <mark className="nex-speaking-error-mark" key={issueIndex + '-' + next.length}>{part}</mark> : part));
-      });
-      fragments = next;
-    });
-    return fragments;
-  };
   return <section className={'nex-speaking-view tone-' + meta.accent}>
     <div className="nex-speaking-heading"><div className="nex-speaking-eyebrow"><span className="nex-speaking-live-dot"/>{meta.exam}</div><div className="nex-speaking-title-row"><div><h1>Speaking practice</h1><p>Тренировка речи · {meta.name}</p></div><div className="nex-speaking-language-glyph">{meta.glyph}</div></div></div>
     <div className="nex-speaking-session-strip"><span><Gauge size={15}/> {level}</span><span><Languages size={15}/> {meta.name}</span><span><Activity size={15}/> 20–45 сек.</span></div>
