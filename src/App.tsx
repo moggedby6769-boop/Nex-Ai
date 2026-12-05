@@ -122,6 +122,8 @@ export default function App() {
   useEffect(() => {
     let frame = 0;
     let panel: HTMLPreElement | null = null;
+    let dockObserver: ResizeObserver | null = null;
+    let mutationObserver: MutationObserver | null = null;
     const showPanel = new URLSearchParams(window.location.search).get('nexLayoutDebug') === '1';
     if (showPanel) {
       panel = document.createElement('pre');
@@ -149,6 +151,10 @@ export default function App() {
         return { top: Number(r.top.toFixed(2)), bottom: Number(r.bottom.toFixed(2)), height: Number(r.height.toFixed(2)), left: Number(r.left.toFixed(2)), right: Number(r.right.toFixed(2)) };
       };
       const vv = window.visualViewport;
+      const dockRect = dock?.getBoundingClientRect();
+      if (dockRect && dockRect.height > 0) {
+        document.documentElement.style.setProperty('--nex-tab-bar-height', `${dockRect.height}px`);
+      }
       const snapshot = {
         innerHeight: window.innerHeight,
         outerHeight: window.outerHeight,
@@ -163,6 +169,7 @@ export default function App() {
         header: rect(header),
         scrollArea: rect(scrollArea),
         bottomDock: rect(dock),
+        expectedDockBottom: dockRect ? Number((window.innerHeight - (Number.parseFloat(safeBottom) || 0) - 8).toFixed(2)) : null,
         chatComposer: rect(composer)
       };
       (window as any).__NEX_LAYOUT_DEBUG__ = snapshot;
@@ -178,12 +185,28 @@ export default function App() {
     window.addEventListener('orientationchange', schedule);
     window.visualViewport?.addEventListener('resize', schedule);
     window.visualViewport?.addEventListener('scroll', schedule);
+    mutationObserver = new MutationObserver(() => {
+      const dock = document.querySelector('.nex-floating-dock');
+      if (dock && !dockObserver) {
+        dockObserver = new ResizeObserver(schedule);
+        dockObserver.observe(dock);
+      }
+      schedule();
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+    const existingDock = document.querySelector('.nex-floating-dock');
+    if (existingDock) {
+      dockObserver = new ResizeObserver(schedule);
+      dockObserver.observe(existingDock);
+    }
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('orientationchange', schedule);
       window.visualViewport?.removeEventListener('resize', schedule);
       window.visualViewport?.removeEventListener('scroll', schedule);
+      mutationObserver?.disconnect();
+      dockObserver?.disconnect();
       panel?.remove();
     };
   }, []);
