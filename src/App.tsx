@@ -844,7 +844,7 @@ export default function App() {
             {/* iOS Pill Search & Folder Tabs */}
             <div className="px-3.5 pt-2 pb-2 space-y-2 border-b border-black/10 dark:border-white/10 shrink-0">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-2.5" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-2.5 z-10 h-4 w-4 text-slate-400 dark:text-zinc-400" />
                 <input
                   type="text"
                   value={searchText}
