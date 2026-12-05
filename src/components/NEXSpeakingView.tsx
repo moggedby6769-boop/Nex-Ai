@@ -56,6 +56,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [analysis, setAnalysis] = useState<SpeakingAnalysis | null>(null);
+  const [teacherReviewConsent, setTeacherReviewConsent] = useState(false);
   const [error, setError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -126,7 +127,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       if (audioBase64.length > 1700000) throw new Error('Запись слишком большая. Попробуй ответить короче — до 30–40 секунд.');
       const response = await apiFetch('/api/quiz/speaking', {
         method: 'POST',
-        body: JSON.stringify({ language, level, question: question.prompt, mimeType: audioBlob.type || 'audio/webm', audioBase64 })
+        body: JSON.stringify({ language, level, question: question.prompt, mimeType: audioBlob.type || 'audio/webm', audioBase64, durationSeconds: seconds, shareWithTeacher: teacherReviewConsent })
       });
       setAnalysis(response.analysis as SpeakingAnalysis);
     } catch (err: any) {
@@ -150,6 +151,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
     </article>
     {!analysis && <div className="nex-speaking-recorder">
       <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Готово к проверке' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Запись останется только для этой проверки' : 'Лучше ответить полными предложениями'}</small></div>
+      <label className="nex-speaking-teacher-consent"><input type="checkbox" checked={teacherReviewConsent} onChange={event=>setTeacherReviewConsent(event.target.checked)} disabled={recording || analysing}/><span><strong>Разрешаю преподавателю NEX прослушать эту запись</strong><small>Необязательно. Без галочки запись не сохраняется. При согласии доступна только администратору и хранится до 30 дней.</small></span></label>
       <div className={'nex-speaking-mic-wrap' + (recording ? ' is-recording' : '')}><span className="nex-speaking-mic-ring ring-one"/><span className="nex-speaking-mic-ring ring-two"/>
         <button type="button" className="nex-speaking-mic-button" onClick={recording ? stopRecording : audioBlob ? analyseRecording : startRecording} disabled={analysing} aria-label={recording ? 'Остановить запись' : audioBlob ? 'Проанализировать ответ' : 'Начать запись'}>
           {recording ? <Square size={26} fill="currentColor"/> : audioBlob ? analysing ? <AudioLines size={29}/> : <Sparkles size={28}/> : <Mic size={31}/>}
@@ -171,6 +173,6 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       <p className="nex-speaking-disclaimer">Оценка ориентировочная, не является официальным результатом IELTS, JLPT или TOPIK. Акцент сам по себе не считается ошибкой — важна понятность речи.</p>
     </div>}
     {error && <div role="alert" className="nex-speaking-error"><AlertCircle size={16}/>{error}</div>}
-    {!analysis && <p className="nex-speaking-privacy">Запись отправляется через сервер NEX в Gemini для анализа. Сам аудиофайл NEX не сохраняет; текст и результат проверки попадают в учебную статистику.</p>}
+    {!analysis && <p className="nex-speaking-privacy">Запись отправляется через сервер NEX в Gemini для анализа. Аудио сохраняется для преподавателя только если ты отдельно включил согласие выше; иначе после проверки файл не хранится.</p>}
   </section>;
 }

@@ -9,6 +9,13 @@
 .nex-speaking-entry-pill{border-radius:999px;padding:3px 7px;background:rgba(27,53,97,.1);font-size:8px;letter-spacing:.13em;font-weight:900;color:#365b9b}
 .nex-speaking-entry-arrow{position:relative;z-index:1;display:grid;place-items:center;color:#3c5f9b}
 .nex-speaking-entry-glow{position:absolute;width:150px;height:150px;right:-50px;top:-70px;border-radius:50%;background:rgba(255,255,255,.5);filter:blur(3px);pointer-events:none}
+.nex-speaking-entry .nex-speaking-entry-copy{position:relative;z-index:1;color:#101827!important}
+.nex-speaking-entry .nex-speaking-entry-copy strong{color:#101827!important}
+.nex-speaking-entry .nex-speaking-entry-copy>span:last-child{color:#334155!important}
+.nex-speaking-entry .nex-speaking-entry-pill{background:rgba(31,66,125,.13)!important;color:#234b87!important}
+.nex-speaking-entry .nex-speaking-entry-arrow{color:#244f91!important}
+.nex-quiz-view[data-learning-language="ja"] .nex-speaking-entry .nex-speaking-entry-copy>span:last-child{color:#71364e!important}
+.nex-quiz-view[data-learning-language="ko"] .nex-speaking-entry .nex-speaking-entry-copy>span:last-child{color:#15565d!important}
 .nex-speaking-view{--speak:#91baff;--speak-rgb:115,160,245;--speak-wash:rgba(92,139,230,.14);--speak-line:rgba(145,186,255,.26);display:flex;flex-direction:column;gap:17px;min-height:100%;padding:2px 0 22px;animation:nexSpeakingEnter .46s cubic-bezier(.2,.8,.2,1) both}
 .nex-speaking-view.tone-pink{--speak:#ff9fbd;--speak-rgb:255,159,189;--speak-wash:rgba(244,91,137,.14);--speak-line:rgba(255,159,189,.28)}
 .nex-speaking-view.tone-teal{--speak:#76dce8;--speak-rgb:118,220,232;--speak-wash:rgba(45,190,210,.14);--speak-line:rgba(118,220,232,.28)}
@@ -39,6 +46,11 @@
 .nex-speaking-issues{display:grid;gap:10px}.nex-speaking-issues article{padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:14px;background:rgba(0,0,0,.16)}.nex-speaking-issues article>span{color:var(--speak);font-size:8px;font-weight:900;letter-spacing:.13em;text-transform:uppercase}.nex-speaking-issues p{margin-top:7px;font-size:11px;line-height:1.55;color:rgba(255,255,255,.58)}.nex-speaking-issues strong{color:#fff;font-weight:800}.nex-speaking-issues .nex-speaking-better{color:#a8e8ca}.nex-speaking-issues small{display:block;margin-top:7px;color:rgba(255,255,255,.48);font-size:10px;line-height:1.6}
 .nex-speaking-next-step{border-color:var(--speak-line);background:var(--speak-wash)}.nex-speaking-estimate{margin-top:11px;color:rgba(255,255,255,.52);font-size:10px}.nex-speaking-estimate strong{color:var(--speak)}
 .nex-speaking-result-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nex-speaking-result-actions button{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px 8px;border:1px solid var(--speak-line);border-radius:14px;background:var(--speak-wash);color:var(--speak);font-size:10px;font-weight:850}
+.nex-speaking-teacher-consent{display:flex;align-items:flex-start;gap:10px;width:100%;max-width:390px;margin:12px auto 0;padding:12px;border:1px solid rgba(var(--speak-rgb),.22);border-radius:15px;background:rgba(255,255,255,.035);text-align:left}
+.nex-speaking-teacher-consent input{width:17px;height:17px;flex:0 0 17px;margin-top:1px;accent-color:var(--speak)}
+.nex-speaking-teacher-consent span{display:grid;gap:4px}
+.nex-speaking-teacher-consent strong{color:rgba(255,255,255,.86);font-size:10px;line-height:1.4}
+.nex-speaking-teacher-consent small{color:rgba(255,255,255,.45);font-size:9px;line-height:1.5}
 .nex-speaking-disclaimer,.nex-speaking-privacy{color:rgba(255,255,255,.32);font-size:9px;line-height:1.65;text-align:center}.nex-speaking-error{display:flex;align-items:flex-start;gap:8px;padding:12px;border:1px solid rgba(251,113,133,.2);border-radius:14px;background:rgba(251,113,133,.08);color:#ffb7c1;font-size:11px;line-height:1.55}.nex-speaking-error svg{flex:0 0 auto}
 @media(max-width:380px){.nex-speaking-session-strip span{padding:7px 8px;font-size:9px}.nex-speaking-result-actions{grid-template-columns:1fr}.nex-speaking-language-check{flex-wrap:wrap}.nex-speaking-language-check small{margin-left:24px}}
 @media(prefers-reduced-motion:reduce){.nex-speaking-view,.nex-speaking-mic-ring,.nex-speaking-thinking span,.nex-speaking-recording-dot{animation:none!important;transition:none!important}}

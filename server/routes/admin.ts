@@ -15,15 +15,21 @@ export const adminRouter = Router();
 adminRouter.use(requireAdmin);
 
 adminRouter.get('/quiz/students', (_req: AuthenticatedRequest, res) => {
-  const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at,
+  const today = db.prepare(`SELECT COUNT(DISTINCT user_id) as students, COALESCE(SUM(seconds_active),0) as seconds, COUNT(*) as sessions
+    FROM quiz_sessions WHERE date(started_at, '+5 hours') = date('now', '+5 hours')`).get() as any;
+  const todayAnswers = (db.prepare(`SELECT COUNT(*) as count FROM quiz_events
+    WHERE event_type = 'answer' AND date(created_at, '+5 hours') = date('now', '+5 hours')`).get() as any).count || 0;
+  const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at, u.learning_language,
     qp.xp, qp.completed, qp.streak, qp.unlocked_level, qp.correct, qp.total, qp.activity_json,
     qp.updated_at as quiz_updated_at, qp.last_activity_at,
     COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id = u.id), 0) as study_seconds,
+    COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id = u.id AND date(qs.started_at, '+5 hours') = date('now', '+5 hours')), 0) as study_seconds_today,
+    (SELECT COUNT(*) FROM quiz_events qe WHERE qe.user_id = u.id AND qe.event_type = 'answer' AND date(qe.created_at, '+5 hours') = date('now', '+5 hours')) as answers_today,
     (SELECT COUNT(*) FROM quiz_messages qm WHERE qm.user_id = u.id AND qm.is_read = 0) as unread_messages
     FROM users u LEFT JOIN quiz_progress qp ON qp.user_id = u.id
     WHERE u.status = 'approved' AND u.role = 'user'
     ORDER BY COALESCE(qp.updated_at, u.last_seen_at) DESC LIMIT 300`).all() as any[];
-  res.json({ students: students.map((s) => {
+  res.json({ today: { students: Number(today.students || 0), minutes: Math.round(Number(today.seconds || 0) / 60), sessions: Number(today.sessions || 0), answers: Number(todayAnswers || 0) }, students: students.map((s) => {
     let activity: any = {};
     try { activity = JSON.parse(s.activity_json || '{}'); } catch {}
     const activityTime = Date.parse(String(s.last_activity_at || '').replace(' ', 'T') + 'Z');
@@ -49,6 +55,29 @@ adminRouter.get('/quiz/students/:id/activity', (req: AuthenticatedRequest, res) 
     FROM quiz_events WHERE user_id = ?`).get(studentId) as any;
   const seconds = (db.prepare('SELECT COALESCE(SUM(seconds_active),0) as seconds FROM quiz_sessions WHERE user_id = ?').get(studentId) as any).seconds || 0;
   res.json({ student, sessions, events, totals: { ...totals, seconds, minutes: Math.round(seconds / 60) } });
+});
+
+adminRouter.get('/quiz/students/:id/speaking', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  if (!Number.isInteger(studentId) || studentId <= 0) return res.status(400).json({ error: 'Invalid student.' });
+  const student = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'user'").get(studentId);
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const submissions = db.prepare(`SELECT id, language, level_name, question, mime_type, duration_seconds, analysis_json, created_at
+    FROM quiz_speaking_submissions WHERE user_id = ? ORDER BY id DESC LIMIT 30`).all(studentId);
+  res.json({ submissions });
+});
+
+adminRouter.get('/quiz/students/:id/speaking/:submissionId', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  const submissionId = Number(req.params.submissionId);
+  if (!Number.isInteger(studentId) || studentId <= 0 || !Number.isInteger(submissionId) || submissionId <= 0) {
+    return res.status(400).json({ error: 'Invalid speaking recording.' });
+  }
+  const row = db.prepare(`SELECT id, mime_type, audio_blob FROM quiz_speaking_submissions
+    WHERE id = ? AND user_id = ?`).get(submissionId, studentId) as any;
+  if (!row) return res.status(404).json({ error: 'Recording not found or not shared by the student.' });
+  logAdminAudit(req.authUser!.id, 'quiz_speaking_audio_play', 'user', studentId, { submissionId }, req.ip || '');
+  res.json({ id: row.id, mimeType: row.mime_type, audioBase64: Buffer.from(row.audio_blob).toString('base64') });
 });
 
 adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) => {
