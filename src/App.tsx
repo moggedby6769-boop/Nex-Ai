@@ -141,7 +141,7 @@ export default function App() {
       const app = document.querySelector('.nex-app-shell');
       const header = document.querySelector('.nex-app-shell header');
       const scrollArea = document.querySelector('.nex-app-shell .nex-settings-screen, .nex-app-shell .nex-screen-transition .overflow-y-auto, .nex-quiz-shell > main');
-      const dock = document.querySelector('.nex-bottom-nav-dock, .nex-quiz-bottom-nav-positioner');
+      const dock = document.querySelector('.nex-floating-dock');
       const composer = document.querySelector('.nex-chat-screen footer');
       const rect = (element: Element | null) => {
         if (!element) return null;
