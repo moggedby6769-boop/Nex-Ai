@@ -320,7 +320,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const messageListRef = useRef<HTMLDivElement | null>(null);
   const chatScreenRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
-
+  useEffect(()=>{const root=document.documentElement,viewport=window.visualViewport;const sync=()=>{root.style.setProperty('--nex-visual-viewport-height',(viewport?.height||window.innerHeight)+'px');root.style.setProperty('--nex-visual-viewport-offset',(viewport?.offsetTop||0)+'px');if(document.activeElement?.classList.contains('nex-chat-message-input')){const list=messageListRef.current;if(list)list.scrollTop=list.scrollHeight;}};sync();viewport?.addEventListener('resize',sync);viewport?.addEventListener('scroll',sync);window.addEventListener('resize',sync);return()=>{viewport?.removeEventListener('resize',sync);viewport?.removeEventListener('scroll',sync);window.removeEventListener('resize',sync);root.style.removeProperty('--nex-visual-viewport-height');root.style.removeProperty('--nex-visual-viewport-offset');};},[]);
   useEffect(() => {
     setText(chat.draft_text || '');
     setReplyTo(null);
@@ -1544,7 +1544,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   }
                 }}
                 placeholder={t(currentUser.language, 'typeMessage')}
-                className="nex-chat-message-input flex-1 h-10 px-4 rounded-full bg-[#E5E5EA]/70 dark:bg-[#2C2C2E] border border-transparent focus:border-[var(--nex-accent)]/50 text-[14px] focus:outline-none"
+                className="nex-chat-message-input flex-1 h-10 px-4 rounded-full bg-[#E5E5EA]/70 dark:bg-[#2C2C2E] border border-transparent focus:border-[var(--nex-accent)]/50 text-[14px] focus:outline-none" autoComplete="off" enterKeyHint="send"
               />
 
               {text.trim() ? (

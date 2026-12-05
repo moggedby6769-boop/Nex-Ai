@@ -7656,3 +7656,14 @@ body > .nex-quiz-bottom-nav-dock {
   line-height: 1 !important;
   text-align: center !important;
 }
+
+
+/* Final mobile layout authority: keyboard-safe chat and consistent glass navigation. */
+.nex-app-shell.has-active-chat{height:var(--nex-visual-viewport-height,100dvh)!important;min-height:var(--nex-visual-viewport-height,100dvh)!important;max-height:var(--nex-visual-viewport-height,100dvh)!important;transform:none!important}
+.nex-app-shell.has-active-chat .nex-chat-screen{height:100%!important;min-height:0!important;max-height:100%!important}
+.nex-app-shell.has-active-chat .nex-chat-message-list,.nex-chat-screen>.nex-chat-message-list{flex:1 1 0%!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+.nex-app-shell.has-active-chat .nex-chat-composer,.nex-app-shell.has-active-chat .nex-chat-screen>footer{flex:0 0 auto!important;margin-top:0!important;padding-bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
+body>nav.nex-bottom-nav-dock,body>.nex-bottom-nav-dock{position:fixed!important;top:auto!important;left:max(10px,env(safe-area-inset-left,0px))!important;right:max(10px,env(safe-area-inset-right,0px))!important;bottom:max(9px,env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:520px!important;height:62px!important;min-height:62px!important;max-height:62px!important;margin-inline:auto!important;border-radius:22px!important;background:rgba(17,18,22,.78)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.1)!important;-webkit-backdrop-filter:blur(28px) saturate(165%)!important;backdrop-filter:blur(28px) saturate(165%)!important}
+body>nav.nex-bottom-nav-dock .nex-bottom-nav-item,body>.nex-bottom-nav-dock .nex-bottom-nav-item{min-width:0!important;min-height:50px!important;height:50px!important;gap:2px!important;border-radius:16px!important;transition:background-color .18s ease,color .18s ease!important}
+body>nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active,body>.nex-bottom-nav-dock .nex-bottom-nav-item.is-active{background:rgba(255,255,255,.13)!important;border:1px solid rgba(255,255,255,.16)!important}
+@media(max-width:390px){body>nav.nex-bottom-nav-dock,body>.nex-bottom-nav-dock{left:8px!important;right:8px!important;height:60px!important;min-height:60px!important;max-height:60px!important}}
