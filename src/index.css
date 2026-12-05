@@ -7826,3 +7826,18 @@ body { position:fixed!important; inset:0!important; }
 .nex-quiz-language-hero { margin-top:0!important; scroll-margin-top:12px; }
 @media(max-height:740px) { .nex-quiz-view > main { padding-top:8px!important; } .nex-quiz-view.is-speaking > main { padding-top:5px!important; } }
 @media(prefers-reduced-motion:reduce) { .nex-quiz-view *, .nex-quiz-view *:before, .nex-quiz-view *:after { scroll-behavior:auto!important; } }
+
+/* Speaking practice remains full-size and scrolls internally only when a short viewport needs it. */
+.nex-quiz-view.is-speaking > main { overflow:hidden!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) {
+  height:100%!important; min-height:0!important; max-height:100%!important;
+  overflow-x:hidden!important; overflow-y:auto!important;
+  touch-action:pan-y!important; overscroll-behavior-y:contain!important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) {
+  height:100%!important; min-height:0!important; max-height:100%!important;
+  overflow:hidden!important;
+}
+.nex-quiz-view:not(.is-speaking) > main { padding-top:16px!important; scroll-padding-top:16px!important; }
+.nex-quiz-view:not(.is-speaking) .nex-quiz-home { padding-top:2px!important; }
+.nex-quiz-view:not(.is-speaking) .nex-quiz-language-hero { margin-top:0!important; transform:none!important; }
