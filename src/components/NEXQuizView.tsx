@@ -126,19 +126,23 @@ const QUESTIONS: Record<string, Question[]> = {
 };
 type Word = { word: string; translation: string; date: string; example?: string; level?: string };
 type Saved = { pet?: { id: string; name: string }; xp: number; completed: number; streak: number; lastDay?: string; activityDays: string[]; unlocked: number; done: string[]; words: Word[]; missed: string[]; achievements: string[]; correct: number; total: number };
-const KEY = 'nex-quiz-progress-v2';
+const getQuizStorageKey = (userId: number) => `nex-quiz-progress-v2:${userId}`;
+const getQuizLanguageKey = (userId: number) => `nex-quiz-language-v1:${userId}`;
+const getQuizOnboardingKey = (userId: number) => `nex-quiz-onboarding-v2:${userId}`;
 const empty: Saved = { xp: 0, completed: 0, streak: 0, activityDays: [], unlocked: 0, done: [], words: [], missed: [], achievements: [], correct: 0, total: 0 };
 type Tab = 'home' | 'levels' | 'leaderboard' | 'profile' | 'words' | 'premium' | 'lesson' | 'homework';
-export function NEXQuizView({ onExit }: { onExit: () => void }) {
-  const [learningLanguage,setLearningLanguage]=useState<LearningLanguage>(()=>{try{const v=localStorage.getItem('nex-quiz-language-v1');return v==='ja'||v==='ko'?v:'en';}catch{return 'en';}});
-  const [data, setData] = useState<Saved>(() => { try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return empty; } });
+export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: number }) {
+  const storageKey = getQuizStorageKey(userId);
+  const languageKey = getQuizLanguageKey(userId);
+  const onboardingKey = getQuizOnboardingKey(userId);
+  const [learningLanguage,setLearningLanguage]=useState<LearningLanguage>(()=>{try{const v=localStorage.getItem(languageKey);return v==='ja'||v==='ko'?v:'en';}catch{return 'en';}});
+  const [data, setData] = useState<Saved>(() => { try { return { ...empty, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { return empty; } });
   const [tab, setTab] = useState<Tab>('home');
   const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [onboardingTransition, setOnboardingTransition] = useState<'idle' | 'out' | 'in'>('idle');
   const [introStage, setIntroStage] = useState<'welcome'|'language'|'level'|'features'|null>(()=> {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
-      return saved.completed > 0 || localStorage.getItem('nex-quiz-onboarding-v1') === 'done' ? null : 'welcome';
+      return localStorage.getItem(onboardingKey) === 'done' ? null : 'welcome';
     } catch { return 'welcome'; }
   });
   const [levelIndex, setLevelIndex] = useState(0);
@@ -230,7 +234,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    localStorage.setItem(storageKey, JSON.stringify(data));
     if (!syncReady) return;
     apiFetch('/api/quiz/progress', {
       method: 'PUT',
@@ -388,7 +392,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
   const addWord = (word: string, translation: string) => setData(p => p.words.some(w => w.word === word) ? p : { ...p, words: [...p.words, { word, translation, date: new Date().toISOString() }] });
   const renderHome = () => {
     
-    if(introStage==='language')return <div className="nex-quiz-onboarding min-h-[calc(100dvh-32px)] flex flex-col items-center justify-center px-4 text-center"><div className="mb-5 grid h-16 w-16 place-items-center rounded-[22px] border border-white/20 bg-white/[0.06] text-white"><Languages size={28}/></div><p className="text-[10px] font-black tracking-[.28em] text-white/45">ВЫБЕРИ КУРС</p><h1 className="mt-3 text-3xl font-black">Какой язык изучаем?</h1><p className="mt-3 max-w-xs text-sm leading-relaxed text-white/55">Выбор сохраняется и используется в уроках и тесте уровня.</p><div className="mt-7 grid w-full max-w-sm gap-3">{[{id:'en' as LearningLanguage,title:'Английский',native:'English',flag:'🇬🇧',desc:'Beginner → IELTS'},{id:'ja' as LearningLanguage,title:'Японский',native:'日本語',flag:'🇯🇵',desc:'JLPT N5 → N1'},{id:'ko' as LearningLanguage,title:'Корейский',native:'한국어',flag:'🇰🇷',desc:'TOPIK 1 → 5'}].map(item=><button key={item.id} type="button" onClick={()=>{setLearningLanguage(item.id);setLevelIndex(0);setData(prev=>({...prev,unlocked:0}));try{localStorage.setItem('nex-quiz-language-v1',item.id);}catch{}setIntroStage('level');}} className="flex items-center gap-4 rounded-[22px] border border-white/15 bg-white/[0.055] p-4 text-left transition active:scale-[.98] hover:bg-white/[.1]"><span className="text-3xl">{item.flag}</span><span className="min-w-0 flex-1"><strong className="block text-sm">{item.title}</strong><span className="mt-0.5 block text-xs text-white/50">{item.native} · {item.desc}</span></span><ChevronRight size={18} className="text-white/55"/></button>)}</div></div>;
+    if(introStage==='language')return <div className="nex-quiz-onboarding min-h-[calc(100dvh-32px)] flex flex-col items-center justify-center px-4 text-center"><div className="mb-5 grid h-16 w-16 place-items-center rounded-[22px] border border-white/20 bg-white/[0.06] text-white"><Languages size={28}/></div><p className="text-[10px] font-black tracking-[.28em] text-white/45">ВЫБЕРИ КУРС</p><h1 className="mt-3 text-3xl font-black">Какой язык изучаем?</h1><p className="mt-3 max-w-xs text-sm leading-relaxed text-white/55">Выбор сохраняется и используется в уроках и тесте уровня.</p><div className="mt-7 grid w-full max-w-sm gap-3">{[{id:'en' as LearningLanguage,title:'Английский',native:'English',flag:'🇬🇧',desc:'Beginner → IELTS'},{id:'ja' as LearningLanguage,title:'Японский',native:'日本語',flag:'🇯🇵',desc:'JLPT N5 → N1'},{id:'ko' as LearningLanguage,title:'Корейский',native:'한국어',flag:'🇰🇷',desc:'TOPIK 1 → 5'}].map(item=><button key={item.id} type="button" onClick={()=>{setLearningLanguage(item.id);setLevelIndex(0);setData(prev=>({...prev,unlocked:0}));try{localStorage.setItem(languageKey,item.id);}catch{}setIntroStage('level');}} className="flex items-center gap-4 rounded-[22px] border border-white/15 bg-white/[0.055] p-4 text-left transition active:scale-[.98] hover:bg-white/[.1]"><span className="text-3xl">{item.flag}</span><span className="min-w-0 flex-1"><strong className="block text-sm">{item.title}</strong><span className="mt-0.5 block text-xs text-white/50">{item.native} · {item.desc}</span></span><ChevronRight size={18} className="text-white/55"/></button>)}</div></div>;
     if (introStage) {
       const slides = {
         welcome: { eyebrow:'ДОБРО ПОЖАЛОВАТЬ',title:'Твой путь начинается здесь',body:'Выбери язык, который хочешь изучать. NEX подготовит программу и поможет определить стартовый уровень.',icon:'✦' },
@@ -402,7 +406,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
         else {
           setOnboardingTransition('out');
           window.setTimeout(() => {
-            try { localStorage.setItem('nex-quiz-onboarding-v1', 'done'); } catch {}
+            try { localStorage.setItem(onboardingKey, 'done'); } catch {}
             setIntroStage(null);
             setOnboardingTransition('in');
             window.setTimeout(() => setOnboardingTransition('idle'), 720);

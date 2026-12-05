@@ -1253,7 +1253,7 @@ export default function App() {
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
           ) : activeTab === 'dep' ? (
-            <NEXQuizView onExit={() => setActiveTab('chats')} />
+            <NEXQuizView key={currentUser.id} userId={currentUser.id} onExit={() => setActiveTab('chats')} />
           ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
