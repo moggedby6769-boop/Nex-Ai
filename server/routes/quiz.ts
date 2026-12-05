@@ -52,7 +52,7 @@ quizRouter.post('/session', (req: AuthenticatedRequest, res) => {
 quizRouter.post('/events', (req: AuthenticatedRequest, res) => {
   const b = req.body || {};
   const type = String(b.type || '').slice(0, 40);
-  if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
+  if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit','speaking_submit'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
   db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       req.authUser!.id, String(b.sessionId || '').slice(0,80) || null, type,
@@ -391,6 +391,76 @@ quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   } catch (error: any) {
     console.warn('[quiz/practice] Gemini request failed:', error?.status || '', isQuotaOrRateLimitError(error) ? '429 quota' : '');
     res.json({ questions: [], live: false });
+  }
+});
+
+
+quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const language = req.body?.language === 'ja' || req.body?.language === 'ko' ? req.body.language : 'en';
+  const level = String(req.body?.level || 'Beginner').slice(0, 40);
+  const question = String(req.body?.question || '').trim().slice(0, 500);
+  const mimeType = String(req.body?.mimeType || 'audio/webm').split(';')[0].toLowerCase();
+  const audioBase64 = String(req.body?.audioBase64 || '').replace(/^data:[^,]+,/, '');
+  const allowedMime = ['audio/webm','audio/mp4','audio/ogg','audio/wav','audio/mpeg','audio/aac'];
+  if (!allowedMime.includes(mimeType)) return res.status(400).json({ error: 'Формат аудиозаписи не поддерживается. Запиши ответ ещё раз.' });
+  if (!audioBase64 || audioBase64.length > 1700000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64)) return res.status(400).json({ error: 'Аудиозапись пустая или слишком большая. Попробуй записать ответ короче.' });
+  const audioBytes = Buffer.from(audioBase64, 'base64');
+  if (audioBytes.length < 1000 || audioBytes.length > 1250000) return res.status(400).json({ error: 'Проверь запись: она должна содержать разборчивый ответ до 45 секунд.' });
+  if (question.length < 5) return res.status(400).json({ error: 'Вопрос Speaking не найден. Открой новый вопрос и попробуй ещё раз.' });
+  const user = db.prepare('SELECT is_premium FROM users WHERE id = ?').get(userId) as any;
+  const isPremium = Boolean(user?.is_premium);
+  if (!isPremium) {
+    const usedToday = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
+    if (usedToday >= 2) return res.status(402).json({ error: 'Бесплатный лимит — 2 Speaking-проверки в день. NEX Premium открывает больше AI-проверок.' });
+  }
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return res.status(503).json({ error: 'AI-анализ голоса сейчас недоступен: серверный Gemini API key не настроен.' });
+  const languageName = language === 'ja' ? 'Japanese' : language === 'ko' ? 'Korean' : 'English';
+  const prompt = [
+    'You are NEX Speaking examiner and a careful pronunciation coach. Listen to the attached learner audio; do not infer pronunciation from text alone.',
+    'Target language: ' + languageName + '. Learner level: ' + level + '. Exam question: ' + question,
+    'Reply in Russian. Assess the actual audio: target-language match, pronunciation and sound clarity, fluency/pauses, grammar, vocabulary and comprehensibility.',
+    'Do not penalize a non-native accent when speech is understandable. Identify a specific pronunciation error only when clearly audible; never invent phoneme mistakes. If audio is noisy, too short or unclear, lower audioConfidence and explain the limitation rather than guessing.',
+    'If the learner uses another language or mixes languages, identify that accurately and give a kind, specific correction. Preserve Japanese kana/kanji and Korean Hangul in examples.',
+    'Return ONLY valid JSON with this schema: {"overall":"short Russian summary","detectedLanguage":"language name in Russian","languageMatch":true,"transcript":"what was actually heard","scores":{"pronunciation":0,"fluency":0,"grammar":0,"vocabulary":0,"clarity":0},"strengths":["..."],"issues":[{"category":"произношение/грамматика/лексика/язык","heard":"exact short fragment or sound issue","better":"better target-language form","reason":"Russian explanation"}],"improvedAnswer":"a natural improved answer in the target language","estimatedLevel":"careful approximate level or insufficient data","nextPractice":"one practical next exercise in Russian","audioConfidence":"high|medium|low"}.',
+    'Scores are 0-100 and reflect this short sample only, not an official IELTS/JLPT/TOPIK result. Use at most 5 real issues and 3 strengths. If the sample is too short for reliable scoring, say so in overall and estimatedLevel. Never fabricate a transcript or claim certainty about inaudible details.'
+  ].join('\n\n');
+  try {
+    const ai = createGeminiClient(apiKey);
+    let generated: any;
+    try {
+      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+    } catch (primaryError: any) {
+      const status = Number(primaryError?.status || primaryError?.code || 0);
+      if (status !== 429 && !String(primaryError?.message || '').includes('RESOURCE_EXHAUSTED')) throw primaryError;
+      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+    }
+    const raw = String(generated.text || '').trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Speaking analysis returned invalid JSON');
+    const parsed = JSON.parse(match[0]);
+    const boundedScore = (value: any) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Math.round(Number(value)))) : 0;
+    const analysis = {
+      overall: String(parsed.overall || 'Запись получена, но ИИ не смог подготовить полный разбор.'),
+      detectedLanguage: String(parsed.detectedLanguage || 'Не определён'),
+      languageMatch: Boolean(parsed.languageMatch),
+      transcript: String(parsed.transcript || '').slice(0, 2500),
+      scores: { pronunciation: boundedScore(parsed.scores?.pronunciation), fluency: boundedScore(parsed.scores?.fluency), grammar: boundedScore(parsed.scores?.grammar), vocabulary: boundedScore(parsed.scores?.vocabulary), clarity: boundedScore(parsed.scores?.clarity) },
+      strengths: Array.isArray(parsed.strengths) ? parsed.strengths.map((item: any) => String(item).slice(0, 300)).slice(0, 3) : [],
+      issues: Array.isArray(parsed.issues) ? parsed.issues.slice(0, 5).map((item: any) => ({ category: String(item.category || 'Речь').slice(0, 40), heard: String(item.heard || '').slice(0, 180), better: String(item.better || '').slice(0, 180), reason: String(item.reason || '').slice(0, 300) })) : [],
+      improvedAnswer: String(parsed.improvedAnswer || '').slice(0, 1200),
+      estimatedLevel: String(parsed.estimatedLevel || 'Пока недостаточно данных').slice(0, 100),
+      nextPractice: String(parsed.nextPractice || 'Повтори ответ ещё раз, стараясь говорить полными предложениями.').slice(0, 400),
+      audioConfidence: ['high','medium','low'].includes(parsed.audioConfidence) ? parsed.audioConfidence : 'medium',
+    };
+    db.prepare("INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, detail) VALUES (?, NULL, 'speaking_submit', ?, ?, ?, ?, ?)").run(userId, level, language, question, analysis.transcript.slice(0, 500), JSON.stringify(analysis).slice(0, 1200));
+    const usedNow = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
+    return res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 2 - usedNow) });
+  } catch (error: any) {
+    const formatted = formatGeminiError(error);
+    console.warn('[quiz/speaking] Gemini audio analysis failed:', formatted.status, error?.status || '');
+    return res.status(formatted.status).json({ error: formatted.message });
   }
 });
 
