@@ -7891,3 +7891,14 @@ body{background-image:none!important}
 .nex-quiz-view .nex-speaking-entry .nex-speaking-entry-icon{background:rgba(255,255,255,.16)!important;color:#fff!important;box-shadow:none!important}
 .nex-quiz-view .nex-speaking-entry .nex-speaking-entry-copy,.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-copy strong,.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-copy>span:last-child,.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-arrow,.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-pill{color:#f4f4f4!important}
 .nex-quiz-view .nex-speaking-entry .nex-speaking-entry-pill{background:rgba(255,255,255,.1)!important}
+
+
+/* Safe-area padding belongs to the screen header, not the app shell. */
+.nex-screen-safe-top{padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important}
+.nex-settings-screen :is(.overflow-y-auto,.overflow-auto),
+.nex-contacts-screen :is(.overflow-y-auto,.overflow-auto){
+ padding-bottom:var(--nex-dock-reserve)!important;
+ scroll-padding-bottom:var(--nex-dock-reserve)!important;
+ box-sizing:border-box!important;
+}
+.nex-app-shell>.nex-bottom-nav-dock{display:grid!important}
