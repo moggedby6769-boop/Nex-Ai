@@ -178,3 +178,54 @@
  .nex-speaking-results{animation:nexSpeakingReportIn .42s cubic-bezier(.2,.8,.2,1) both}
  @keyframes nexSpeakingReportIn{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 }
+
+
+/* Practice screen keeps its original comfortable sizing; compact styling is for the report only. */
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) {
+  height:auto!important;
+  max-height:none!important;
+  min-height:100%!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  padding:5px 0 18px!important;
+  gap:17px!important;
+  touch-action:pan-y!important;
+  overscroll-behavior-y:contain!important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-heading { padding:5px 2px 0!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-title-row h1 { font-size:clamp(27px,7vw,35px)!important; line-height:1!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-title-row p { margin-top:7px!important; font-size:12px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-language-glyph { width:57px!important; height:57px!important; border-radius:20px!important; font-size:26px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-session-strip { gap:7px!important; flex-wrap:wrap!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-session-strip span { padding:8px 10px!important; font-size:10px!important; white-space:normal!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-question-card { padding:18px!important; border-radius:25px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-question-card h2 { margin-top:17px!important; font-size:clamp(19px,5vw,23px)!important; line-height:1.5!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-translation { margin-top:10px!important; font-size:12px!important; line-height:1.65!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-tip { margin-top:16px!important; padding:11px 12px!important; font-size:11px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-next-question { margin-top:14px!important; padding:0!important; font-size:10px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-useful { padding:12px 14px!important; border-radius:17px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-useful-head { margin-bottom:9px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-useful-head span { font-size:9px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-useful-head small { font-size:10px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-useful-list { gap:7px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-phrase { padding:7px 9px!important; gap:6px!important; border-radius:10px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-phrase strong { font-size:11px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-phrase span { font-size:9px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-recorder { flex:0 0 auto!important; gap:12px!important; padding:8px 0 10px!important; justify-content:flex-start!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-recorder-copy { gap:6px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-recorder-copy>span { font-size:9px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-recorder-copy strong { font-size:15px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-recorder-copy small { font-size:10px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-mic-wrap { width:148px!important; height:148px!important; margin-top:17px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-mic-button { width:86px!important; height:86px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-recorder-status { margin-top:5px!important; font-size:10px!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-analyse-button { max-width:330px!important; margin:15px 0 0!important; padding:15px 18px!important; font-size:13px!important; }
+@media(max-height:700px) {
+ .nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) { gap:12px!important; }
+ .nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-mic-wrap { width:120px!important;height:120px!important; }
+ .nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-mic-button { width:76px!important;height:76px!important; }
+}
+/* Home hero + streak start below the fixed Quiz header, never behind the status bar. */
+.nex-quiz-view:not(.is-speaking) > main { padding-top:16px!important; scroll-padding-top:16px!important; }
+.nex-quiz-view:not(.is-speaking) .nex-quiz-home { padding-top:2px!important; }
+.nex-quiz-view:not(.is-speaking) .nex-quiz-language-hero { margin-top:0!important; transform:translateY(0)!important; }
