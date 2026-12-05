@@ -168,7 +168,7 @@ body {
   box-sizing: border-box;
 }
 .nex-app-shell.has-main-dock aside :where(.overflow-y-auto, .overflow-auto),
-.nex-app-shell.has-main-dock .nex-screen-transition :where(.overflow-y-auto, .overflow-auto) {
+.nex-app-shell.has-main-dock .nex-contacts-screen > :where(.overflow-y-auto, .overflow-auto) {
   padding-bottom: max(var(--nex-tab-bar-reserve), 7rem);
   scroll-padding-bottom: var(--nex-tab-bar-reserve);
   box-sizing: border-box;
