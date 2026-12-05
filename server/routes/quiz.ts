@@ -126,8 +126,8 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
   res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
 });
 
-const QUIZ_GEMINI_MODEL = 'gemini-2.5-flash';
-const QUIZ_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+const QUIZ_GEMINI_MODEL = 'gemini-3.8-flash';
+const QUIZ_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
 function getGeminiApiKey(): string | undefined {
   return (
@@ -167,15 +167,27 @@ function formatGeminiError(error: any): { status: number; message: string } {
   }
   const rawStatus = Number(error?.status || error?.code || 0);
   const msg = String(error?.message || '');
-  if (rawStatus === 400 || rawStatus === 403 || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+  if (rawStatus === 403 || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
     return {
       status: 503,
-      message: 'API-ключ Gemini недействителен или не имеет доступа. Проверь ключ в Settings > Secrets.',
+      message: 'Gemini отклонил API-ключ. Проверь, что в Railway переменная GEMINI_API_KEY содержит действующий ключ Google AI Studio.',
+    };
+  }
+  if (rawStatus === 404 || msg.includes('MODEL_NOT_FOUND')) {
+    return {
+      status: 503,
+      message: 'Gemini не нашёл модель для Speaking. Проверь доступность модели в Google AI Studio.',
+    };
+  }
+  if (rawStatus === 400) {
+    return {
+      status: 400,
+      message: 'Gemini не принял аудиоформат или запрос. Попробуй записать ответ ещё раз.',
     };
   }
   return {
     status: 503,
-    message: 'Сервис ИИ временно недоступен. Попробуй ещё раз чуть позже.',
+    message: 'Gemini временно не смог обработать аудио. Попробуй ещё раз; подробность ошибки записана в лог сервера.',
   };
 }
 
@@ -430,11 +442,11 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
     const ai = createGeminiClient(apiKey);
     let generated: any;
     try {
-      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+      generated = await ai.models.generateContent({ model: 'gemini-3.8-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
     } catch (primaryError: any) {
       const status = Number(primaryError?.status || primaryError?.code || 0);
       if (![400,404,429].includes(status) && !String(primaryError?.message || '').includes('RESOURCE_EXHAUSTED')) throw primaryError;
-      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+      generated = await ai.models.generateContent({ model: 'gemini-3.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
     }
     const raw = String(generated.text || '').trim();
     const match = raw.match(/\{[\s\S]*\}/);
@@ -459,7 +471,7 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
     return res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 2 - usedNow) });
   } catch (error: any) {
     const formatted = formatGeminiError(error);
-    console.warn('[quiz/speaking] Gemini audio analysis failed:', formatted.status, error?.status || '');
+    console.warn('[quiz/speaking] Gemini audio analysis failed:', formatted.status, error?.status || error?.code || '', String(error?.message || '').slice(0, 300));
     return res.status(formatted.status).json({ error: formatted.message });
   }
 });
