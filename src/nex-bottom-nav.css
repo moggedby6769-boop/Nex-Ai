@@ -103,3 +103,6 @@ html, body { overflow:hidden; background:var(--nex-ui-bg, #000); }
 .nex-app-shell main { min-height:0; min-width:0; box-sizing:border-box; }
 .nex-app-shell .nex-quiz-shell { padding-top:0; }
 @media (max-height:700px) { :root { --nex-tab-bar-height:64px; } }
+
+/* Quiz's four-tab mode uses the same viewport anchors as the main dock. */
+.nex-quiz-bottom-nav-positioner { position:fixed; z-index:60; left:var(--TAB_BAR_SIDE_MARGIN); right:var(--TAB_BAR_SIDE_MARGIN); bottom:calc(env(safe-area-inset-bottom, 0px) + var(--TAB_BAR_BOTTOM_GAP)); width:auto; box-sizing:border-box; border:1px solid rgba(255,255,255,.10); border-radius:24px; }
