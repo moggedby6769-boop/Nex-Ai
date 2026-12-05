@@ -110,7 +110,7 @@ export function createPostgresQuizRouter(pool: Pool) {
   router.post('/events', async (req: Request, res: Response) => {
     const body = req.body || {};
     const type = String(body.type || '').slice(0, 40);
-    if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit'].includes(type)) {
+    if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit','speaking_submit'].includes(type)) {
       return res.status(400).json({ error: 'Invalid event type.' });
     }
     try {
