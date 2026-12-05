@@ -99,6 +99,7 @@ export default function App() {
 
   // Notifications & Account Switcher popover
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState<'all' | 'unread'>('all');
   const [showNotifDrawer, setShowNotifDrawer] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
 
@@ -358,7 +359,7 @@ export default function App() {
           } else if (event === 'story:new') {
             loadStories();
           } else if (event === 'notification:new') {
-            setNotifications((prev) => [payload, ...prev]);
+            setNotifications((prev) => [payload, ...prev.filter((item) => item.id !== payload.id)]);
             if (currentUser.notif_sound) nexAudio.playChime('message');
           } else if (event === 'call:incoming') {
             setActiveCall({
@@ -687,6 +688,15 @@ export default function App() {
 
   const selectedChat = useMemo(() => chats.find((c) => c.id === selectedChatId) || null, [chats, selectedChatId]);
   const totalUnreadChats = chats.filter((c) => !c.is_archived && c.unread_count > 0).length;
+  const unreadNotificationCount = notifications.filter((item) => !Boolean(item.is_read)).length;
+  const visibleNotifications = notifications
+    .filter((item) => notificationFilter === 'all' || !Boolean(item.is_read))
+    .slice()
+    .sort((a, b) => {
+      const aTime = Date.parse(String(a.created_at || '')) || 0;
+      const bTime = Date.parse(String(b.created_at || '')) || 0;
+      return bTime - aTime || Number(b.id) - Number(a.id);
+    });
 
   if (bootLoading) {
     return (
@@ -802,6 +812,27 @@ export default function App() {
 
                 {showAccountMenu && (
                   <div className="absolute top-full mt-1.5 w-64 rounded-2xl nex-glass-floating p-2 z-40 space-y-1">
+                    <div className="px-2 pt-1 pb-2 border-b border-white/10">
+                      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Emoji status</div>
+                      <div className="grid grid-cols-8 gap-1">
+                        {['😀','🔥','🚀','✨','💙','🎯','🌙','👑','💻','🎧','⚡','🌟','🫶','📚','🎮','☕'].map((emoji) => (
+                          <button key={emoji} type="button" aria-label={`Set status ${emoji}`} onClick={async () => {
+                            try {
+                              await apiFetch('/api/me', { method: 'PATCH', body: JSON.stringify({ emoji_status: emoji }) });
+                              await loadMe();
+                              setShowAccountMenu(false);
+                            } catch (err) { showToastError(err); }
+                          }} className={`h-8 rounded-lg text-lg hover:bg-white/10 ${currentUser.emoji_status === emoji ? 'bg-white/15' : ''}`}>{emoji}</button>
+                        ))}
+                      </div>
+                      <button type="button" onClick={async () => {
+                        try {
+                          await apiFetch('/api/me', { method: 'PATCH', body: JSON.stringify({ emoji_status: '' }) });
+                          await loadMe();
+                          setShowAccountMenu(false);
+                        } catch (err) { showToastError(err); }
+                      }} className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-[11px] text-slate-400 hover:bg-white/10">Remove emoji status</button>
+                    </div>
                     {accounts.map((acc) => (
                       <button
                         key={acc.id}
@@ -1462,32 +1493,39 @@ export default function App() {
       {/* Notifications Drawer */}
       {showNotifDrawer && (
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex justify-end" onClick={() => setShowNotifDrawer(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm h-full nex-glass-floating border-l border-slate-200 dark:border-white/10 p-5 flex flex-col">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm h-full nex-glass-floating border-l border-slate-200 dark:border-white/10 p-5 flex flex-col min-h-0">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
               <h3 className="font-display font-bold">Notifications</h3>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={async () => {
+                <button type="button" disabled={unreadNotificationCount === 0} onClick={async () => {
+                  try {
                     await apiFetch('/api/notifications/read', { method: 'POST', body: JSON.stringify({}) });
-                    loadNotifications();
-                  }}
-                  className="text-xs text-cyan-400"
-                >
-                  Mark all read
-                </button>
-                <button onClick={() => setShowNotifDrawer(false)}><X className="w-4 h-4" /></button>
+                    setNotifications((prev) => prev.map((item) => ({ ...item, is_read: 1 })));
+                  } catch (err) { showToastError(err); }
+                }} className="text-xs text-cyan-400 disabled:opacity-40">Mark all read</button>
+                <button type="button" aria-label="Close notifications" onClick={() => setShowNotifDrawer(false)}><X className="w-4 h-4" /></button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-white/5">
-              {notifications.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-12">No notifications yet.</p>
+            <div className="flex items-center gap-2 py-3">
+              <button type="button" onClick={() => setNotificationFilter('all')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${notificationFilter === 'all' ? 'bg-white/15 text-white' : 'text-slate-400'}`}>All</button>
+              <button type="button" onClick={() => setNotificationFilter('unread')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${notificationFilter === 'unread' ? 'bg-white/15 text-white' : 'text-slate-400'}`}>Unread {unreadNotificationCount > 0 ? `· ${unreadNotificationCount}` : ''}</button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-slate-200 dark:divide-white/5">
+              {visibleNotifications.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-12">{notificationFilter === 'unread' ? 'No unread notifications.' : 'No notifications yet.'}</p>
               ) : (
-                notifications.map((n) => (
-                  <div key={n.id} className={`py-3 space-y-1 ${n.is_read ? 'opacity-65' : ''}`}>
-                    <div className="text-xs font-semibold">{n.title}</div>
+                visibleNotifications.map((n) => (
+                  <button type="button" key={n.id} onClick={async () => {
+                    if (Boolean(n.is_read)) return;
+                    try {
+                      await apiFetch('/api/notifications/read', { method: 'POST', body: JSON.stringify({ id: n.id }) });
+                      setNotifications((prev) => prev.map((item) => item.id === n.id ? { ...item, is_read: 1 } : item));
+                    } catch (err) { showToastError(err); }
+                  }} className={`block w-full py-3 space-y-1 text-left ${Boolean(n.is_read) ? 'opacity-65' : 'bg-cyan-400/[0.04]'}`}>
+                    <div className="flex items-center gap-2"><span className="text-xs font-semibold">{n.title}</span>{!Boolean(n.is_read) && <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />}</div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{n.body}</p>
                     <div className="text-[10px] text-slate-400 font-mono-nums">{formatNexDateTime(n.created_at)}</div>
-                  </div>
+                  </button>
                 ))
               )}
             </div>

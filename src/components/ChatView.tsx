@@ -1096,7 +1096,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   currentUser.animations_enabled !== false ? 'nex-msg-animate' : ''
                 }`}
               >
-                {showDateDivider && <div className="nex-chat-date-divider self-center my-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[10px] font-semibold text-white/75 backdrop-blur-md">{dateLabel || 'Дата неизвестна'}</div>}
+                {showDateDivider && messageDate && dateLabel && <div className="nex-chat-date-divider self-center my-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[10px] font-semibold text-white/75 backdrop-blur-md">{dateLabel}</div>}
                 <div className={`flex items-end gap-2 max-w-[85%] sm:max-w-[70%] ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
                   {!isOwn && chat.type === 'group' && (
                     <button onClick={() => onOpenUserProfile(msg.sender_id)} className="shrink-0 mb-1">

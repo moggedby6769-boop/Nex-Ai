@@ -144,10 +144,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [emailBusy, setEmailBusy] = useState(false);
 
   useEffect(() => {
+    let active = true;
     apiFetch('/api/auth/email-verification/status').then((data) => {
+      if (!active) return;
       setEmailAddress(data.email || '');
       setEmailStatus(data.status || 'none');
+      setEmailCode('');
     }).catch(() => {});
+    return () => { active = false; };
   }, [currentUser.id]);
 
   useEffect(() => {
