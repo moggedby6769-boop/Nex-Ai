@@ -171,6 +171,6 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       <p className="nex-speaking-disclaimer">Оценка ориентировочная, не является официальным результатом IELTS, JLPT или TOPIK. Акцент сам по себе не считается ошибкой — важна понятность речи.</p>
     </div>}
     {error && <div role="alert" className="nex-speaking-error"><AlertCircle size={16}/>{error}</div>}
-    {!analysis && <p className="nex-speaking-privacy">Аудио отправляется на сервер только для анализа и не сохраняется в истории чатов.</p>}
+    {!analysis && <p className="nex-speaking-privacy">Запись отправляется через сервер NEX в Gemini для анализа. Сам аудиофайл NEX не сохраняет; текст и результат проверки попадают в учебную статистику.</p>}
   </section>;
 }
