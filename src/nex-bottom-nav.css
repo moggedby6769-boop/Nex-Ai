@@ -74,3 +74,31 @@
   }
   .dark .nex-bottom-nav-dock { background: #1c1c20; }
 }
+
+
+/* Shared edge-to-edge viewport and floating navigation geometry. */
+:root {
+  --TAB_BAR_SIDE_MARGIN: 16px;
+  --TAB_BAR_BOTTOM_GAP: 12px;
+  --nex-tab-bar-height: 68px;
+  --nex-tab-bar-reserve: calc(var(--nex-tab-bar-height) + var(--TAB_BAR_BOTTOM_GAP) + env(safe-area-inset-bottom, 0px) + 16px);
+}
+html, body, #root { width:100%; min-width:0; height:100%; min-height:100%; margin:0; padding:0; }
+html, body { overflow:hidden; background:var(--nex-ui-bg, #000); }
+.nex-app-shell {
+  position:fixed !important; inset:0; width:100%; height:100vh; height:100dvh;
+  min-height:0 !important; box-sizing:border-box; padding-top:env(safe-area-inset-top, 0px);
+  padding-bottom:0; overflow:hidden; background:var(--nex-ui-bg, #000);
+}
+.nex-app-shell > .nex-bottom-nav-positioner {
+  position:fixed; z-index:60; left:var(--TAB_BAR_SIDE_MARGIN); right:var(--TAB_BAR_SIDE_MARGIN);
+  bottom:calc(env(safe-area-inset-bottom, 0px) + var(--TAB_BAR_BOTTOM_GAP));
+  width:auto; padding:0; margin:0; pointer-events:none; display:block; box-sizing:border-box;
+}
+.nex-app-shell .nex-bottom-nav-dock {
+  width:100%; max-width:none; margin:0; box-sizing:border-box; transform:none;
+  flex-shrink:0; overflow:hidden;
+}
+.nex-app-shell > .relative.z-10.flex-1 { min-height:0; flex:1 1 auto; padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
+.nex-app-shell main { min-height:0; min-width:0; padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
+@media (max-height:700px) { :root { --nex-tab-bar-height:64px; } }
