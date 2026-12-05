@@ -17,7 +17,7 @@ export function DEPView({ currentUser, onOpenStore, onOpenProfile }: DEPViewProp
   return (
     <section className="nex-dep nex-dep-screen nex-screen-safe-top min-h-0 flex-1 overflow-y-auto text-white">
       <div className="nex-dep-stars" aria-hidden="true" />
-      <div className="relative z-10 mx-auto max-w-5xl space-y-6 p-4 pb-8 md:p-7">
+      <div className="relative z-10 mx-auto max-w-5xl space-y-6 px-4 pt-1.5 pb-8 md:px-7 md:pt-1.5 md:pb-7">
         <header className="flex items-start justify-between gap-3">
           <div className="min-w-0 pt-1">
             <p className="text-[10px] uppercase tracking-[.3em] text-violet-300/70">NEX universe</p>
