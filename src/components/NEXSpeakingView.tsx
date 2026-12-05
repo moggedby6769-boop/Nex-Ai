@@ -62,6 +62,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   const chunksRef = useRef<BlobPart[]>([]);
   const stopTimerRef = useRef<number | null>(null);
   const question = QUESTION_BANK[language][questionIndex];
+  const usefulPhrases = language === 'en' ? [['because', 'объясни причину'], ['for example', 'добавь пример'], ['I’m planning to…', 'планы на будущее'], ['I will be able to…', 'возможность в будущем'], ['It would help me…', 'объясни пользу']] : language === 'ja' ? [['なぜなら', 'потому что'], ['例えば', 'например'], ['将来は…したいです', 'в будущем я хочу…'], ['役に立ちます', 'это полезно']] : [['왜냐하면', 'потому что'], ['예를 들어', 'например'], ['앞으로 …할 거예요', 'в будущем я…'], ['도움이 돼요', 'это помогает']];
   const releaseStream = () => {
     if (streamRef.current) streamRef.current.getTracks().forEach(track => track.stop());
     streamRef.current = null;
@@ -139,36 +140,55 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   };
   const scores = analysis ? Object.values(analysis.scores || {}).filter(value => typeof value === 'number') : [];
   const average = scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0;
+  const renderTranscript = () => {
+    const source = analysis?.transcript || '';
+    if (!source) return null;
+    const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\\]\\]/g, '\\  return <section className={'nex-speaking-view tone-' + meta.accent}>');
+    let fragments: React.ReactNode[] = [source];
+    (analysis?.issues || []).forEach((issue, issueIndex) => {
+      const target = String(issue.heard || '').trim();
+      if (!target) return;
+      const pattern = new RegExp('(' + escapePattern(target) + ')', 'gi');
+      const next: React.ReactNode[] = [];
+      fragments.forEach(fragment => {
+        if (typeof fragment !== 'string') { next.push(fragment); return; }
+        fragment.split(pattern).forEach(part => next.push(part.toLocaleLowerCase() === target.toLocaleLowerCase() ? <mark className="nex-speaking-error-mark" key={issueIndex + '-' + next.length}>{part}</mark> : part));
+      });
+      fragments = next;
+    });
+    return fragments;
+  };
   return <section className={'nex-speaking-view tone-' + meta.accent}>
-    <div className="nex-speaking-heading"><div className="nex-speaking-eyebrow"><span className="nex-speaking-live-dot"/>{meta.exam}</div><div className="nex-speaking-title-row"><div><h1>Speaking practice</h1><p>Твой AI-экзаменатор · {meta.name}</p></div><div className="nex-speaking-language-glyph">{meta.glyph}</div></div></div>
+    <div className="nex-speaking-heading"><div className="nex-speaking-eyebrow"><span className="nex-speaking-live-dot"/>{meta.exam}</div><div className="nex-speaking-title-row"><div><h1>Speaking practice</h1><p>Тренировка речи · {meta.name}</p></div><div className="nex-speaking-language-glyph">{meta.glyph}</div></div></div>
     <div className="nex-speaking-session-strip"><span><Gauge size={15}/> {level}</span><span><Languages size={15}/> {meta.name}</span><span><Activity size={15}/> 20–45 сек.</span></div>
     <article className="nex-speaking-question-card">
-      <div className="nex-speaking-card-top"><span>QUESTION {String(questionIndex + 1).padStart(2, '0')}</span><span>PART 1 · AI EXAM</span></div>
+      <div className="nex-speaking-card-top"><span>QUESTION {String(questionIndex + 1).padStart(2, '0')}</span><span>PART 1 · SPEAKING</span></div>
       <h2 lang={language}>{question.prompt}</h2><p className="nex-speaking-translation">{question.translation}</p>
       <div className="nex-speaking-tip"><Sparkles size={15}/><span>{question.tip}</span></div>
       <button type="button" className="nex-speaking-next-question" onClick={nextQuestion} disabled={recording || analysing}><RefreshCw size={13}/> Другой вопрос</button>
     </article>
+    {!analysis && <section className="nex-speaking-useful"><div className="nex-speaking-useful-head"><span>USEFUL PHRASES</span><small>Подсказки для ответа</small></div><div className="nex-speaking-useful-list">{usefulPhrases.map(([phrase, meaning]) => <div className="nex-speaking-phrase" key={phrase}><strong>{phrase}</strong><span>{meaning}</span></div>)}</div></section>}
     {!analysis && <div className="nex-speaking-recorder">
-      <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Готово к проверке' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Запись готова к отправке в Gemini' : 'Лучше ответить полными предложениями'}</small></div>
+      <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Ответ записан' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Можно переходить к проверке ответа' : 'Лучше ответить полными предложениями'}</small></div>
       <div className={'nex-speaking-mic-wrap' + (recording ? ' is-recording' : '')}><span className="nex-speaking-mic-ring ring-one"/><span className="nex-speaking-mic-ring ring-two"/>
         <button type="button" className="nex-speaking-mic-button" onClick={recording ? stopRecording : audioBlob ? analyseRecording : startRecording} disabled={analysing} aria-label={recording ? 'Остановить запись' : audioBlob ? 'Проанализировать ответ' : 'Начать запись'}>
           {recording ? <Square size={26} fill="currentColor"/> : audioBlob ? analysing ? <AudioLines size={29}/> : <Sparkles size={28}/> : <Mic size={31}/>}
         </button>
       </div>
-      <div className="nex-speaking-recorder-status">{recording ? <><span className="nex-speaking-recording-dot"/> Запись · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</> : audioBlob ? <><CheckCircle2 size={14}/> Запись готова</> : 'МИКРОФОН'}</div>
+      <div className="nex-speaking-recorder-status">{recording ? <><span className="nex-speaking-recording-dot"/> Запись · {String(Math.floor(seconds / 60)).padStart(2, '0')}:{String(seconds % 60).padStart(2, '0')}</> : audioBlob ? <><CheckCircle2 size={14}/> Запись сохранена</> : 'МИКРОФОН'}</div>
       {audioBlob && !analysing && <button type="button" className="nex-speaking-analyse-button" onClick={analyseRecording}><Sparkles size={17}/> Проверить мой ответ <ArrowRight size={17}/></button>}
-      {analysing && <div className="nex-speaking-thinking"><span/><span/><span/>ИИ слушает запись и готовит разбор…</div>}
+      {analysing && <div className="nex-speaking-thinking" role="status" aria-live="polite"><span/><span/><span/>Идёт анализ…</div>}
     </div>}
     {analysis && <div className="nex-speaking-results">
-      <div className="nex-speaking-result-hero"><div className="nex-speaking-result-kicker"><CheckCircle2 size={15}/> SPEAKING REPORT</div><div className="nex-speaking-result-score"><strong>{average}</strong><span>/ 100</span></div><p>{analysis.overall}</p><div className={'nex-speaking-language-check' + (analysis.languageMatch ? ' is-match' : ' is-mismatch')}><Languages size={16}/><span>{analysis.languageMatch ? 'Ты ответил на изучаемом языке' : 'Ответ распознан — ниже показано, как сказать это на изучаемом языке'}</span><small>{analysis.detectedLanguage || 'Язык не определён'}</small></div><div className="nex-speaking-confidence">Надёжность анализа аудио: <strong>{analysis.audioConfidence==='high'?'высокая':analysis.audioConfidence==='low'?'низкая':'средняя'}</strong></div></div>
+      <div className="nex-speaking-result-hero"><div className="nex-speaking-result-kicker"><CheckCircle2 size={15}/> SPEAKING REPORT</div><div className="nex-speaking-result-score"><strong>{average}</strong><span>/ 100</span></div><p>{analysis.overall}</p><div className={'nex-speaking-language-check' + (analysis.languageMatch ? ' is-match' : ' is-mismatch')}><Languages size={16}/><span>{analysis.languageMatch ? 'Ты ответил на изучаемом языке' : 'Ответ распознан — ниже показано, как сказать это на изучаемом языке'}</span><small>{analysis.detectedLanguage || 'Язык не определён'}</small></div><div className="nex-speaking-confidence">Точность распознавания: <strong>{analysis.audioConfidence==='high'?'высокая':analysis.audioConfidence==='low'?'низкая':'средняя'}</strong></div></div>
       <div className="nex-speaking-score-grid">{scoreItems.map(([key,label]) => <div className="nex-speaking-score-item" key={key}><div><span>{label}</span><strong>{analysis.scores?.[key] ?? '—'}</strong></div><div className="nex-speaking-score-track"><i style={{ width: Math.max(0, Math.min(100, Number(analysis.scores?.[key] ?? 0))) + '%' }}/></div></div>)}</div>
-      {analysis.transcript && <section className="nex-speaking-feedback-card"><h3><Volume2 size={16}/> Что услышал ИИ</h3><p>{analysis.transcript}</p></section>}
-      {!!analysis.strengths?.length && <section className="nex-speaking-feedback-card"><h3><CheckCircle2 size={16}/> Что получилось хорошо</h3><ul className="nex-speaking-strengths">{analysis.strengths.map((item,index)=><li key={index}>{item}</li>)}</ul></section>}
-      {!!analysis.issues?.length && <section className="nex-speaking-feedback-card"><h3><AlertCircle size={16}/> Что можно улучшить</h3><div className="nex-speaking-issues">{analysis.issues.map((issue,index)=><article key={index}><span>{issue.category}</span><p className="nex-speaking-heard">Ты сказал: <strong>{issue.heard}</strong></p><p className="nex-speaking-better">Лучше: <strong>{issue.better}</strong></p><small>{issue.reason}</small></article>)}</div></section>}
-      {analysis.improvedAnswer && <section className="nex-speaking-feedback-card"><h3><Sparkles size={16}/> Более естественный ответ</h3><p lang={language}>{analysis.improvedAnswer}</p></section>}
-      <section className="nex-speaking-feedback-card nex-speaking-next-step"><h3><ArrowRight size={16}/> Следующая тренировка</h3><p>{analysis.nextPractice}</p><div className="nex-speaking-estimate">Ориентир по уровню: <strong>{analysis.estimatedLevel || 'Пока недостаточно данных'}</strong></div></section>
+      {analysis.transcript && <section className="nex-speaking-feedback-card"><h3><Volume2 size={16}/> Твоя речь</h3><p>{renderTranscript()}</p></section>}
+      {!!analysis.strengths?.length && <details className="nex-speaking-feedback-card nex-speaking-collapsible"><summary><CheckCircle2 size={16}/> Что получилось хорошо</summary><ul className="nex-speaking-strengths">{analysis.strengths.map((item,index)=><li key={index}>{item}</li>)}</ul></details>}
+      {!!analysis.issues?.length && <details className="nex-speaking-feedback-card nex-speaking-collapsible"><summary><AlertCircle size={16}/> Ошибки и исправления</summary><div className="nex-speaking-issues">{analysis.issues.map((issue,index)=><article key={index}><span>{issue.category}</span><p className="nex-speaking-heard">Ты сказал: <strong>{issue.heard}</strong></p><p className="nex-speaking-better">Лучше: <strong>{issue.better}</strong></p><small>{issue.reason}</small></article>)}</div></details>}
+      {analysis.improvedAnswer && <section className="nex-speaking-feedback-card"><h3><Sparkles size={16}/> Улучшенный вариант</h3><p lang={language}>{analysis.improvedAnswer}</p></section>}
+      <details className="nex-speaking-feedback-card nex-speaking-next-step nex-speaking-collapsible"><summary><ArrowRight size={16}/> Следующая тренировка</summary><p>{analysis.nextPractice}</p><div className="nex-speaking-estimate">Ориентир по уровню: <strong>{analysis.estimatedLevel || 'Пока недостаточно данных'}</strong></div></details>
       <div className="nex-speaking-result-actions"><button type="button" onClick={nextQuestion}><RefreshCw size={16}/> Следующий вопрос</button><button type="button" onClick={onClose}>Вернуться в Quiz <ChevronRight size={16}/></button></div>
-      <p className="nex-speaking-disclaimer">Оценка ориентировочная, не является официальным результатом IELTS, JLPT или TOPIK. Акцент сам по себе не считается ошибкой — важна понятность речи.</p>
+      <p className="nex-speaking-disclaimer">Ориентировочная оценка для практики. Акцент сам по себе не является ошибкой.</p>
     </div>}
     {error && <div role="alert" className="nex-speaking-error"><AlertCircle size={16}/>{error}</div>}
   </section>;
