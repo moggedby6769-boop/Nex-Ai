@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { formatNexTime } from '../lib/dateFormat';
 import {
   X,
   Music,
@@ -109,6 +110,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
 
   // Interactive Camera Capture / Recording Modal
   const [cameraMode, setCameraMode] = useState<'none' | 'photo' | 'video'>('none');
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
   const [cameraRecording, setCameraRecording] = useState(false);
   const [cameraSec, setCameraSec] = useState(0);
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -212,7 +214,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     setError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment', width: { ideal: 1080 }, height: { ideal: 1920 } },
+        video: { facingMode: cameraFacing, width: { ideal: 1080 }, height: { ideal: 1920 } },
         audio: mode === 'video',
       });
       cameraStreamRef.current = stream;
@@ -225,6 +227,17 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
     } catch {
       setError('Camera permission denied or unavailable on this browser.');
     }
+  };
+
+  const switchCamera = async () => {
+    const nextFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+    try {
+      cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: nextFacing, width: { ideal: 1080 }, height: { ideal: 1920 } }, audio: cameraMode === 'video' });
+      cameraStreamRef.current = stream;
+      setCameraFacing(nextFacing);
+      if (cameraVideoRef.current) cameraVideoRef.current.srcObject = stream;
+    } catch { setError('Could not switch camera on this device.'); }
   };
 
   const captureCameraPhoto = async () => {
@@ -516,11 +529,11 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
   const activeFont = FONTS.find((f) => f.id === fontId)?.className || 'font-display';
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6">
-      <div className="w-full max-w-5xl h-[92vh] rounded-3xl nex-glass-floating text-white overflow-hidden flex flex-col md:flex-row">
+    <div className="nex-story-creator fixed inset-0 z-50 bg-black flex items-center justify-center p-0 sm:p-4">
+      <div className="nex-story-creator-panel w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl nex-glass-floating text-white overflow-hidden flex flex-col md:flex-row">
         {/* Left: Live Story Preview Canvas */}
         <div
-          className={`relative flex-1 min-h-[360px] flex items-center justify-center overflow-hidden ${
+          className={`nex-story-preview relative flex-1 min-h-0 flex items-center justify-center overflow-hidden ${
             mediaType === 'text' ? activeBg : 'bg-[#07090D]'
           }`}
         >
@@ -658,6 +671,67 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
             </div>
           )}
 
+          {/* Compact vertical media modes replace the removed bottom mode tray. */}
+          {!mediaUrl && (
+            <div className="absolute right-3 top-1/2 z-40 flex -translate-y-1/2 flex-col gap-2">
+              {[
+                { id: 'image', icon: ImageIcon, label: 'Photo' },
+                { id: 'video', icon: VideoIcon, label: 'Video' },
+                { id: 'text', icon: Type, label: 'Text' },
+              ].map((mode) => {
+                const ModeIcon = mode.icon;
+                const active = mediaType === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => { setMediaType(mode.id as any); setError(''); }}
+                    className={`grid h-11 w-11 place-items-center rounded-full border backdrop-blur-xl shadow-lg ${active ? 'border-white bg-white text-black' : 'border-white/35 bg-black/50 text-white'}`}
+                    aria-label={mode.label}
+                    title={mode.label}
+                  >
+                    <ModeIcon className="h-5 w-5" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Instagram-style vertical creator tools */}
+          {(mediaType === 'image' || mediaType === 'video') && mediaUrl && (
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 z-40 flex flex-col gap-2">
+              {[
+                { id: 'sticker', icon: Smile, label: 'Emoji' },
+                { id: 'draw', icon: PenTool, label: 'Draw' },
+                { id: 'text', icon: Type, label: 'Text' },
+                { id: 'music', icon: Music, label: 'Music' },
+              ].map((tool) => {
+                const ToolIcon = tool.icon;
+                const active = activeTool === tool.id;
+                return (
+                  <button key={tool.id} type="button" onClick={() => setActiveTool(active ? 'none' : tool.id as any)}
+                    className={`w-11 h-11 rounded-full border flex items-center justify-center backdrop-blur-xl shadow-lg ${active ? 'bg-white text-black border-white' : 'bg-black/45 text-white border-white/35'}`}
+                    aria-label={tool.label} title={tool.label}>
+                    <ToolIcon className="w-5 h-5" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {(mediaType === 'image' || mediaType === 'video' || mediaType === 'text') && (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={submitting || uploadPct !== null}
+              className="nex-story-publish-float absolute bottom-6 right-3 z-50 grid h-12 w-12 place-items-center rounded-full border border-white/25 bg-gradient-to-br from-violet-500 to-cyan-500 text-white shadow-[0_8px_28px_rgba(88,80,220,.45)] disabled:opacity-50"
+              aria-label={submitting ? 'Publishing story' : 'Publish story'}
+              title="Publish Story"
+            >
+              <Sparkles className="h-5 w-5" />
+            </button>
+          )}
+
           {/* Top Toolbar */}
           <div className="absolute top-4 right-4 z-30 flex items-center gap-2">
             {mediaType === 'image' && mediaUrl && (
@@ -695,7 +769,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
         </div>
 
         {/* Right: Controls & Tools */}
-        <div className="w-full md:w-96 bg-[#13161E]/95 border-t md:border-t-0 md:border-l border-white/10 p-5 flex flex-col justify-between gap-4 overflow-y-auto">
+        <div className="nex-story-controls w-full md:w-96 bg-[#09090b]/96 border-t md:border-t-0 md:border-l border-white/15 p-4 sm:p-5 flex flex-col justify-between gap-4 overflow-y-auto">
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-white">Create Story</h3>
@@ -1133,45 +1207,36 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
 
       {/* Interactive Camera Capture / Record Sub-Modal */}
       {cameraMode !== 'none' && (
-        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-[#13161E] border border-white/15 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 flex items-center justify-between border-b border-white/10">
+        <div className="nex-story-camera fixed inset-0 z-[100] bg-black flex items-center justify-center p-0">
+          <div className="relative w-full h-[100dvh] max-w-none bg-black overflow-hidden flex flex-col">
+            <div className="absolute top-0 inset-x-0 z-20 px-5 pt-[max(18px,env(safe-area-inset-top))] pb-4 flex items-center justify-between bg-gradient-to-b from-black/65 to-transparent">
               <span className="text-xs font-semibold text-white">
                 {cameraMode === 'photo' ? 'Take Story Photo' : `Record Story Video ${cameraRecording ? `· ${cameraSec}s` : ''}`}
               </span>
-              <button onClick={stopCameraStream} className="w-8 h-8 rounded-lg hover:bg-white/10 flex items-center justify-center">
-                <X className="w-4 h-4 text-white" />
+              <button onClick={stopCameraStream} className="w-10 h-10 rounded-full border border-white/30 bg-black/35 flex items-center justify-center" aria-label="Close camera">
+                <X className="w-5 h-5 text-white" />
               </button>
             </div>
-            <video ref={cameraVideoRef} autoPlay muted playsInline className="w-full aspect-[9/16] max-h-[65vh] object-cover bg-black" />
-            <div className="p-4 flex justify-center gap-3">
+            <video ref={cameraVideoRef} autoPlay muted playsInline className="absolute inset-0 w-full h-full object-cover bg-black" />
+            <div className="absolute bottom-0 inset-x-0 z-20 px-6 pt-12 pb-[max(28px,env(safe-area-inset-bottom))] flex items-center justify-between gap-4 bg-gradient-to-t from-black/75 to-transparent">
+              <label className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1">
+                <ImageIcon className="w-5 h-5" />Gallery
+                <input type="file" accept={cameraMode === 'video' ? 'video/*' : 'image/*'} onChange={async (e) => { await handleFileChange(e, cameraMode === 'video' ? 'video' : 'image'); stopCameraStream(); }} className="hidden" />
+              </label>
               {cameraMode === 'photo' ? (
-                <button
-                  onClick={captureCameraPhoto}
-                  className="px-6 h-11 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center gap-2"
-                >
-                  <Camera className="w-4 h-4" /> Capture Photo
-                </button>
+                <button onClick={captureCameraPhoto} aria-label="Take photo" className="w-[76px] h-[76px] rounded-full border-[5px] border-white bg-white/20 shadow-[0_0_0_3px_rgba(255,255,255,.25)]" />
               ) : cameraRecording ? (
-                <button
-                  onClick={stopCameraVideo}
-                  className="px-6 h-11 rounded-full bg-rose-600 text-white text-xs font-bold"
-                >
-                  Stop & Use ({cameraSec}s)
-                </button>
+                <button onClick={stopCameraVideo} className="px-5 h-12 rounded-full bg-rose-600 text-white text-xs font-bold">Stop · {cameraSec}s</button>
               ) : (
-                <button
-                  onClick={startCameraVideo}
-                  className="px-6 h-11 rounded-full bg-cyan-500 text-slate-950 text-xs font-bold"
-                >
-                  Start Recording
-                </button>
+                <button onClick={startCameraVideo} aria-label="Start recording" className="w-[76px] h-[76px] rounded-full border-[5px] border-white bg-rose-500 shadow-[0_0_0_3px_rgba(255,255,255,.25)]" />
               )}
+              <button type="button" onClick={switchCamera} disabled={cameraRecording} className="w-14 h-14 rounded-2xl border border-white/35 bg-white/10 text-white flex flex-col items-center justify-center text-[9px] gap-1 disabled:opacity-40">
+                <RotateCw className="w-5 h-5" />Flip
+              </button>
             </div>
           </div>
         </div>
       )}
-
       {/* Photo Crop & Rotate Sub-Modal */}
       {showCropModal && mediaUrl && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1258,6 +1323,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [replyText, setReplyText] = useState('');
   const [replySent, setReplySent] = useState(false);
   const [viewers, setViewers] = useState<any[] | null>(null);
+  const [mediaFailed, setMediaFailed] = useState(false);
 
   const feed = feeds[feedIdx];
   const story = feed?.stories[storyIdx];
@@ -1271,6 +1337,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
       return;
     }
     setProgress(0);
+    setMediaFailed(false);
     setViewers(null);
     apiFetch(`/api/stories/${story.id}/view`, { method: 'POST' }).catch(() => {});
 
@@ -1407,14 +1474,14 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center sm:p-4">
+    <div className="nex-story-viewer fixed inset-0 z-50 bg-black/95 flex items-center justify-center sm:p-4">
       <div
         className={`relative w-full max-w-md h-full sm:h-[88vh] sm:rounded-3xl overflow-hidden flex flex-col justify-between border border-white/10 ${
           story.media_type === 'text' ? bgClass : 'bg-black'
         }`}
       >
         {/* Top Progress Bars + Author Header */}
-        <div className="relative z-30 p-4 bg-gradient-to-b from-black/75 to-transparent space-y-3">
+        <div className="nex-story-viewer-header relative z-30 p-4 bg-gradient-to-b from-black/75 to-transparent space-y-3">
           <div className="flex gap-1">
             {feed.stories.map((s, idx) => (
               <div key={s.id} className="flex-1 h-1 rounded-full bg-white/25 overflow-hidden">
@@ -1432,7 +1499,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-white truncate">{feed.user.full_name}</div>
                 <div className="text-[11px] text-slate-300">
-                  {new Date(story.created_at + 'Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  {formatNexTime(story.created_at)}
                 </div>
               </div>
             </div>
@@ -1512,7 +1579,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
           onPointerUp={() => setPaused(false)}
         >
           {story.media_type === 'image' && (
-            <img src={story.media_url} alt={story.caption || 'Story'} className="w-full h-full object-contain" />
+            <img src={story.media_url} alt={story.caption || 'Story'} onError={() => setMediaFailed(true)} className="w-full h-full object-contain" />
           )}
           {story.media_type === 'video' && (
             <video
@@ -1522,6 +1589,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               playsInline
               loop
               muted={muted}
+              onError={() => setMediaFailed(true)}
               onLoadedMetadata={(e) => {
                 if (stSettings.trimStart && stSettings.trimStart > 0) {
                   e.currentTarget.currentTime = stSettings.trimStart;
@@ -1538,6 +1606,14 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
               }}
               className="w-full h-full object-contain"
             />
+          )}
+          {story.media_type !== 'text' && (mediaFailed || !story.media_url || !['image', 'video'].includes(story.media_type)) && (
+            <div className="nex-story-media-fallback absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-8 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.07] text-white/70">
+                <ImageIcon className="h-8 w-8" />
+              </div>
+              <span className="text-sm font-medium text-white/75">Media unavailable</span>
+            </div>
           )}
           {story.media_type === 'text' && (
             <p
@@ -1587,7 +1663,7 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
         </div>
 
         {/* Bottom Caption & Actions */}
-        <div className="relative z-30 p-4 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-3">
+        <div className="nex-story-viewer-footer relative z-30 p-4 bg-gradient-to-t from-black/85 via-black/50 to-transparent space-y-3">
           {story.caption && <p className="text-sm text-white text-center">{story.caption}</p>}
 
           {isOwner ? (

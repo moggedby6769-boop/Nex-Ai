@@ -52,7 +52,7 @@ quizRouter.post('/session', (req: AuthenticatedRequest, res) => {
 quizRouter.post('/events', (req: AuthenticatedRequest, res) => {
   const b = req.body || {};
   const type = String(b.type || '').slice(0, 40);
-  if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
+  if (!['lesson_start','question_view','answer','lesson_complete','word_pack','homework_submit','speaking_submit'].includes(type)) return res.status(400).json({ error: 'Invalid event type.' });
   db.prepare(`INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       req.authUser!.id, String(b.sessionId || '').slice(0,80) || null, type,
@@ -126,8 +126,8 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
   res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
 });
 
-const QUIZ_GEMINI_MODEL = 'gemini-4-hydrogen';
-const QUIZ_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+const QUIZ_GEMINI_MODEL = 'gemini-3.8-flash';
+const QUIZ_FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
 function getGeminiApiKey(): string | undefined {
   return (
@@ -167,15 +167,27 @@ function formatGeminiError(error: any): { status: number; message: string } {
   }
   const rawStatus = Number(error?.status || error?.code || 0);
   const msg = String(error?.message || '');
-  if (rawStatus === 400 || rawStatus === 403 || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+  if (rawStatus === 403 || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
     return {
       status: 503,
-      message: 'API-ключ Gemini недействителен или не имеет доступа. Проверь ключ в Settings > Secrets.',
+      message: 'Gemini отклонил API-ключ. Проверь, что в Railway переменная GEMINI_API_KEY содержит действующий ключ Google AI Studio.',
+    };
+  }
+  if (rawStatus === 404 || msg.includes('MODEL_NOT_FOUND')) {
+    return {
+      status: 503,
+      message: 'Gemini не нашёл модель для Speaking. Проверь доступность модели в Google AI Studio.',
+    };
+  }
+  if (rawStatus === 400) {
+    return {
+      status: 400,
+      message: 'Gemini не принял аудиоформат или запрос. Попробуй записать ответ ещё раз.',
     };
   }
   return {
     status: 503,
-    message: 'Сервис ИИ временно недоступен. Попробуй ещё раз чуть позже.',
+    message: 'Gemini временно не смог обработать аудио. Попробуй ещё раз; подробность ошибки записана в лог сервера.',
   };
 }
 
@@ -353,6 +365,7 @@ quizRouter.post('/vocabulary/generate', generateVocabulary);
 quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const category = String(req.body?.category || 'Vocabulary').slice(0, 60);
+  const language = req.body?.language === 'ja' || req.body?.language === 'ko' ? req.body.language : 'en';
   const premiumOnly = category.toLowerCase().includes('ielts') || category === 'Writing Task 1' || category === 'Writing Task 2';
   if (premiumOnly) {
     const user = db.prepare('SELECT is_premium FROM users WHERE id = ?').get(req.authUser!.id) as any;
@@ -370,7 +383,11 @@ quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
     const result = await generateWithFallback(ai, {
       responseMimeType: 'application/json',
       contents: [
-        'Create exactly 10 original English-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"...","promptRu":"Russian translation of the task","options":["...","...","...","..."],"answer":0,"note":"Russian explanation","word":"English word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Avoid duplicate questions. Level: ' + level + '. Topic: ' + category + '. For Beginner and Elementary, every question MUST include promptRu in natural Russian, use very simple English, Russian answer choices where useful, and Russian explanations. Include at least 5 vocabulary questions with a word and translation field. For higher levels, increase complexity gradually. For Grammar topics, make at least 8 of 10 questions test the grammar point at the requested level, with varied sentence contexts and concise Russian explanations. For Vocabulary topics, include meanings, collocations and usage. For Reading, provide a short self-contained passage inside prompt and comprehension questions. Keep all questions factually and grammatically correct, with exactly one defensible answer. Include a mix of vocabulary, grammar, short reading comprehension and practical situations when the category is general. Do not include offensive or adult content.',
+        language === 'ja'
+          ? 'Create exactly 10 original Japanese-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"Russian task instruction with Japanese text where needed","options":["Japanese option","Japanese option","Japanese option","Japanese option"],"answer":0,"note":"Russian explanation","word":"Japanese word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Use correct natural Japanese, appropriate kana/kanji for the requested level, and no romaji-only options. Level: ' + level + '. Topic: ' + category + '. Make the progression accurate for JLPT N5–N1. Include vocabulary, particles, verb forms and practical phrases as appropriate. Keep instructions and explanations in clear Russian, answer options in Japanese, and include word plus Russian translation for vocabulary questions. Avoid duplicates and ensure exactly one defensible answer. Do not include offensive or adult content.'
+          : language === 'ko'
+          ? 'Create exactly 10 original Korean-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"Russian task instruction with Korean text where needed","options":["Korean option","Korean option","Korean option","Korean option"],"answer":0,"note":"Russian explanation","word":"Korean word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Use natural Korean written in Hangul, correct particles and endings, and no romanization-only options. Level: ' + level + '. Topic: ' + category + '. Make the progression accurate for TOPIK 1–5. Include vocabulary, particles, verb endings and practical phrases as appropriate. Keep instructions and explanations in clear Russian, answer options in Korean, and include word plus Russian translation for vocabulary questions. Avoid duplicates and ensure exactly one defensible answer. Do not include offensive or adult content.'
+          : 'Create exactly 10 original English-learning quiz questions for NEX. Return ONLY valid JSON: {"questions":[{"prompt":"...","promptRu":"Russian translation of the task","options":["...","...","...","..."],"answer":0,"note":"Russian explanation","word":"English word","translation":"Russian translation"}]}. Each question must have exactly 4 options and answer must be an integer 0-3. Avoid duplicate questions. Level: ' + level + '. Topic: ' + category + '. For Beginner and Elementary, every question MUST include promptRu in natural Russian, use very simple English, Russian answer choices where useful, and Russian explanations. Include at least 5 vocabulary questions with a word and translation field. For higher levels, increase complexity gradually. For Grammar topics, make at least 8 of 10 questions test the grammar point at the requested level, with varied sentence contexts and concise Russian explanations. For Vocabulary topics, include meanings, collocations and usage. For Reading, provide a short self-contained passage inside prompt and comprehension questions. Keep all questions factually and grammatically correct, with exactly one defensible answer. Include a mix of vocabulary, grammar, short reading comprehension and practical situations when the category is general. Do not include offensive or adult content.',
       ].join('\n'),
     });
     const raw = String(result.text || '');
@@ -389,11 +406,96 @@ quizRouter.post('/practice', async (req: AuthenticatedRequest, res) => {
   }
 });
 
+
+quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
+  const userId = req.authUser!.id;
+  const language = req.body?.language === 'ja' || req.body?.language === 'ko' ? req.body.language : 'en';
+  const level = String(req.body?.level || 'Beginner').slice(0, 40);
+  const question = String(req.body?.question || '').trim().slice(0, 500);
+  const mimeType = String(req.body?.mimeType || 'audio/webm').split(';')[0].toLowerCase();
+  const audioBase64 = String(req.body?.audioBase64 || '').replace(/^data:[^,]+,/, '');
+  const allowedMime = ['audio/webm','audio/mp4','audio/ogg','audio/wav','audio/mpeg','audio/aac'];
+  if (!allowedMime.includes(mimeType)) return res.status(400).json({ error: 'Формат аудиозаписи не поддерживается. Запиши ответ ещё раз.' });
+  if (!audioBase64 || audioBase64.length > 1700000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(audioBase64)) return res.status(400).json({ error: 'Аудиозапись пустая или слишком большая. Попробуй записать ответ короче.' });
+  const audioBytes = Buffer.from(audioBase64, 'base64');
+  if (audioBytes.length < 1000 || audioBytes.length > 1250000) return res.status(400).json({ error: 'Проверь запись: она должна содержать разборчивый ответ до 45 секунд.' });
+  if (question.length < 5) return res.status(400).json({ error: 'Вопрос Speaking не найден. Открой новый вопрос и попробуй ещё раз.' });
+  const user = db.prepare('SELECT is_premium FROM users WHERE id = ?').get(userId) as any;
+  const isPremium = Boolean(user?.is_premium);
+  if (!isPremium) {
+    const usedToday = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
+    if (usedToday >= 2) return res.status(402).json({ error: 'Бесплатный лимит — 2 Speaking-проверки в день. NEX Premium открывает больше AI-проверок.' });
+  }
+  db.prepare("DELETE FROM quiz_speaking_submissions WHERE created_at < datetime('now', '-30 days')").run();
+  const savedRecording = db.prepare(`INSERT INTO quiz_speaking_submissions
+    (user_id, language, level_name, question, mime_type, audio_blob, duration_seconds, analysis_json, teacher_review_consent)
+    VALUES (?, ?, ?, ?, ?, ?, ?, '{}', 1)`).run(
+      userId, language, level, question, mimeType, audioBytes,
+      Math.max(0, Math.min(45, Math.floor(Number(req.body?.durationSeconds) || 0)))
+    );
+  const submissionId = Number(savedRecording.lastInsertRowid);
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) return res.status(503).json({ error: 'Запись сохранена в NEX, но Gemini API key не настроен.' });
+  const languageName = language === 'ja' ? 'Japanese' : language === 'ko' ? 'Korean' : 'English';
+  const prompt = [
+    'You are NEX Speaking examiner and a supportive multilingual language tutor. Listen carefully to the attached audio. First identify the language the learner actually speaks; never assume it matches the course language.',
+    'Target language: ' + languageName + '. Learner level: ' + level + '. Practice question in the target language: ' + question,
+    'Always reply in Russian. The learner is allowed to answer in Russian while studying Japanese or Korean, especially at beginner level. If the learner answers in Russian, transcribe the Russian speech accurately, understand the intended meaning, briefly explain it in Russian, and provide a natural answer expressing the same meaning in the target language. Do not reject the answer or call the audio unclear merely because it is Russian. For Japanese include kana/kanji and romaji; for Korean use Hangul and a simple pronunciation guide.',
+    'If the learner answers in the target language, assess the actual spoken language, pronunciation, clarity, fluency, grammar and vocabulary. If they answer in another language, assess intelligibility and fluency of what they actually said, but do not invent target-language pronunciation or grammar errors. Explain one or two useful ways to express their idea in the target language.',
+    'Do not penalize a non-native accent when speech is understandable. Identify a specific pronunciation error only when clearly audible; never invent errors. If audio is genuinely noisy, too short or unclear, lower audioConfidence and explain the limitation rather than guessing.',
+    'Set languageMatch true only when the learner actually speaks the target language. detectedLanguage must name the language heard. transcript must preserve the actual words spoken, including Russian. improvedAnswer must be a natural target-language answer; when the learner spoke Russian, translate their meaning into the target language and add pronunciation/reading help plus Russian meaning.',
+    'Return ONLY valid JSON with this schema: {"overall":"short Russian summary and explain if Russian answer was understood","detectedLanguage":"language name in Russian","languageMatch":true,"transcript":"what was actually heard","scores":{"pronunciation":0,"fluency":0,"grammar":0,"vocabulary":0,"clarity":0},"strengths":["..."],"issues":[{"category":"произношение/грамматика/лексика/язык","heard":"exact short fragment or sound issue","better":"better target-language form","reason":"Russian explanation"}],"improvedAnswer":"target-language version with reading help and Russian meaning where useful","estimatedLevel":"careful approximate level or insufficient data","nextPractice":"one practical next exercise in Russian","audioConfidence":"high|medium|low"}.',
+    'Scores are 0-100 and reflect this short sample only, not an official IELTS/JLPT/TOPIK result. If the answer is in Russian, do not grade Japanese/Korean grammar or pronunciation as if the learner attempted it; score only audible speech clarity and fluency, and state this in overall. Use at most 5 real issues and 3 strengths. Never fabricate a transcript or claim certainty about inaudible details.'
+  ].join('\n\n');
+  try {
+    const ai = createGeminiClient(apiKey);
+    let generated: any;
+    try {
+      generated = await ai.models.generateContent({ model: 'gemini-3.8-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+    } catch (primaryError: any) {
+      const status = Number(primaryError?.status || primaryError?.code || 0);
+      if (![400,404,429].includes(status) && !String(primaryError?.message || '').includes('RESOURCE_EXHAUSTED')) throw primaryError;
+      generated = await ai.models.generateContent({ model: 'gemini-3.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+    }
+    const raw = String(generated.text || '').trim();
+    const match = raw.match(/\{[\s\S]*\}/);
+    if (!match) throw new Error('Speaking analysis returned invalid JSON');
+    const parsed = JSON.parse(match[0]);
+    const boundedScore = (value: any) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(100, Math.round(Number(value)))) : 0;
+    const analysis = {
+      overall: String(parsed.overall || 'Запись получена, но ИИ не смог подготовить полный разбор.'),
+      detectedLanguage: String(parsed.detectedLanguage || 'Не определён'),
+      languageMatch: Boolean(parsed.languageMatch),
+      transcript: String(parsed.transcript || '').slice(0, 2500),
+      scores: { pronunciation: boundedScore(parsed.scores?.pronunciation), fluency: boundedScore(parsed.scores?.fluency), grammar: boundedScore(parsed.scores?.grammar), vocabulary: boundedScore(parsed.scores?.vocabulary), clarity: boundedScore(parsed.scores?.clarity) },
+      strengths: Array.isArray(parsed.strengths) ? parsed.strengths.map((item: any) => String(item).slice(0, 300)).slice(0, 3) : [],
+      issues: Array.isArray(parsed.issues) ? parsed.issues.slice(0, 5).map((item: any) => ({ category: String(item.category || 'Речь').slice(0, 40), heard: String(item.heard || '').slice(0, 180), better: String(item.better || '').slice(0, 180), reason: String(item.reason || '').slice(0, 300) })) : [],
+      improvedAnswer: String(parsed.improvedAnswer || '').slice(0, 1200),
+      estimatedLevel: String(parsed.estimatedLevel || 'Пока недостаточно данных').slice(0, 100),
+      nextPractice: String(parsed.nextPractice || 'Повтори ответ ещё раз, стараясь говорить полными предложениями.').slice(0, 400),
+      audioConfidence: ['high','medium','low'].includes(parsed.audioConfidence) ? parsed.audioConfidence : 'medium',
+    };
+    try {
+      db.prepare("UPDATE quiz_speaking_submissions SET analysis_json = ? WHERE id = ? AND user_id = ?").run(JSON.stringify(analysis), submissionId, userId);
+    } catch (updateError: any) {
+      console.warn('[quiz/speaking] Audio was saved but AI analysis metadata could not be attached:', String(updateError?.message || '').slice(0, 300));
+    }
+    db.prepare("INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, detail) VALUES (?, NULL, 'speaking_submit', ?, ?, ?, ?, ?)").run(userId, level, language, question, analysis.transcript.slice(0, 500), JSON.stringify(analysis).slice(0, 1200));
+    const usedNow = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
+    return res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 2 - usedNow) });
+  } catch (error: any) {
+    const formatted = formatGeminiError(error);
+    console.warn('[quiz/speaking] Gemini audio analysis failed:', formatted.status, error?.status || error?.code || '', String(error?.message || '').slice(0, 300));
+    return res.status(formatted.status).json({ error: formatted.message });
+  }
+});
+
 quizRouter.post('/homework', async (req: AuthenticatedRequest, res) => {
   const userId = req.authUser!.id;
   const submission = String(req.body?.submission || '').trim().slice(0, 4000);
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const topic = String(req.body?.topic || 'General English').slice(0, 80);
+  const language = req.body?.language === 'ja' || req.body?.language === 'ko' ? req.body.language : 'en';
   if (submission.length < 8) return res.status(400).json({ error: 'Напиши чуть больше, чтобы ИИ мог проверить работу.' });
   const user = db.prepare('SELECT is_premium FROM users WHERE id = ?').get(userId) as any;
   const isPremium = Boolean(user?.is_premium);
@@ -407,8 +509,12 @@ quizRouter.post('/homework', async (req: AuthenticatedRequest, res) => {
     const ai = createGeminiClient(apiKey);
     const result = await generateWithFallback(ai, {
       contents: [
-        'You are NEX Homework Coach, an expert but supportive English teacher. Review the learner submission at the stated CEFR level. Reply in Russian for Beginner and Elementary; for higher levels use clear Russian explanations with English examples. Identify actual grammar, vocabulary, spelling, punctuation, word order and task-fulfilment errors. Do not invent errors. Return: 1) short overall assessment, 2) corrected full version, 3) a table-like list of each real error with original, correction and reason, 4) 2-3 focused practice tasks based on the learner\'s mistakes, 5) one encouraging next step, 6) ask exactly one short follow-up question to check understanding and wait for the learner\'s answer. If the text is already correct, say so and suggest a natural improvement. Do not assign an official CEFR or IELTS score. Be specific and educational. Keep under 500 words.',
-        'Learner level: ' + level + '\nAssignment/topic: ' + topic + '\nStudent submission:\n' + submission,
+        language === 'ja'
+          ? 'You are NEX Homework Coach, an expert Japanese teacher. Review the learner submission at the stated JLPT level. Reply in Russian with accurate Japanese examples. Identify only real issues in kana, kanji, particles, grammar, word choice and task fulfilment. Do not invent errors. Return: 1) short assessment, 2) corrected full version, 3) each real error with correction and reason, 4) 2-3 focused practice tasks, 5) one encouraging next step, 6) exactly one short follow-up question. If the text is correct, say so and suggest a natural improvement. Do not claim an official JLPT score. Keep under 500 words.'
+          : language === 'ko'
+          ? 'You are NEX Homework Coach, an expert Korean teacher. Review the learner submission at the stated TOPIK level. Reply in Russian with accurate Korean examples. Identify only real issues in Hangul, particles, endings, grammar, word choice and task fulfilment. Do not invent errors. Return: 1) short assessment, 2) corrected full version, 3) each real error with correction and reason, 4) 2-3 focused practice tasks, 5) one encouraging next step, 6) exactly one short follow-up question. If the text is correct, say so and suggest a natural improvement. Do not claim an official TOPIK score. Keep under 500 words.'
+          : 'You are NEX Homework Coach, an expert but supportive English teacher. Review the learner submission at the stated CEFR level. Reply in Russian for Beginner and Elementary; for higher levels use clear Russian explanations with English examples. Identify actual grammar, vocabulary, spelling, punctuation, word order and task-fulfilment errors. Do not invent errors. Return: 1) short overall assessment, 2) corrected full version, 3) a table-like list of each real error with original, correction and reason, 4) 2-3 focused practice tasks based on the learner\'s mistakes, 5) one encouraging next step, 6) ask exactly one short follow-up question to check understanding and wait for the learner\'s answer. If the text is already correct, say so and suggest a natural improvement. Do not assign an official CEFR or IELTS score. Be specific and educational. Keep under 500 words.',
+        'Learner level: ' + level + '\nLearning language: ' + language + '\nAssignment/topic: ' + topic + '\nStudent submission:\n' + submission,
       ].join('\n\n'),
     });
     const analysis = String(result.text || '').trim() || 'Не удалось получить разбор. Попробуй отправить работу ещё раз.';

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   X,
+  ArrowLeft,
   Gift,
   Star,
   Sparkles,
@@ -21,7 +22,7 @@ import type { GiftInventoryItem, GiftItem, GiftMarketplaceListing, PublicUser, S
 
 interface StoreModalProps {
   currentUser: SelfUser;
-  initialSection?: 'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
+  initialSection?: 'stars' | 'premium';
   preselectedRecipientId?: number | null;
   onClose: () => void;
   onRefreshUser: () => void;
@@ -45,7 +46,7 @@ const COLLECTION_META: Record<string, { color: string; model: string; tagline: s
 
 export const StoreModal: React.FC<StoreModalProps> = ({
   currentUser,
-  initialSection = 'gifts',
+  initialSection = 'stars',
   preselectedRecipientId = null,
   onClose,
   onRefreshUser,
@@ -100,17 +101,23 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [marketError, setMarketError] = useState('');
   const [marketNow, setMarketNow] = useState(Date.now());
 
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
+
   const loadStoreMeta = async () => {
-    const [sData, wData, cData, marketplaceData] = await Promise.all([
+    const [sData, wData, cData] = await Promise.all([
       apiFetch('/api/store'),
       apiFetch('/api/wallet/transactions'),
       apiFetch('/api/contacts'),
-      apiFetch('/api/marketplace/config').catch(() => ({ enabled: false })),
     ]);
     setStore(sData);
     setLedger(wData.ledger || []);
     setContacts(cData.contacts || []);
-    setMarketConfig(marketplaceData);
     if (sData.gifts?.length > 0 && !spotlightGift) {
       setSpotlightGift(sData.gifts.find((g: GiftItem) => g.is_featured) || sData.gifts[0]);
     }
@@ -411,6 +418,11 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     const value = item.stars_amount > 0 ? Number(item.bonus_stars || 0) / item.stars_amount : 0;
     return !best || value > best.value ? { id: item.id, value } : best;
   }, null as { id: number; value: number } | null)?.id;
+  const bestPremiumPlanId = (store?.premiumPlans || []).reduce((best: any, plan: any) => {
+    const duration = Number(plan.duration_days) || 0;
+    const value = duration > 0 ? Number(plan.price_uzs || 0) / duration : Infinity;
+    return !best || value < best.value ? { id: plan.id, value } : best;
+  }, null as { id: number; value: number } | null)?.id;
 
   if (section === 'topups') return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md" onClick={onClose}>
@@ -459,20 +471,24 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   );
 
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
-  if (section === 'stars') return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md" onClick={onClose}>
-      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+  if ((section as string) === 'stars') return (
+    <div
+      className="nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      onClick={onClose}
+      role="presentation"
+    >
+      <section onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="NEX Stars" className="nex-store-shell nex-store-sheet nex-store-panel nex-store-stars-panel nex-modal-enter w-full max-w-[440px] min-h-[100dvh] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none border border-white/12 p-5 pb-8 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)] sm:min-h-0 sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
+            <span className="nex-store-mark grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/[.06] text-white"><Star className="h-5 w-5 fill-white" /></span>
             <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
           </div>
-          <div className="flex items-center gap-2">{marketConfig?.enabled ? <button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button> : null}<button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><X className="h-4 w-4" /></button></div>
+          <div className="flex items-center gap-2"><button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button></div>
         </header>
 
-        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
+        <div className="nex-stars-balance mt-4 flex items-center justify-between rounded-2xl border border-white/15 bg-white/[.045] px-4 py-3">
           <span className="text-xs text-slate-300">Текущий баланс</span>
-          <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums text-amber-200"><Star className="h-4 w-4 fill-amber-300" />{(store?.wallet?.balance ?? currentUser.stars_balance ?? 0).toLocaleString()}</span>
+          <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums text-white"><Star className="h-4 w-4 fill-white" />{(store?.wallet?.balance ?? currentUser.stars_balance ?? 0).toLocaleString()}</span>
         </div>
 
         <div className="mt-4 space-y-2.5">
@@ -483,14 +499,14 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           ) : starsPackages.map((pkg) => {
             const recommended = pkg.id === bestStarsPackageId && Number(pkg.bonus_stars || 0) > 0;
             return (
-              <article key={pkg.id} className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-3.5 transition-all duration-300 ${recommended ? 'border-amber-300/45 bg-gradient-to-r from-amber-300/12 via-violet-500/10 to-cyan-400/10 shadow-lg shadow-amber-950/15' : 'border-white/10 bg-white/[.045] hover:border-white/20'}`}>
+              <article key={pkg.id} className={`nex-stars-offer-card relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-4 transition-all duration-300 ${recommended ? 'nex-stars-offer-card-best border-white/35 bg-white/[.08] shadow-lg' : 'border-white/10 bg-white/[.035] hover:border-white/20'}`}>
                 <div className="min-w-0">
-                  {recommended && <span className="mb-1.5 inline-flex rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#241508]">Выгодное предложение</span>}
-                  <div className="flex items-baseline gap-1.5"><span className="text-xl font-black tabular-nums">{Number(pkg.stars_amount).toLocaleString()}</span><span className="text-xs font-bold text-amber-200">★</span></div>
-                  {Number(pkg.bonus_stars || 0) > 0 && <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">+ {Number(pkg.bonus_stars).toLocaleString()} бонусных звёзд</p>}
-                  <p className="mt-1 text-xs text-slate-400 tabular-nums">{Number(pkg.price_uzs).toLocaleString()} UZS</p>
+                  {recommended && <span className="nex-stars-best-badge mb-2 inline-flex items-center gap-1 rounded-full border border-white/25 bg-white/[.12] px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white">✦ Самое выгодное</span>}
+                  <div className="flex items-baseline gap-1.5"><span className="text-2xl font-black tabular-nums tracking-tight">{Number(pkg.stars_amount).toLocaleString()}</span><span className="text-sm font-bold text-white">★</span></div>
+                  {Number(pkg.bonus_stars || 0) > 0 && <p className="mt-1 text-[11px] font-semibold text-white/85">+ {Number(pkg.bonus_stars).toLocaleString()} бонусных звёзд</p>}
+                  <p className="mt-1 text-sm font-bold text-white/90 tabular-nums">{Number(pkg.price_uzs).toLocaleString()} UZS</p>
                 </div>
-                <button type="button" onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)} disabled={busy} className="nex-pay-button min-h-10 shrink-0 rounded-xl px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="button" onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)} disabled={busy} className="nex-pay-button nex-stars-buy-button min-h-11 shrink-0 rounded-xl px-5 text-xs font-black text-white disabled:cursor-not-allowed disabled:opacity-50">
                   {busy ? '…' : 'Купить'}
                 </button>
               </article>
@@ -502,10 +518,50 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           <div>{feedback.text}</div>
           {feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}
         </div> : null}
-        <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
+        <p className="mt-4 text-center text-[10px] leading-relaxed text-white/50">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
       </section>
     </div>
   );
+  if ((section as string) === 'premium') return (
+    <div className="nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onClick={onClose} role="presentation">
+      <section onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="NEX Premium" className="nex-store-shell nex-store-sheet nex-store-panel nex-store-premium-panel nex-modal-enter w-full max-w-[440px] min-h-[100dvh] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none border border-white/12 p-5 pb-8 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)] sm:min-h-0 sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px]">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-violet-300/25 to-cyan-400/20 text-violet-100 ring-1 ring-violet-200/20"><Sparkles className="h-5 w-5" /></span>
+            <div className="min-w-0"><h2 className="text-lg font-black tracking-tight">NEX Premium</h2><p className="text-[11px] text-slate-400">Membership & benefits</p></div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Вернуться в профиль" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/8 text-slate-300 hover:bg-white/15"><ArrowLeft className="h-4 w-4" /></button>
+        </header>
+        <div className="mt-4 rounded-2xl border border-violet-200/15 bg-gradient-to-r from-violet-400/10 to-cyan-400/10 px-4 py-3">
+          <div className="text-sm font-bold">{currentUser.is_premium ? 'Premium активен' : 'Открой больше возможностей NEX'}</div>
+          <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{currentUser.is_premium ? (currentUser.premium_expires_at ? 'Действует до ' + new Date(currentUser.premium_expires_at + 'Z').toLocaleDateString() : 'Ваш Premium активен') : 'Эксклюзивные значки, темы профиля, увеличенный лимит загрузок и расширенные Stories.'}</p>
+        </div>
+        <div className="mt-4 space-y-3">
+          {!store ? <div className="py-10 text-center text-xs text-slate-400">Загружаем тарифы…</div> : (store.premiumPlans || []).map((plan: any) => (
+            <article key={plan.id} className={plan.id === bestPremiumPlanId ? "relative overflow-hidden rounded-2xl border border-amber-200/40 bg-gradient-to-r from-amber-300/10 via-violet-400/10 to-cyan-300/10 p-4 shadow-lg shadow-violet-950/20" : "relative overflow-hidden rounded-2xl border border-white/10 bg-white/[.045] p-4"}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-base font-extrabold">{plan.name}</h3>
+                  <p className="mt-1 text-xl font-black tabular-nums">{Number(plan.price_uzs).toLocaleString()} <span className="text-xs font-semibold text-slate-400">UZS</span></p>
+                  {Number(plan.price_stars || 0) > 0 ? <p className="mt-1 text-[11px] text-slate-400">{Number(plan.price_stars).toLocaleString()} ★ Stars</p> : null}
+                </div>
+                {plan.id === bestPremiumPlanId ? <span className="shrink-0 rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-amber-100">Лучшая выгода</span> : null}
+              </div>
+              {Array.isArray(plan.benefits) && plan.benefits.length ? <ul className="mt-3 space-y-1.5">{plan.benefits.slice(0,4).map((benefit: string, i: number) => <li key={i} className="flex items-start gap-2 text-[11px] text-slate-300"><Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-300" /><span>{benefit}</span></li>)}</ul> : null}
+              <div className={Number(plan.price_stars || 0) > 0 ? "mt-4 grid grid-cols-2 gap-2" : "mt-4 grid grid-cols-1 gap-2"}>
+                {Number(plan.price_stars || 0) > 0 ? <button type="button" onClick={() => handleActivatePremiumStars(plan.id)} disabled={busy} className="min-h-11 rounded-xl border border-white/15 bg-white/[.06] px-3 text-xs font-bold text-white/85 disabled:opacity-40">Оплатить Stars</button> : null}
+                <button type="button" onClick={() => handleInitiateUzsPayment('premium_plan', plan.id)} disabled={busy} className="nex-pay-button min-h-11 rounded-xl px-3 text-xs font-bold text-white disabled:opacity-40">{busy ? '…' : 'Оформить'}</button>
+              </div>
+            </article>
+          ))}
+          {store && (!store.premiumPlans || store.premiumPlans.length === 0) ? <div className="rounded-2xl border border-white/10 bg-white/[.04] p-5 text-center text-xs text-slate-400">Тарифы Premium пока недоступны.</div> : null}
+        </div>
+        {feedback ? <div className={feedback.type === "err" ? "mt-3 rounded-xl border border-rose-400/20 bg-rose-500/10 px-3 py-2.5 text-[11px] text-rose-200" : "mt-3 rounded-xl border border-cyan-400/20 bg-cyan-500/10 px-3 py-2.5 text-[11px] text-cyan-100"}><div>{feedback.text}</div>{feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}</div> : null}
+        <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Заказ создаётся через существующий поток NEX и подтверждается администратором.</p>
+      </section>
+    </div>
+  );
+
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
@@ -513,7 +569,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="nex-store-shell w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
+        className={`nex-store-shell nex-store-section-${section} w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe`}
       >
         {/* Cosmic Starlight Header matching IMG_5916 aesthetic */}
         <header
@@ -527,18 +583,18 @@ export const StoreModal: React.FC<StoreModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close Store"
+              aria-label={(section as string) === 'premium' ? 'Back to profile' : 'Close NEX Stars'}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/15 border border-white/10 flex items-center justify-center transition-colors shrink-0"
             >
-              <X className="w-5 h-5" />
+              {(section as string) === 'premium' ? <ArrowLeft className="w-5 h-5" /> : <X className="w-5 h-5" />}
             </button>
 
             <div className="text-center min-w-0">
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight truncate">
-                {preselectedRecipientId ? 'Send a 3D Collectible' : 'NEX Collectibles Studio'}
+                {preselectedRecipientId ? 'Send a 3D Collectible' : (section as string) === 'premium' ? 'NEX Premium' : (section as string) === 'stars' ? 'NEX Stars' : 'NEX Collectibles Studio'}
               </h2>
               <p className="text-[11px] text-slate-400 font-mono-nums truncate">
-                {(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections
+                {(section as string) === 'premium' ? 'Membership & benefits' : (section as string) === 'stars' ? 'Stars balance & packages' : `${(store?.totalCatalogGifts || catalogTotal || 1020).toLocaleString()} Collectibles · 12 Collections`}
               </p>
             </div>
 
@@ -554,14 +610,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
           {/* Primary Store Navigation */}
           <nav className="relative z-10 mt-3 flex gap-1.5 overflow-x-auto pb-0.5">
             {[
-              { id: 'gifts', label: 'All Gifts', icon: Gift },
-              { id: 'collections', label: 'Collections', icon: Layers },
-              { id: 'marketplace', label: 'Marketplace', icon: Tag },
-              { id: 'favorites', label: 'Favorites', icon: Heart },
-              { id: 'inventory', label: 'My Inventory', icon: Send },
               { id: 'stars', label: 'NEX Stars', icon: Star },
-              { id: 'premium', label: 'Premium', icon: Sparkles },
-              { id: 'items', label: 'Themes', icon: Palette },
+              { id: 'premium', label: 'NEX Premium', icon: Sparkles },
             ].map((tabItem) => {
               const Icon = tabItem.icon;
               return (
@@ -974,9 +1024,9 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {store.starsPackages.map((pkg: any) => (
-                  <div key={pkg.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 flex items-center justify-between">
+                  <div key={pkg.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 flex items-center justify-between gap-3">
                     <div>
-                      <div className="font-display font-semibold text-sm">{pkg.name}</div>
+                      <div className="flex flex-wrap items-center gap-2"><div className="font-display font-semibold text-sm">{pkg.name}</div>{pkg.id === bestStarsPackageId && <span className="rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black tracking-wide text-amber-100">BEST VALUE</span>}</div>
                       <div className="text-xs text-amber-400 font-mono-nums mt-0.5">
                         {pkg.stars_amount} ★ {pkg.bonus_stars > 0 ? `+ ${pkg.bonus_stars} bonus` : ''}
                       </div>
@@ -1015,7 +1065,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 )}
               </div>
             </div>
-          ) : section === 'premium' ? (
+          ) : (section as string) === 'premium' ? (
             <div className="space-y-4">
               <div className="rounded-2xl bg-gradient-to-br from-violet-600/20 to-cyan-500/15 border border-violet-500/30 p-5">
                 <div className="flex items-center justify-between">
@@ -1035,7 +1085,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 {store.premiumPlans.map((plan: any) => (
                   <div key={plan.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-5 space-y-4 flex flex-col justify-between">
                     <div className="space-y-2.5">
-                      <h4 className="font-display font-bold text-base">{plan.name}</h4>
+                      <div className="flex flex-wrap items-center gap-2"><h4 className="font-display font-bold text-base">{plan.name}</h4>{plan.id === bestPremiumPlanId && <span className="rounded-full border border-amber-200/25 bg-amber-300/10 px-2 py-1 text-[9px] font-black tracking-wide text-amber-100">BEST VALUE</span>}</div>
                       <div className="text-xs font-mono-nums text-slate-400">
                         {plan.price_uzs.toLocaleString()} UZS · or {plan.price_stars} ★ Stars
                       </div>

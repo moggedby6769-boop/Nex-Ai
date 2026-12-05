@@ -450,6 +450,45 @@ authRouter.get('/me', (req, res) => {
   const vaultId = resolveVaultIdForRequest(req);
   const accounts = getVaultAccounts(vaultId);
 
+  // A deleted account is retained as a minimal tombstone so this endpoint can
+  // distinguish deletion from an ordinary expired session and release its identifiers.
+  let deletedAccount: any = null;
+  const deletedAuthHeader = req.headers.authorization;
+  if (deletedAuthHeader?.startsWith('Bearer ')) {
+    const raw = deletedAuthHeader.slice(7).trim();
+    if (raw) {
+      deletedAccount = db.prepare(
+        `SELECT u.id, s.id AS session_id, da.vault_id
+         FROM sessions s
+         JOIN users u ON u.id = s.user_id
+         LEFT JOIN device_accounts da ON da.session_id = s.id
+         WHERE s.token_hash = ? AND s.revoked_at IS NULL
+           AND datetime(s.expires_at) > datetime('now')
+           AND u.status = 'rejected' AND u.suspension_reason = 'deleted_by_admin'
+         LIMIT 1`
+      ).get(hashToken(raw));
+    }
+  }
+  if (!deletedAccount && vaultId) {
+    deletedAccount = db.prepare(
+      `SELECT u.id, s.id AS session_id, da.vault_id
+       FROM device_accounts da
+       JOIN sessions s ON s.id = da.session_id
+       JOIN users u ON u.id = da.user_id
+       WHERE da.vault_id = ? AND da.is_active = 1
+         AND s.revoked_at IS NULL AND datetime(s.expires_at) > datetime('now')
+         AND u.status = 'rejected' AND u.suspension_reason = 'deleted_by_admin'
+       LIMIT 1`
+    ).get(vaultId);
+  }
+
+  if (deletedAccount) {
+    // Do not leave a deleted identity selected or silently fall through to an
+    // expired login form. The client persists this one-time recovery state.
+    clearVaultCookie(req, res);
+    return res.json({ user: null, accounts: [], accountDeleted: true });
+  }
+
   // Check Bearer or active vault account
   let activeUser: any = null;
   const authHeader = req.headers.authorization;

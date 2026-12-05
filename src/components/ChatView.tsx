@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatNexDate, formatNexTime, parseNexDate } from '../lib/dateFormat';
 import {
   ArrowLeft,
   Camera,
@@ -160,8 +161,6 @@ interface ChatViewProps {
   onClearCustomizePanel?: () => void;
   onStartCall: (peerId: number, callType: 'audio' | 'video', chatId: number) => void;
   onOpenUserProfile: (userId: number) => void;
-  onOpenSendGift: (userId: number) => void;
-  onInspectGift?: (inventoryId: number) => void;
   wsSend: (event: string, payload: any) => void;
 }
 
@@ -256,8 +255,6 @@ export const ChatView: React.FC<ChatViewProps> = ({
   onClearCustomizePanel,
   onStartCall,
   onOpenUserProfile,
-  onOpenSendGift,
-  onInspectGift,
   wsSend,
 }) => {
   const [text, setText] = useState(chat.draft_text || '');
@@ -312,6 +309,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [recordSec, setRecordSec] = useState(0);
   const [recordedVideoPreview, setRecordedVideoPreview] = useState<{ blob: Blob; url: string; duration: number } | null>(null);
   const [actionError, setActionError] = useState('');
+  const [unavailableVideoNotes, setUnavailableVideoNotes] = useState<Record<number, boolean>>({});
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordChunksRef = useRef<BlobPart[]>([]);
@@ -319,8 +317,48 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const videoPreviewRef = useRef<HTMLVideoElement | null>(null);
   const recordTimerRef = useRef<number | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
+  const chatScreenRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
-
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      const visibleHeight = viewport?.height || window.innerHeight;
+      const offsetTop = viewport?.offsetTop || 0;
+      root.style.setProperty('--nex-visual-viewport-height', visibleHeight + 'px');
+      root.style.setProperty('--nex-visual-viewport-offset', offsetTop + 'px');
+      const keyboardOpen = Boolean(viewport && window.innerHeight - visibleHeight > 110);
+      document.body.classList.toggle('nex-keyboard-open', keyboardOpen);
+      document.querySelector('.nex-app-shell')?.classList.toggle('nex-keyboard-open', keyboardOpen);
+      if (document.activeElement?.classList.contains('nex-chat-message-input')) {
+        requestAnimationFrame(() => {
+          const list = messageListRef.current;
+          if (list) list.scrollTop = list.scrollHeight;
+        });
+      }
+    };
+    syncViewport();
+    viewport?.addEventListener('resize', syncViewport);
+    viewport?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      viewport?.removeEventListener('resize', syncViewport);
+      viewport?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      document.body.classList.remove('nex-keyboard-open');
+      document.querySelector('.nex-app-shell')?.classList.remove('nex-keyboard-open');
+      root.style.removeProperty('--nex-visual-viewport-height');
+      root.style.removeProperty('--nex-visual-viewport-offset');
+    };
+  }, []);
+  useEffect(() => {
+    const list = messageListRef.current;
+    if (!list) return;
+    requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+  }, [chat.id, messages.length]);
   useEffect(() => {
     setText(chat.draft_text || '');
     setReplyTo(null);
@@ -346,7 +384,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   }, [initialCustomizePanel, onClearCustomizePanel]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: currentUser.animations_enabled !== false ? 'smooth' : 'auto' });
+    const list = messageListRef.current;
+    if (!list) return;
+    list.scrollTo({ top: list.scrollHeight, behavior: currentUser.animations_enabled !== false ? 'smooth' : 'auto' });
   }, [messages.length, chat.id]);
 
   // Save draft lazily
@@ -890,13 +930,15 @@ export const ChatView: React.FC<ChatViewProps> = ({
     if (chat.type === 'channel') return `${chat.member_count} subscribers`;
     if (chat.peer?.online) return t(currentUser.language, 'online');
     if (chat.peer?.last_seen_at) {
-      return `last seen ${new Date(chat.peer.last_seen_at + 'Z').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      const lastSeen = formatNexTime(chat.peer.last_seen_at);
+      return lastSeen ? `last seen ${lastSeen}` : t(currentUser.language, 'offline');
     }
     return t(currentUser.language, 'offline');
   }, [typingUserIds.length, chat]);
 
   return (
     <div
+      ref={chatScreenRef}
       className="nex-chat-screen flex-1 flex flex-col h-full min-h-0 bg-[#E5E5EA] dark:bg-[#000000] relative overflow-hidden"
       onPointerMove={(e) => {
         if (!activeTheme.wallpaperParallax) return;
@@ -918,7 +960,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       />
 
       {/* Telegram iOS Frosted Header */}
-      <header className="relative h-14 px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
+      <header className="nex-chat-header relative min-h-[58px] px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBack}
@@ -970,35 +1012,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <Phone className="w-4 h-4" />
               </button>
-              <button
-                onClick={() => onStartCall(chat.peer!.id, 'video', chat.id)}
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-slate-200/50 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
-                title="Video Call"
-              >
-                <Video className="w-4 h-4" />
-              </button>
             </>
           )}
-          <button
-            onClick={() => setShowCustomizeDrawer(true)}
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-violet-500/15 text-violet-500 dark:text-violet-400"
-            title={t(currentUser.language, 'customizeChat')}
-          >
-            <Palette className="w-4 h-4" />
-          </button>
-          <button
-            onClick={() => {
-              setShowSearch(!showSearch);
-              if (showSearch) {
-                setSearchQuery('');
-                onRefreshMessages(chat.id);
-              }
-            }}
-            className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center hover:bg-slate-200/50 dark:hover:bg-white/10 text-slate-600 dark:text-slate-300"
-            title="Search conversation"
-          >
-            <Search className="w-4 h-4" />
-          </button>
         </div>
       </header>
 
@@ -1053,7 +1068,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       {/* Message List */}
-      <div className="relative z-10 flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-2.5">
+      <div ref={messageListRef} className="nex-chat-message-list relative z-10 min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-6 py-4 space-y-2.5" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}>
         {messages.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center text-center py-12">
             <div className="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 flex items-center justify-center mb-3 backdrop-blur-md">
@@ -1061,11 +1076,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
             <p className="font-display font-semibold text-sm">No messages yet</p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Start the conversation with text, voice, media, or a 3D collectible gift.
+              Start the conversation with text, voice, photos, videos, or files.
             </p>
           </div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, msgIndex) => {
             if (msg.type === 'system') {
               return (
                 <div key={msg.id} className="flex justify-center my-2">
@@ -1076,6 +1091,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
               );
             }
 
+            const messageDate = parseNexDate(msg.created_at);
+            const previousMessage = messages[msgIndex - 1];
+            const previousDate = previousMessage ? parseNexDate(previousMessage.created_at) : null;
+            const showDateDivider = !previousDate || !messageDate || messageDate.toDateString() !== previousDate.toDateString();
+            const dateLabel = formatNexDate(messageDate);
             const isOwn = msg.sender_id === currentUser.id;
             const urlMatch = msg.content?.match(/https?:\/\/[^\s]+/);
 
@@ -1115,6 +1135,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   currentUser.animations_enabled !== false ? 'nex-msg-animate' : ''
                 }`}
               >
+                {showDateDivider && messageDate && dateLabel && <div className="nex-chat-date-divider self-center my-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-[10px] font-semibold text-white/75 backdrop-blur-md">{dateLabel}</div>}
                 <div className={`flex items-end gap-2 max-w-[85%] sm:max-w-[70%] ${isOwn ? 'flex-row-reverse' : 'flex-row'}`}>
                   {!isOwn && chat.type === 'group' && (
                     <button onClick={() => onOpenUserProfile(msg.sender_id)} className="shrink-0 mb-1">
@@ -1124,7 +1145,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
                   <div
                     style={bubbleInlineStyle}
-                    className={`relative px-3.5 py-2 ${bubbleRadius} ${
+                    className={`nex-message-bubble ${isOwn ? "nex-message-bubble-own" : "nex-message-bubble-peer"} relative px-3.5 py-2 ${bubbleRadius} ${
                       msg.type === 'sticker'
                         ? 'bg-transparent px-1 py-0'
                         : msg.type === 'gift'
@@ -1162,43 +1183,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     ) : msg.type === 'sticker' ? (
                       <div className="text-5xl leading-none select-none">{msg.content}</div>
                     ) : msg.type === 'gift' ? (
-                      <div className="space-y-2.5">
-                        <GiftCardVisual
-                          name={msg.metadata?.giftName || '3D Collectible'}
-                          modelType={msg.metadata?.modelType || 'prism'}
-                          rarity={msg.metadata?.rarity || 'rare'}
-                          accentColor={msg.metadata?.accentColor || '#8B5CF6'}
-                          secondaryColor={msg.metadata?.secondaryColor || '#22D3EE'}
-                          materialFinish={msg.metadata?.materialFinish}
-                          backdropStyle={msg.metadata?.backdropStyle}
-                          imageUrl={msg.metadata?.imageUrl}
-                          collectionName={msg.metadata?.collectionName}
-                          serialNumber={msg.metadata?.serialNumber}
-                          priceStars={msg.metadata?.priceStars}
-                          upgradeLevel={msg.metadata?.upgradeLevel || 0}
-                          isOpened={msg.metadata?.isOpened !== false}
-                          compact
-                          onClick={() => {
-                            if (msg.metadata?.inventoryId && onInspectGift) {
-                              onInspectGift(msg.metadata.inventoryId);
-                            }
-                          }}
-                        />
-                        {msg.content && <p className="text-xs leading-relaxed opacity-90 px-0.5">{msg.content}</p>}
-                        {msg.metadata?.inventoryId && onInspectGift && (
-                          <button
-                            onClick={() => onInspectGift(msg.metadata.inventoryId)}
-                            className="w-full min-h-[38px] rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow"
-                          >
-                            <Box className="w-3.5 h-3.5" />
-                            <span>
-                              {msg.metadata?.ownerId === currentUser.id && msg.metadata?.isOpened === false
-                                ? t(currentUser.language, 'openGift')
-                                : t(currentUser.language, 'inspect3d')}
-                            </span>
-                          </button>
-                        )}
-                      </div>
+                      <p className="text-xs italic opacity-65">Подарки больше не поддерживаются в NEX.</p>
                     ) : msg.type === 'image' ? (
                       <div className="space-y-1.5">
                         <img src={msg.media_url} alt={msg.media_name || 'Photo'} className="max-h-72 rounded-xl object-cover" />
@@ -1219,13 +1204,26 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       </div>
                     ) : msg.type === 'video_note' ? (
                       <div className="flex flex-col items-center gap-1">
-                        <video
-                          src={msg.media_url}
-                          controls
-                          playsInline
-                          className="w-44 h-44 rounded-full object-cover border-2 border-white/20 bg-black"
-                        />
-                        <span className="text-[10px] font-mono-nums opacity-75">{msg.media_duration}s video note</span>
+                        {msg.media_url && !unavailableVideoNotes[msg.id] ? (
+                          <video
+                            src={msg.media_url}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            onError={() => setUnavailableVideoNotes((prev) => ({ ...prev, [msg.id]: true }))}
+                            className="w-44 h-44 rounded-full object-cover border-2 border-white/20 bg-black"
+                          />
+                        ) : (
+                          <div
+                            role="img"
+                            aria-label="Video note unavailable"
+                            className="w-44 h-44 rounded-full flex flex-col items-center justify-center gap-2 border border-white/15 bg-white/[0.06] text-white/65"
+                          >
+                            <span className="text-3xl" aria-hidden="true">🎥</span>
+                            <span className="text-[11px] font-medium">Video unavailable</span>
+                          </div>
+                        )}
+                        <span className="text-[10px] font-mono-nums opacity-75">{msg.media_duration || 0}s video note</span>
                       </div>
                     ) : msg.type === 'voice' || msg.type === 'audio' ? (
                       <VoiceMessagePlayer url={msg.media_url} durationSec={msg.media_duration} isOwn={isOwn} />
@@ -1310,12 +1308,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       {msg.scheduled_for && <Clock className="w-3 h-3" />}
                       {chat.type === 'channel' && <span>{msg.views_count} views ·</span>}
                       {msg.is_edited && <span>edited</span>}
-                      <span>
-                        {new Date(msg.created_at.endsWith('Z') ? msg.created_at : msg.created_at + 'Z').toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
+                      {messageDate && <span className="opacity-75">{messageDate.toLocaleDateString([], { day: '2-digit', month: '2-digit' })}</span>}
+                      {messageDate && <span>{formatNexTime(messageDate)}</span>}
                       {isOwn &&
                         (msg.local_status === 'sending' ? (
                           <Clock className="w-3 h-3 opacity-80 animate-pulse" />
@@ -1537,7 +1531,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* Composer */}
       {chat.can_post || chat.my_role === 'owner' || chat.my_role === 'admin' ? (
-        <footer className="relative z-20 p-2.5 sm:p-3 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-safe shrink-0">
+        <footer className="nex-chat-composer relative z-20 p-2.5 sm:p-3 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-safe shrink-0">
           {recordingMode === 'voice' ? (
             <div className="flex items-center justify-between gap-3 h-11 px-3 rounded-full bg-rose-500/10 border border-rose-500/30">
               <span className="text-xs font-medium text-rose-400 font-mono-nums">Recording Voice · {recordSec}s</span>
@@ -1552,6 +1546,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </div>
           ) : (
             <form onSubmit={handleSendText} className="flex items-center gap-1.5">
+              <label className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--nex-accent)] dark:text-zinc-400" aria-label="Send photo or video" title="Photo / Video">
+                <Camera className="w-5 h-5" />
+                <input type="file" accept="image/*,video/*" onChange={(e) => handleFileUpload(e)} className="hidden" />
+              </label>
               <button
                 type="button"
                 onClick={() => {
@@ -1563,18 +1561,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
               >
                 <Smile className="w-5 h-5" />
               </button>
-              <label className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-[var(--nex-accent)] dark:text-zinc-400" aria-label="Send photo or video" title="Photo / Video">
-                <Camera className="w-5 h-5" />
-                <input type="file" accept="image/*,video/*" onChange={(e) => handleFileUpload(e)} className="hidden" />
-              </label>
               <button
                 type="button"
                 onClick={() => {
                   setShowAttachMenu(!showAttachMenu);
                   setShowEmojiPicker(false);
                 }}
-                className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-white"
-                aria-label="Attachments"
+                className="min-h-[42px] min-w-[38px] rounded-full flex items-center justify-center text-slate-500 hover:text-slate-900 dark:text-zinc-400"
+                aria-label="More attachments"
               >
                 <Paperclip className="w-5 h-5" />
               </button>
@@ -1588,7 +1582,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   }
                 }}
                 placeholder={t(currentUser.language, 'typeMessage')}
-                className="flex-1 h-10 px-4 rounded-full bg-[#E5E5EA]/70 dark:bg-[#2C2C2E] border border-transparent focus:border-[var(--nex-accent)]/50 text-[14px] focus:outline-none"
+                className="nex-chat-message-input flex-1 h-10 px-4 rounded-full bg-[#E5E5EA]/70 dark:bg-[#2C2C2E] border border-transparent focus:border-[var(--nex-accent)]/50 text-[14px] focus:outline-none" autoComplete="off" enterKeyHint="send"
               />
 
               {text.trim() ? (
@@ -1629,7 +1623,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       )}
 
       {/* IN-CHAT GLASS GIFT SELECTOR MODAL */}
-      {showGiftDrawer && chat.peer && (
+      {false && showGiftDrawer && chat.peer && (
         <div
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-2 sm:p-4"
           onClick={() => setShowGiftDrawer(false)}
@@ -1640,7 +1634,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
           >
             <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
               <div>
-                <h3 className="font-display font-bold text-base">Send 3D Gift to {chat.peer.full_name}</h3>
+                <h3 className="font-display font-bold text-base">Send 3D Gift to {chat.peer?.full_name || 'contact'}</h3>
                 <div className="text-xs text-amber-500 dark:text-amber-400 font-mono-nums">
                   Your Balance: {walletStars} ★ Stars
                 </div>
@@ -1764,7 +1758,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       {sendingGift
                         ? 'Sending...'
                         : giftTab === 'catalog' && selectedCatalogGift
-                        ? `Buy & Send (${selectedCatalogGift.price_stars} ★)`
+                        ? `Buy & Send (${selectedCatalogGift?.price_stars ?? 0} ★)`
                         : 'Send Owned Collectible'}
                     </button>
                   </div>

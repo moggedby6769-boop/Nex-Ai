@@ -2,6 +2,9 @@ import Database from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { SUPER_ADMIN_PHONE } from './auth-constants.ts';
+import { hashPassword, verifyPassword } from './password.ts';
+export { SUPER_ADMIN_PHONE } from './auth-constants.ts';
 
 // Set these to mounted persistent-volume paths in production so account data and uploads survive redeploys.
 const RAILWAY_VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH?.trim();
@@ -45,25 +48,7 @@ export const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derived}`;
-}
-
-export function verifyPassword(password: string, storedHash: string): boolean {
-  if (!storedHash || !storedHash.includes(':')) return false;
-  const [salt, keyHex] = storedHash.split(':');
-  if (!salt || !keyHex) return false;
-  try {
-    const keyBuf = Buffer.from(keyHex, 'hex');
-    const derivedBuf = crypto.scryptSync(password, salt, 64);
-    if (keyBuf.length !== derivedBuf.length) return false;
-    return crypto.timingSafeEqual(keyBuf, derivedBuf);
-  } catch {
-    return false;
-  }
-}
+export { hashPassword, verifyPassword } from './password.ts';
 
 function ensureColumn(table: string, column: string, definition: string) {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
@@ -156,6 +141,21 @@ export function initDatabase() {
     );
     CREATE INDEX IF NOT EXISTS idx_quiz_events_user_created ON quiz_events(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_quiz_sessions_user_started ON quiz_sessions(user_id, started_at DESC);
+
+    CREATE TABLE IF NOT EXISTS quiz_speaking_submissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      language TEXT NOT NULL DEFAULT 'en',
+      level_name TEXT NOT NULL DEFAULT 'Beginner',
+      question TEXT NOT NULL,
+      mime_type TEXT NOT NULL,
+      audio_blob BLOB NOT NULL,
+      duration_seconds INTEGER NOT NULL DEFAULT 0,
+      analysis_json TEXT NOT NULL DEFAULT '{}',
+      teacher_review_consent INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_quiz_speaking_user_created ON quiz_speaking_submissions(user_id, created_at DESC);
 
     CREATE TABLE IF NOT EXISTS quiz_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -697,6 +697,8 @@ export function initDatabase() {
   ensureColumn('users', 'last_login_at', `TEXT`);
   ensureColumn('users', 'suspended_until', `TEXT`);
   ensureColumn('users', 'suspension_reason', `TEXT NOT NULL DEFAULT ''`);
+  ensureColumn('users', 'learning_language', `TEXT NOT NULL DEFAULT 'en'`);
+  ensureColumn('users', 'quiz_onboarding_version', `INTEGER NOT NULL DEFAULT 0`);
   ensureColumn('messages', 'client_msg_id', `TEXT`);
   ensureColumn('chat_members', 'chat_theme_json', `TEXT NOT NULL DEFAULT '{}'`);
   ensureColumn('stories', 'settings_json', `TEXT NOT NULL DEFAULT '{}'`);
@@ -779,8 +781,6 @@ export function initDatabase() {
   db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365 AND price_uzs = 420000').run();
   seedPlatformDefaults();
 }
-
-export const SUPER_ADMIN_PHONE = '+998940233377';
 
 function seedPlatformDefaults() {
   // Seed default platform settings if missing
@@ -999,6 +999,54 @@ function seedPlatformDefaults() {
       ])
     );
   }
+
+  // Keep the public Stars and Premium catalog aligned with the approved NEX offers.
+  const syncStars = db.prepare(`UPDATE stars_packages SET name = ?, price_uzs = ?, bonus_stars = ?, is_popular = ?, is_enabled = 1 WHERE id = ?`);
+  const starsOffers = [
+    ['100 Stars', 18000, 0, 0, 100],
+    ['250 Stars', 42000, 0, 0, 250],
+    ['1,000 Stars · Best Offer', 155000, 100, 1, 1000],
+  ] as const;
+  for (const [name, price, bonus, popular, amount] of starsOffers) {
+    const existing = db.prepare('SELECT id FROM stars_packages WHERE stars_amount = ? ORDER BY id LIMIT 1').get(amount) as { id: number } | undefined;
+    let canonicalId: number;
+    if (existing) {
+      canonicalId = existing.id;
+      syncStars.run(name, price, bonus, popular, canonicalId);
+    } else {
+      const inserted = db.prepare('INSERT INTO stars_packages (name, stars_amount, price_uzs, bonus_stars, is_popular, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, amount, price, bonus, popular);
+      canonicalId = Number(inserted.lastInsertRowid);
+    }
+    db.prepare('UPDATE stars_packages SET is_enabled = 0 WHERE stars_amount = ? AND id <> ?').run(amount, canonicalId);
+  }
+  db.prepare('UPDATE stars_packages SET is_enabled = 0 WHERE stars_amount NOT IN (100, 250, 1000)').run();
+
+  const premiumBenefits = JSON.stringify([
+    'Verified Premium profile badge',
+    'Exclusive avatar rings & profile themes',
+    '50 MB media & document upload limit',
+    '48-hour & 72-hour story lifetimes',
+    'Exclusive animated stickers & reactions',
+  ]);
+  const premiumOffers = [
+    ['NEX Premium · 1 Month', 30, 29000, 300],
+    ['NEX Premium · 3 Months', 90, 79000, 0],
+    ['NEX Premium · 6 Months', 180, 139000, 0],
+    ['NEX Premium · 1 Year', 365, 249000, 2800],
+  ] as const;
+  for (const [name, days, price, starsPrice] of premiumOffers) {
+    const existing = db.prepare('SELECT id FROM premium_plans WHERE duration_days = ? ORDER BY id LIMIT 1').get(days) as { id: number } | undefined;
+    let canonicalId: number;
+    if (existing) {
+      canonicalId = existing.id;
+      db.prepare('UPDATE premium_plans SET name = ?, price_uzs = ?, price_stars = ?, benefits_json = ?, is_enabled = 1 WHERE id = ?').run(name, price, starsPrice, premiumBenefits, canonicalId);
+    } else {
+      const inserted = db.prepare('INSERT INTO premium_plans (name, duration_days, price_uzs, price_stars, benefits_json, is_enabled) VALUES (?, ?, ?, ?, ?, 1)').run(name, days, price, starsPrice, premiumBenefits);
+      canonicalId = Number(inserted.lastInsertRowid);
+    }
+    db.prepare('UPDATE premium_plans SET is_enabled = 0 WHERE duration_days = ? AND id <> ?').run(days, canonicalId);
+  }
+  db.prepare('UPDATE premium_plans SET is_enabled = 0 WHERE duration_days NOT IN (30, 90, 180, 365)').run();
 
   // 5. Seed Store Items if empty
   const storeCount = (db.prepare('SELECT COUNT(*) as c FROM store_items').get() as { c: number }).c;

@@ -48,12 +48,12 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
     invalidJson = true;
     const looksLikeHtml = /^\s*<!doctype html|^\s*<html/i.test(text);
     data = { error: looksLikeHtml
-      ? 'Preview вернул HTML вместо JSON API-ответа. Проверь, что сервер NEX перезапущен и загружена ветка nex-fixes.'
+      ? `Сервер вернул HTML вместо JSON: ${options.method || 'GET'} ${path} (HTTP ${res.status}). Возможно, этот API-маршрут отсутствует в запущенной версии.`
       : (text || 'Unexpected server response') };
   }
 
   if (!res.ok || invalidJson) {
-    const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
+    const err = new Error(data.error || (res.status === 404 ? `API route not found: ${options.method || 'GET'} ${path}` : `Request failed (${res.status})`)) as Error & {
       status?: number;
       data?: any;
     };

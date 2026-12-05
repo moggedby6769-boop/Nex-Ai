@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Upload,
   ArrowLeft,
   Eye,
   EyeOff,
@@ -8,9 +7,8 @@ import {
   CheckCircle2,
   Crown,
   X,
-  Lock,
 } from 'lucide-react';
-import { apiFetch, setInMemoryToken, uploadFileWithProgress } from '../lib/api';
+import { apiFetch, setInMemoryToken } from '../lib/api';
 import { t } from '../i18n/translations';
 import type { AppLanguage, SelfUser, VaultAccount } from '../types';
 
@@ -19,6 +17,7 @@ interface AuthScreenProps {
   isAddAccountMode?: boolean;
   onCancelAddAccount?: () => void;
   initialLang?: AppLanguage;
+  initialMode?: 'login' | 'register';
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
@@ -26,27 +25,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   isAddAccountMode = false,
   onCancelAddAccount,
   initialLang = 'en',
+  initialMode = 'login',
 }) => {
   const [lang, setLang] = useState<AppLanguage>(initialLang);
-  const [mode, setMode] = useState<'login' | 'register' | 'admin' | 'forgot'>('login');
+  const [mode, setMode] = useState<'login' | 'register' | 'admin' | 'forgot'>(initialMode);
   // Regular Login
-  const [identifier, setIdentifier] = useState('');
+  const [loginPhone, setLoginPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
 
   // Dedicated Admin Login
   const [adminCode, setAdminCode] = useState('');
-  const [showAdminCode, setShowAdminCode] = useState(false);
 
   // Register
-  const [regPhone, setRegPhone] = useState('+998');
+  const [regPhone, setRegPhone] = useState('');
   const [regName, setRegName] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regStep, setRegStep] = useState(1);
   const [showRegPass, setShowRegPass] = useState(false);
-  const [regAvatar, setRegAvatar] = useState('');
-  const [avatarProgress, setAvatarProgress] = useState<number | null>(null);
   const [pendingMessage, setPendingMessage] = useState('');
 
   // Forgot password
@@ -70,11 +67,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    if (!/^\d{9}$/.test(loginPhone)) {
+      setError('Введите полный номер: +998XXXXXXXXX (9 цифр после +998).');
+      return;
+    }
     setLoading(true);
     try {
       const data = await apiFetch('/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ identifier: identifier.trim(), password }),
+        body: JSON.stringify({ identifier: `+998${loginPhone}`, password }),
       });
       if (data.token) setInMemoryToken(data.token);
       onAuthenticated(data.user, data.accounts || []);
@@ -85,10 +86,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const handleAdminLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAdminLogin = async (e?: React.FormEvent, codeOverride?: string) => {
+    e?.preventDefault();
+    const submittedCode = (codeOverride ?? adminCode).trim();
     setError('');
-    if (!adminCode.trim()) {
+    if (!/^\d{4}$/.test(submittedCode)) {
       setError('Please enter your administrator access code.');
       return;
     }
@@ -97,7 +99,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/admin-login', {
         method: 'POST',
         body: JSON.stringify({
-          accessCode: adminCode.trim(),
+          accessCode: submittedCode,
         }),
       });
       if (data.token) setInMemoryToken(data.token);
@@ -109,21 +111,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
     }
   };
 
-  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError('');
-    setAvatarProgress(0);
-    try {
-      const res = await uploadFileWithProgress('/api/upload-avatar', file, file.name, (p) => setAvatarProgress(p));
-      setRegAvatar(res.url);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setAvatarProgress(null);
-    }
-  };
-
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -132,11 +119,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          phone: regPhone.trim(),
+          phone: `+998${regPhone.replace(/\D/g, '').slice(0, 9)}`,
           fullName: regName.trim(),
-          username: regUsername.trim(),
+          username: regUsername.trim().replace(/^@/, ''),
           password: regPassword,
-          avatarUrl: regAvatar,
         }),
       });
       setPendingMessage(data.message);
@@ -169,15 +155,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   };
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#080A0F] text-slate-100 flex flex-col justify-between px-4 py-5 sm:px-8 pb-safe relative overflow-y-auto">
-      {/* Subtle Cosmic Backdrop */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          background:
-            'radial-gradient(circle at 20% 18%, rgba(124,58,237,0.16), transparent 44%), radial-gradient(circle at 82% 82%, rgba(6,182,212,0.12), transparent 46%)',
-        }}
-      />
+    <div className="nex-auth-screen min-h-[100dvh] w-full bg-[#0B0D12] text-slate-100 flex flex-col justify-between px-4 py-5 sm:px-8 pb-safe relative overflow-y-auto">
+      <div className="fixed inset-0 pointer-events-none bg-[#0B0D12]" />
 
       {/* Top Bar */}
       <header className="relative z-10 max-w-5xl w-full mx-auto flex items-center justify-between gap-4">
@@ -300,92 +279,75 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ) : mode === 'admin' ? (
             /* Dedicated Administrator Authentication Form */
             <form onSubmit={handleAdminLogin} className="space-y-4">
-              <div className="rounded-2xl bg-amber-500/8 border border-amber-400/20 p-3.5 text-xs text-amber-100/90 leading-relaxed flex items-start gap-2.5">
-                <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Backend-verified administrator entry. Ordinary user accounts cannot elevate permissions here even with an access code.
-                </span>
-              </div>
-
-              <div className="space-y-1.5">
+              <div className="space-y-3 pb-2">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'accessCode')}</label>
-                <div className="relative">
-                  <input
-                    type={showAdminCode ? 'text' : 'password'}
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    autoComplete="one-time-code"
-                    value={adminCode}
-                    onChange={(e) => setAdminCode(e.target.value.replace(/[^0-9]/g, ''))}
-                    placeholder="••••"
-                    className="w-full h-12 pl-4 pr-20 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-base font-mono-nums tracking-[0.28em] text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"
-                    required
-                  />
-                  <div className="absolute right-1.5 top-1.5 flex items-center gap-0.5">
-                    {adminCode && (
-                      <button
-                        type="button"
-                        onClick={() => setAdminCode('')}
-                        aria-label="Clear code"
-                        className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    )}
+                <div
+                  className="h-14 rounded-2xl bg-[#0B0D12]/90 border border-amber-400/20 flex items-center justify-center gap-3"
+                  aria-label={`Entered ${adminCode.length} digits`}
+                >
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <span
+                      key={index}
+                      className={`h-3.5 w-3.5 rounded-full border ${index < adminCode.length ? 'bg-amber-300 border-amber-300' : 'border-slate-500'}`}
+                    />
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-2.5 mt-auto">
+                  {['1','2','3','4','5','6','7','8','9','clear','0','back'].map((key) => (
                     <button
+                      key={key}
                       type="button"
-                      onClick={() => setShowAdminCode(!showAdminCode)}
-                      aria-label="Toggle code visibility"
-                      className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
+                      disabled={loading || (key !== 'clear' && key !== 'back' && adminCode.length >= 4)}
+                      onClick={() => {
+                        if (key === 'clear') setAdminCode('');
+                        else if (key === 'back') setAdminCode((value) => value.slice(0, -1));
+                        else {
+                          const nextCode = `${adminCode}${key}`.slice(0, 4);
+                          setAdminCode(nextCode);
+                          if (nextCode.length === 4) void handleAdminLogin(undefined, nextCode);
+                        }
+                      }}
+                      className="h-[58px] rounded-2xl border border-white/10 bg-[#17191f] text-[22px] font-semibold text-white active:bg-[#292d35] disabled:opacity-40 transition-colors"
+                      aria-label={key === 'clear' ? 'Clear code' : key === 'back' ? 'Delete last digit' : `Digit ${key}`}
                     >
-                      {showAdminCode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      {key === 'clear' ? 'C' : key === 'back' ? '⌫' : key}
                     </button>
-                  </div>
+                  ))}
                 </div>
               </div>
 
-              <div className="flex gap-2.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => switchMode('login')}
-                  className="flex-1 h-12 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-medium text-slate-300 transition-colors"
-                >
-                  {t(lang, 'cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-[1.6] h-12 rounded-xl bg-gradient-to-r from-amber-500 to-violet-600 hover:brightness-110 text-white text-sm font-semibold shadow-lg shadow-amber-500/20 transition-all disabled:opacity-50"
-                >
-                  {loading ? 'Verifying...' : t(lang, 'adminLogin')}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => { setAdminCode(''); switchMode('login'); }}
+                className="w-full h-12 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-medium text-slate-300 transition-colors"
+              >
+                {t(lang, 'cancel')}
+              </button>
             </form>
           ) : mode === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">Phone (+998) or @username</label>
-                <div className="relative">
+                <label className="block text-xs font-medium text-slate-300">Номер телефона</label>
+                <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-400/60">
+                  <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
                   <input
-                    type="text"
-                    inputMode="text"
-                    autoCapitalize="none"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    autoCapitalize="off"
                     autoCorrect="off"
                     spellCheck={false}
-                    autoComplete="username"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="+998901234567 or @username"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
+                    aria-label="Uzbekistan phone number, 9 digits"
+                    value={loginPhone}
+                    onChange={(e) => setLoginPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                    placeholder="xxxxxxxxx"
+                    maxLength={9}
+                    pattern="[0-9]{9}"
+                    className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
                     required
                   />
-                  {identifier && (
-                    <button
-                      type="button"
-                      onClick={() => setIdentifier('')}
-                      aria-label="Clear identifier"
-                      className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
+                  {loginPhone && (
+                    <button type="button" onClick={() => setLoginPhone('')} aria-label="Clear phone digits" className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-slate-400 hover:text-white">
                       <X className="w-4 h-4" />
                     </button>
                   )}
@@ -448,50 +410,38 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           ) : mode === 'register' ? (
             <form onSubmit={handleRegister} className="space-y-3.5">
               <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-200">Шаг {regStep} из 2</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300 ${regStep === 1 ? 'w-1/2' : 'w-full'}`} /></div></div>
-              {regStep === 2 && <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full bg-[#0B0D12] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
-                  {regAvatar ? (
-                    <img src={regAvatar} alt="Avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    <Upload className="w-5 h-5 text-slate-500" />
-                  )}
-                </div>
-                <label className="flex-1 cursor-pointer">
-                  <span className="inline-flex items-center gap-2 min-h-[42px] px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition-colors">
-                    {avatarProgress !== null ? `Uploading ${avatarProgress}%` : 'Optional Profile Photo'}
-                  </span>
-                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-                </label>
-              </div>}
-
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'phoneLabel')}</label>
                 <div className="relative">
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    value={regPhone}
-                    onChange={(e) => setRegPhone(e.target.value)}
-                    placeholder="+998901234567"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white font-mono-nums focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
-                    required
-                  />
-                  {regPhone && regPhone !== '+998' && (
-                    <button
-                      type="button"
-                      onClick={() => setRegPhone('+998')}
-                      aria-label="Reset phone"
-                      className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
+                  <div className="flex h-12 items-center rounded-xl border border-white/12 bg-[#0B0D12]/90 focus-within:border-violet-400/60">
+                    <span className="shrink-0 border-r border-white/10 px-3 text-sm font-semibold text-violet-200 select-none">+998</span>
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      autoCapitalize="off"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      aria-label="Uzbekistan phone number, 9 digits"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                      placeholder="xxxxxxxxx"
+                      maxLength={9}
+                      pattern="[0-9]{9}"
+                      className="min-w-0 h-full flex-1 bg-transparent px-3 text-sm text-white font-mono-nums outline-none"
+                      required
+                    />
+                    {regPhone && (
+                      <button type="button" onClick={() => setRegPhone('')} aria-label="Clear phone digits" className="mr-1 flex h-9 w-9 shrink-0 items-center justify-center text-slate-400 hover:text-white">
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
               {regStep === 1 ? (
-                <button type="button" onClick={() => { if (/^\+998\d{9}$/.test(regPhone.trim())) { setError(''); setRegStep(2); } else setError('Введите номер в формате +998XXXXXXXXX.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
+                <button type="button" onClick={() => { if (/^\d{9}$/.test(regPhone)) { setError(''); setRegStep(2); } else setError('Введите полный узбекский номер: +998XXXXXXXXX (9 цифр после +998).'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
               ) : <>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'fullName')}</label>
@@ -520,7 +470,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'username')}</label>
-                <div className="relative">
+                <div className="relative flex h-12 items-center rounded-xl bg-[#0B0D12]/90 border border-white/12 focus-within:border-violet-400/60">
+                  <span className="pl-4 pr-1 text-sm font-semibold text-violet-300 select-none">@</span>
                   <input
                     type="text"
                     inputMode="text"
@@ -529,9 +480,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                     spellCheck={false}
                     autoComplete="username"
                     value={regUsername}
-                    onChange={(e) => setRegUsername(e.target.value.replace(/\s+/g, ''))}
-                    placeholder="azizbek_uz"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25"
+                    onChange={(e) => setRegUsername(e.target.value.replace(/^@/, '').replace(/\s+/g, ''))}
+                    placeholder="username"
+                    className="min-w-0 flex-1 h-full bg-transparent pl-1 pr-11 text-sm text-white outline-none"
                     required
                   />
                   {regUsername && (

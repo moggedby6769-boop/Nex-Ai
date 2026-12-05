@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   User,
   KeyRound,
@@ -14,7 +16,6 @@ import {
   HelpCircle,
   Sparkles,
   Star,
-  Gift,
   ChevronRight,
   Upload,
   Trash2,
@@ -51,7 +52,7 @@ interface SettingsViewProps {
   onSwitchAccount: (userId: number) => void;
   onRemoveAccount: (userId: number) => void;
   onLogout: () => void;
-  onOpenStore: (section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory') => void;
+  onOpenStore: (section: 'stars' | 'premium') => void;
   onOpenMyProfile: () => void;
   onOpenSavedMessages: () => void;
   onOpenChatFolders: () => void;
@@ -144,10 +145,14 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [emailBusy, setEmailBusy] = useState(false);
 
   useEffect(() => {
+    let active = true;
     apiFetch('/api/auth/email-verification/status').then((data) => {
+      if (!active) return;
       setEmailAddress(data.email || '');
       setEmailStatus(data.status || 'none');
+      setEmailCode('');
     }).catch(() => {});
+    return () => { active = false; };
   }, [currentUser.id]);
 
   useEffect(() => {
@@ -220,8 +225,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       await onRefreshMe();
       setStatusMsg('Saved');
       setTimeout(() => setStatusMsg(''), 1500);
+      return true;
     } catch (err: any) {
       setErrorMsg(err.message || 'Could not update settings');
+      return false;
     }
   };
 
@@ -273,7 +280,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       const res = await uploadFileWithProgress('/api/upload', file, file.name, (p) => setUploadPct(p));
       setAvatarUrl(res.url);
       if (autoSave) {
-        await patchSettings({ avatar_url: res.url });
+        const saved = await patchSettings({ avatar_url: res.url });
+        if (!saved) setAvatarUrl(currentUser.avatar_url || '');
       }
     } catch (err: any) {
       setErrorMsg(err.message || 'Avatar upload failed');
@@ -285,8 +293,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    await patchSettings({ full_name: fullName, username, bio, avatar_url: avatarUrl });
-    setSubModal(null);
+    const saved = await patchSettings({ full_name: fullName, username, bio, avatar_url: avatarUrl });
+    if (saved) setSubModal(null);
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -352,7 +360,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       />
 
       {/* Telegram iOS Profile Hero Banner (IMG_5920) */}
-      <div className={`relative pt-[max(0.85rem,env(safe-area-inset-top))] pb-6 px-4 bg-gradient-to-b ${heroColorObj.gradient} text-white`}>
+      <div className={`nex-profile-hero relative pt-4 pb-6 px-4 bg-gradient-to-b ${heroColorObj.gradient} text-white`}>
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center justify-between">
             <button
@@ -389,7 +397,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="mt-2 flex flex-col items-center text-center">
             <button type="button" onClick={onOpenMyProfile} className="group relative">
-              <div className="p-0.5 rounded-full bg-white/15 shadow-lg">
+              <div className="nex-profile-avatar-ring" style={{ background: heroColorObj.swatch }}>
                 <Avatar
                   name={currentUser.full_name}
                   src={currentUser.avatar_url}
@@ -413,33 +421,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
         </div>
-      </div>
-
-      {/* Email verification is grouped under two-factor protection */}
-      <div className="max-w-2xl mx-auto px-4 pt-3">
-        <details className="group overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1C1C1E]">
-          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><Shield className="h-4 w-4" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">2FA-защита</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Почта и подтверждение входа</span></span>
-            <span className="rounded-full bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-500">Настроить</span>
-            <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
-          </summary>
-          <div className="px-4 pb-4 pt-3">
-
-        <section className="rounded-[24px] border border-violet-400/15 bg-white dark:bg-[#15151b] p-4 shadow-sm space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div><h2 className="text-sm font-bold">Email</h2><p className="text-[11px] text-slate-500 dark:text-zinc-400">Подтверждение почты через администратора</p></div>
-            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${emailStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>{emailStatus === 'verified' ? 'Подтверждена' : emailStatus === 'code_sent' ? 'Код отправлен' : emailStatus === 'pending' ? 'Ожидает' : 'Не добавлена'}</span>
-          </div>
-          <input type="email" value={emailAddress} onChange={(e) => setEmailAddress(e.target.value)} placeholder="name@example.com" disabled={emailStatus === 'verified'} className="h-11 w-full rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 text-sm outline-none focus:ring-2 focus:ring-violet-500/40" />
-          {emailStatus === 'none' || emailStatus === 'pending' ? (
-            <button type="button" disabled={emailBusy || !emailAddress.trim()} onClick={requestEmailVerification} className="h-11 w-full rounded-xl bg-violet-600 text-white text-sm font-semibold transition hover:bg-violet-500 active:scale-[.99] disabled:opacity-50">{emailBusy ? 'Отправка…' : emailStatus === 'pending' ? 'Обновить запрос' : 'Запросить подтверждение'}</button>
-          ) : emailStatus === 'code_sent' ? (
-            <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
-          ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
-        </section>
-          </div>
-        </details>
       </div>
 
       {/* Grouped iOS Settings Lists */}
@@ -710,14 +691,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() => onOpenStore('stars')}
             />
           )}
-          {matchesFilter('Gifts') && (
-            <SettingsRow
-              icon={Gift}
-              iconBg="bg-[#FF2D55]"
-              label={t(currentUser.language, 'giftInventory')}
-              onClick={() => onOpenStore('inventory')}
-            />
-          )}
           {matchesFilter('Help') && (
             <SettingsRow
               icon={HelpCircle}
@@ -731,6 +704,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <SettingsGroup>
           <SettingsRow icon={LogOut} iconBg="bg-[#FF3B30]" label={t(currentUser.language, 'logOut')} danger onClick={onLogout} />
         </SettingsGroup>
+      </div>
+
+      {/* Email verification settings */}
+      <div className="max-w-2xl mx-auto px-4 pt-3">
+        <details className="group overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1C1C1E]">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><Shield className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Подтверждение почты</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Одноразовый код для проверки email, не двухэтапный вход</span></span>
+            <span className="rounded-full bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-500">Настроить</span>
+            <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="px-4 pb-4 pt-3">
+
+        <section className="rounded-[24px] border border-violet-400/15 bg-white dark:bg-[#15151b] p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div><h2 className="text-sm font-bold">Email</h2><p className="text-[11px] text-slate-500 dark:text-zinc-400">Подтверждение почты через администратора</p></div>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${emailStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>{emailStatus === 'verified' ? 'Подтверждена' : emailStatus === 'code_sent' ? 'Код отправлен' : emailStatus === 'pending' ? 'Ожидает' : 'Не добавлена'}</span>
+          </div>
+          <input type="email" value={emailAddress} onChange={(e) => setEmailAddress(e.target.value)} placeholder="name@example.com" disabled={emailStatus === 'verified'} className="h-11 w-full rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 text-sm outline-none focus:ring-2 focus:ring-violet-500/40" />
+          {emailStatus === 'none' || emailStatus === 'pending' ? (
+            <button type="button" disabled={emailBusy || !emailAddress.trim()} onClick={requestEmailVerification} className="h-11 w-full rounded-xl bg-violet-600 text-white text-sm font-semibold transition hover:bg-violet-500 active:scale-[.99] disabled:opacity-50">{emailBusy ? 'Отправка…' : emailStatus === 'pending' ? 'Обновить запрос' : 'Запросить подтверждение'}</button>
+          ) : emailStatus === 'code_sent' ? (
+            <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
+          ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
+        </section>
+          </div>
+        </details>
       </div>
 
       {/* Sub-Modals */}
@@ -973,7 +973,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                       </div>
                     </div>
                     <span className="text-[11px] text-slate-400 font-mono-nums shrink-0">
-                      {new Date(c.started_at + 'Z').toLocaleDateString()}
+                      {formatNexDate(c.started_at)}
                     </span>
                   </div>
                 );
@@ -1066,7 +1066,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {s.is_current && <span className="text-[11px] text-[#007AFF]">This Device</span>}
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono-nums truncate">
-                    {s.ip_address || 'Local'} · Active {new Date(s.last_active_at + 'Z').toLocaleString()}
+                    {s.ip_address || 'Local'} · Active {formatNexDateTime(s.last_active_at)}
                   </div>
                 </div>
                 {!s.is_current && (
@@ -1355,7 +1355,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <div className="space-y-2.5 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
             <p className="font-semibold text-sm text-slate-900 dark:text-white">NEX Messenger</p>
             <p>
-              Real-time private chats, groups, channels, 3D collectible gifts, stories, WebRTC audio/video calls, and custom chat themes.
+              Real-time private chats, groups, channels, stories, audio/video calls, and custom chat themes.
             </p>
             <p>
               External integrations: licensed music catalog search uses <code className="font-mono">MUSIC_API_KEY</code> when configured (otherwise built-in NEX Studio Audio &amp; uploaded MP3/M4A files are used). Live card payments require configured Click/Payme credentials.
@@ -1416,19 +1416,27 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
   title,
   onClose,
   children,
-}) => (
-  <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4" onClick={onClose}>
+}) => createPortal(
+  <div
+    className="nex-settings-modal fixed inset-0 z-[1000002] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+    onClick={onClose}
+  >
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 space-y-4 shadow-2xl nex-pop-animate"
+      className="w-full max-w-md max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-32px)] overflow-y-auto overscroll-contain rounded-[24px] bg-[#17181b] text-white border border-white/15 p-5 space-y-4 shadow-2xl nex-pop-animate"
+      style={{ WebkitOverflowScrolling: 'touch' }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h3 className="text-[17px] font-semibold">{title}</h3>
-        <button onClick={onClose} className="w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center">
+        <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 shrink-0 rounded-full bg-white/10 flex items-center justify-center">
           <X className="w-4 h-4" />
         </button>
       </div>
       {children}
     </div>
-  </div>
+  </div>,
+  document.body
 );

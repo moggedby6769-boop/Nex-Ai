@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   BarChart3,
   Clock,
@@ -217,11 +218,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
   const [emailRequests, setEmailRequests] = useState<any[]>([]);
   const [quizStudents, setQuizStudents] = useState<any[]>([]);
+  const [quizTodayStats, setQuizTodayStats] = useState<any>({ students: 0, minutes: 0, sessions: 0, answers: 0 });
+  const [quizSpeakingSubmissions, setQuizSpeakingSubmissions] = useState<any[]>([]);
+  const [quizSpeakingPlayback, setQuizSpeakingPlayback] = useState<any>(null);
   const [quizSelectedStudent, setQuizSelectedStudent] = useState<any>(null);
+  const [quizLanguageSaving, setQuizLanguageSaving] = useState(false);
+  const [quizLanguagePickerOpen, setQuizLanguagePickerOpen] = useState(false);
   const [quizActivity, setQuizActivity] = useState<any>(null);
   const [quizActivityLoading, setQuizActivityLoading] = useState(false);
   const [quizMessageTitle, setQuizMessageTitle] = useState('Домашнее задание');
   const [quizMessageBody, setQuizMessageBody] = useState('');
+  const [quizMessageDrafts, setQuizMessageDrafts] = useState<Record<number, string>>({});
   const [quizSending, setQuizSending] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
@@ -342,6 +349,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       } else if (tab === 'quiz') {
         const qData = await apiFetch('/api/admin/quiz/students');
         setQuizStudents(qData.students || []);
+        setQuizTodayStats(qData.today || { students: 0, minutes: 0, sessions: 0, answers: 0 });
       }
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to load admin section');
@@ -379,7 +387,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       }
     };
     refreshPending();
-    const timer = window.setInterval(refreshPending, 5000);
+    const timer = window.setInterval(refreshPending, 30000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -388,17 +396,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
   useEffect(() => {
     if (tab !== 'quiz') return;
-    const timer = window.setInterval(() => {
-      apiFetch('/api/admin/quiz/students').then((d) => setQuizStudents(d.students || [])).catch(() => {});
-    }, 8000);
-    return () => window.clearInterval(timer);
-  }, [tab]);
+    let active = true;
+    const refreshStudents = () => {
+      apiFetch('/api/admin/quiz/students').then((d) => {
+        if (!active) return;
+        const nextStudents = d.students || [];
+        setQuizTodayStats(d.today || { students: 0, minutes: 0, sessions: 0, answers: 0 });
+        const selected = quizSelectedStudent;
+        const refreshed = selected
+          ? nextStudents.find((student: any) => String(student.id) === String(selected.id))
+          : null;
+        setQuizStudents(selected && !refreshed ? [...nextStudents, selected] : nextStudents);
+        if (refreshed) setQuizSelectedStudent(refreshed);
+      }).catch(() => {});
+    };
+    const timer = window.setInterval(refreshStudents, 8000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [tab, quizSelectedStudent?.id]);
 
   useEffect(() => {
     if (tab !== 'quiz' || !quizSelectedStudent?.id) return;
     const refreshStudentActivity = () => {
       apiFetch('/api/admin/quiz/students/' + quizSelectedStudent.id + '/activity')
         .then((d) => setQuizActivity(d)).catch(() => {});
+      apiFetch('/api/admin/quiz/students/' + quizSelectedStudent.id + '/speaking')
+        .then((d) => setQuizSpeakingSubmissions(d.submissions || [])).catch(() => setQuizSpeakingSubmissions([]));
     };
     const timer = window.setInterval(refreshStudentActivity, 8000);
     return () => window.clearInterval(timer);
@@ -509,7 +531,6 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
     { id: 'quiz', label: 'Quiz Students', icon: Users },
     { id: 'pending', label: 'Pending', icon: Clock },
-    { id: 'emails', label: '2FA / Email', icon: Mail },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'ban', label: 'Ban / Unban', icon: Ban },
     { id: 'giveaways', label: 'Giveaways', icon: Trophy },
@@ -519,22 +540,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   ];
 
   const secondaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'communities', label: 'Communities', icon: Hash },
     { id: 'moderation', label: 'Reports', icon: ShieldAlert },
-    { id: 'announcements', label: 'Broadcast', icon: Megaphone },
-    { id: 'settings', label: 'Platform', icon: Sliders },
     { id: 'audit', label: 'Audit Logs', icon: FileClock },
+    { id: 'emails', label: 'Email', icon: Mail },
   ];
 
   return (
-    <div className="nex-admin-screen flex-1 h-full flex flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
-      <header className="px-4 sm:px-6 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-2.5 shrink-0">
-        <div className="flex items-center justify-between gap-2 max-w-6xl mx-auto">
+    <div className="nex-admin-screen flex-1 h-full min-h-0 flex flex-row overflow-hidden bg-[#F2F2F7] dark:bg-[#0B0D12]">
+      <header className="nex-admin-sidebar w-[76px] sm:w-[224px] shrink-0 h-full pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-2 sm:px-3 bg-white dark:bg-[#111318] border-r border-black/[0.08] dark:border-white/[0.1] flex flex-col gap-4 overflow-hidden">
+        <div className="flex items-center justify-center sm:justify-between gap-2 px-1 sm:px-2 shrink-0">
+          <div className="min-w-0 block">
           <div>
-            <h1 className="text-[20px] font-bold tracking-tight">Admin Console</h1>
+            <h1 className="text-[18px] font-bold tracking-tight">Admin Console</h1>
             <p className="text-xs text-slate-500 dark:text-zinc-400">
               {currentUser.full_name} · <span className="capitalize">{currentUser.role.replace('_', ' ')}</span>
             </p>
+          </div>
           </div>
           {feedback && (
             <span className="px-3 py-1 rounded-full bg-[#34C759]/15 text-[#34C759] text-xs font-semibold">
@@ -543,8 +564,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
           )}
         </div>
 
-        {/* 7 Primary Required Admin Sections */}
-        <nav aria-label="Admin sections" className="nex-admin-nav flex gap-1.5 overflow-x-auto pb-1 max-w-6xl mx-auto">
+        {/* Vertical admin workspace navigation */}
+        <nav aria-label="Admin sections" className="nex-admin-nav flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto overscroll-contain pb-2">
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -552,13 +573,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                className={`nex-admin-nav-item min-h-12 sm:min-h-11 px-1.5 sm:px-3 py-2 rounded-xl text-[10px] sm:text-xs font-semibold flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 text-center sm:text-left transition-all ${
                   active
                     ? 'bg-[#007AFF] text-white shadow-xs'
                     : 'bg-[#E5E5EA]/75 dark:bg-[#1C1C1E] text-slate-700 dark:text-zinc-300'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
                 {item.label}
               </button>
             );
@@ -570,7 +591,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`px-3 py-2 rounded-full text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all ${
+                className={`nex-admin-nav-item min-h-12 sm:min-h-11 px-1.5 sm:px-3 py-2 rounded-xl text-[10px] sm:text-xs font-medium flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 text-center sm:text-left transition-all ${
                   active
                     ? 'bg-[#5856D6] text-white'
                     : 'bg-[#E5E5EA]/50 dark:bg-[#1C1C1E]/70 text-slate-500 dark:text-zinc-400'
@@ -589,7 +610,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </nav>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 pb-28 space-y-5 max-w-6xl w-full mx-auto">
+      <main className="nex-admin-content flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-5">
         {errorBanner && (
           <div className="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-[#FF3B30] text-xs font-medium flex items-center justify-between">
             <span>{errorBanner}</span>
@@ -602,38 +623,34 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         {/* QUIZ TEACHER DASHBOARD */}
         {tab === 'quiz' && (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
+            {!quizSelectedStudent && <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
               <div className="flex items-center justify-between gap-3">
-                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Live presence refreshes every 8 seconds. Activity is shown when the learner opens Quiz.</p></div>
+                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Ученики обновляются автоматически. Заявки обновляются автоматически; если владелец не ответит, аккаунт активируется через 45 секунд.</p></div>
                 <div className="rounded-xl bg-[#34C759]/15 px-3 py-2 text-sm font-bold text-[#34C759]">{quizStudents.filter((u) => u.online).length} online</div>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.length}</div><div className="text-[10px] text-slate-500">Students</div></div>
-                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.reduce((n, u) => n + (u.completed || 0), 0)}</div><div className="text-[10px] text-slate-500">Lessons done</div></div>
-                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.reduce((n, u) => n + (u.xp || 0), 0)}</div><div className="text-[10px] text-slate-500">Total XP</div></div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizTodayStats.students}</div><div className="text-[10px] text-slate-500">Учеников сегодня</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizTodayStats.minutes}</div><div className="text-[10px] text-slate-500">Минут сегодня</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizTodayStats.answers}</div><div className="text-[10px] text-slate-500">Ответов сегодня</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.length}</div><div className="text-[10px] text-slate-500">Всего учеников</div></div>
               </div>
-            </div>
-            <div className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
-              <div className="min-w-0 space-y-2">
+            </div>}
+            <div className="flex flex-col gap-4">
+              {!quizSelectedStudent && <div className="min-w-0 space-y-2">
                 <div className="flex items-center justify-between"><h3 className="text-sm font-bold">Таблица учеников</h3><span className="text-[10px] text-slate-500">Нажми на строку для подробностей</span></div>
-                <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]">
-                  <table className="w-full min-w-[760px] text-left text-xs">
-                    <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th className="px-3 py-3">Ученик</th><th className="px-3 py-3">Статус</th><th className="px-3 py-3">Уровень</th><th className="px-3 py-3">XP</th><th className="px-3 py-3">Уроки</th><th className="px-3 py-3">Время</th><th className="px-3 py-3">Точность</th><th className="px-3 py-3">Последнее занятие</th></tr></thead>
-                    <tbody className="divide-y divide-black/5 dark:divide-white/10">
-                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{setQuizSelectedStudent(u);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
-                        <td className="px-3 py-3"><div className="flex items-center gap-2"><Avatar name={u.full_name} src={u.avatar_url} size="sm"/><div><div className="font-semibold">{u.full_name}</div><div className="text-[10px] text-slate-500">@{u.username}</div></div></div></td>
-                        <td className="px-3 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${u.online?'bg-emerald-500/10 text-emerald-600':'bg-slate-500/10 text-slate-500'}`}><span className={`h-1.5 w-1.5 rounded-full ${u.online?'bg-emerald-500':'bg-slate-400'}`}/>{u.online?'Онлайн':'Офлайн'}</span></td>
-                        <td className="px-3 py-3">{['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Pre-IELTS','IELTS'][(u.unlocked_level||0)]||'Beginner'}</td>
-                        <td className="px-3 py-3 font-semibold tabular-nums">{u.xp||0}</td><td className="px-3 py-3 tabular-nums">{u.completed||0}</td><td className="px-3 py-3 tabular-nums">{Math.round((u.study_seconds||0)/60)} мин</td><td className="px-3 py-3"><span className="font-semibold">{accuracy}%</span><div className="mt-1 h-1 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full bg-emerald-500" style={{width:accuracy+'%'}}/></div></td><td className="max-w-[180px] px-3 py-3"><div className="font-semibold">{u.activity?.topic || u.activity?.status || '—'}</div><div className="mt-1 text-[10px] text-slate-400">{u.last_activity_at || 'Нет данных'}</div></td>
-                      </tr>;})}
-                      {quizStudents.length===0&&<tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Пока нет учеников с подтверждёнными аккаунтами.</td></tr>}
-                    </tbody>
-                  </table>
-                </div>
-                <p className="text-[10px] text-slate-400">Время считается по активным сессиям Quiz. Статус онлайн обновляется каждые 8 секунд.</p>
-              </div>
-              <div className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-[#1C1C1E]">
-                {quizSelectedStudent && <section className="mb-4 space-y-3">
+                <div className="space-y-2">
+                  {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);const selected=String(quizSelectedStudent?.id)===String(u.id);return <button type="button" key={u.id} onClick={async()=>{if(quizSelectedStudent?.id)setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:quizMessageBody}));setQuizSelectedStudent(u);setQuizMessageBody(quizMessageDrafts[u.id]??'');setQuizActivity(null);setQuizSpeakingSubmissions([]);setQuizSpeakingPlayback(null);setQuizActivityLoading(true);try{const [activity,speaking]=await Promise.all([apiFetch('/api/admin/quiz/students/'+u.id+'/activity'),apiFetch('/api/admin/quiz/students/'+u.id+'/speaking')]);setQuizActivity(activity);setQuizSpeakingSubmissions(speaking.submissions||[]);}catch{setQuizActivity(null);setQuizSpeakingSubmissions([]);}finally{setQuizActivityLoading(false);}}} className={`w-full rounded-2xl border p-3 text-left transition active:scale-[.995] ${selected?'border-[#007AFF]/60 bg-[#007AFF]/10 shadow-sm':'border-black/5 bg-white hover:border-[#007AFF]/30 dark:border-white/10 dark:bg-[#1C1C1E]'}`}>
+                    <div className="flex items-center gap-3"><Avatar name={u.full_name} src={u.avatar_url} size="sm"/><div className="min-w-0 flex-1"><div className="truncate text-sm font-bold">{u.full_name}</div><div className="truncate text-[10px] text-slate-500">@{u.username}</div></div><span className={`rounded-full px-2 py-1 text-[10px] font-bold ${u.online?'bg-emerald-500/10 text-emerald-600':'bg-slate-500/10 text-slate-500'}`}>{u.online?'Онлайн':'Офлайн'}</span><span className="text-slate-400">›</span></div>
+                    <div className="mt-3 grid grid-cols-3 gap-2 text-center"><div className="rounded-xl bg-slate-100/80 p-2 dark:bg-white/5"><div className="text-xs font-black">{['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Pre-IELTS','IELTS'][(u.unlocked_level||0)]||'Beginner'}</div><div className="text-[9px] text-slate-500">Уровень</div></div><div className="rounded-xl bg-slate-100/80 p-2 dark:bg-white/5"><div className="text-xs font-black">{u.xp||0} XP</div><div className="text-[9px] text-slate-500">{u.completed||0} уроков</div></div><div className="rounded-xl bg-slate-100/80 p-2 dark:bg-white/5"><div className="text-xs font-black">{Math.round((u.study_seconds||0)/60)} мин</div><div className="text-[9px] text-slate-500">Всего времени</div></div></div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500"><span>Сегодня: {Math.round((u.study_seconds_today||0)/60)} мин · {u.answers_today||0} ответов</span><span>Точность: {accuracy}%</span></div>
+                    <div className="mt-2 truncate text-[10px] text-slate-400">Последнее: {u.activity?.topic || u.activity?.status || 'Пока нет активности'} · {u.last_activity_at || '—'}</div>
+                  </button>})}
+                  {quizStudents.length===0&&<div className="rounded-2xl border border-dashed border-black/10 p-8 text-center text-xs text-slate-500 dark:border-white/10">Пока нет учеников с подтверждёнными аккаунтами.</div>}
+                </div>                <p className="text-[10px] text-slate-400">Время считается по активным сессиям Quiz. Статус онлайн обновляется каждые 8 секунд.</p>
+              </div>}
+              {quizSelectedStudent && <div className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-[#1C1C1E]">
+                <section className="mb-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2"><button type="button" onClick={()=>{setQuizSelectedStudent(null);setQuizActivity(null);setQuizSpeakingSubmissions([]);setQuizSpeakingPlayback(null);setQuizLanguagePickerOpen(false);}} className="inline-flex min-h-9 items-center gap-2 rounded-xl bg-[#007AFF]/10 px-3 text-xs font-bold text-[#007AFF]">← Назад к ученикам</button><span className="text-[10px] text-slate-400">Профиль ученика</span></div>
                   <div className="flex items-center justify-between"><h3 className="font-bold">История занятий</h3><span className="text-[10px] text-slate-400">Подробно · по времени</span></div>
                   {quizActivityLoading ? <div className="rounded-xl bg-slate-100 p-4 text-xs dark:bg-white/5">Загружаем историю…</div> : quizActivity ? <>
                     <div className="grid grid-cols-3 gap-2">
@@ -648,7 +665,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <thead className="sticky top-0 bg-slate-100 text-slate-500 dark:bg-[#252529]"><tr><th className="px-2 py-2">Время</th><th className="px-2 py-2">Тип</th><th className="px-2 py-2">Задание / вопрос</th><th className="px-2 py-2">Ответ ученика</th><th className="px-2 py-2">Результат</th></tr></thead>
                           <tbody className="divide-y divide-black/5 dark:divide-white/10">
                             {(quizActivity.events || []).filter((e:any)=>e.event_type!=='question_view' || !(quizActivity.events || []).some((a:any)=>a.event_type==='answer' && a.session_id===e.session_id && a.question===e.question)).slice(0,80).map((e:any)=><tr key={e.id}>
-                              <td className="whitespace-nowrap px-2 py-2 text-slate-400">{e.created_at}</td>
+                              <td className="whitespace-nowrap px-2 py-2 text-slate-400">{formatNexDateTime(e.created_at)}</td>
                               <td className="px-2 py-2 font-semibold">{e.event_type==='question_view'?'Просмотр':e.event_type==='answer'?'Ответ':e.event_type==='lesson_start'?'Старт':e.event_type==='lesson_complete'?'Финиш':e.event_type==='word_pack'?'Слова':e.event_type==='homework_submit'?'Домашнее задание':e.event_type==='feedback'?'Feedback':e.event_type}</td>
                               <td className="max-w-[220px] px-2 py-2"><div className="font-medium">{e.topic || e.level_name || 'Упражнение'}</div><div className="mt-1 whitespace-normal text-slate-500">{e.question || e.detail || '—'}</div>{e.event_type==='homework_submit'&&e.detail?<div className="mt-2 whitespace-normal rounded-lg bg-violet-500/10 p-2 text-violet-700 dark:text-violet-200"><b>AI-разбор:</b> {e.detail}</div>:null}</td>
                               <td className="max-w-[160px] whitespace-normal px-2 py-2">{e.selected_answer || '—'}{e.is_correct===0&&e.correct_answer?<div className="mt-1 text-emerald-600">Верно: {e.correct_answer}</div>:null}</td>
@@ -661,10 +678,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     </div>
                     <div className="rounded-xl border border-black/5 p-3 dark:border-white/10"><div className="mb-2 text-xs font-bold">Сеансы обучения</div>{(quizActivity.sessions||[]).slice(0,8).map((x:any)=><div key={x.id} className="flex items-center justify-between border-t border-black/5 py-2 text-[10px] dark:border-white/10"><span>{x.started_at}{x.active?' · Сейчас онлайн':''}</span><strong>{Math.round((x.seconds_active||0)/60)} мин</strong></div>)}</div>
                   </> : <div className="rounded-xl bg-slate-100 p-3 text-xs text-slate-500 dark:bg-white/5">История пока не загружена.</div>}
-                </section>}
+                </section>
+                <section className="mb-4 space-y-3">
+                  <div className="flex items-center justify-between"><h3 className="font-bold">Speaking · аудиозаписи</h3><span className="text-[10px] text-slate-400">{quizSpeakingSubmissions.length} записей</span></div>
+                  {quizSpeakingSubmissions.length ? quizSpeakingSubmissions.map((record:any)=><article key={record.id} className="rounded-xl border border-black/5 p-3 dark:border-white/10">
+                    <div className="flex items-center justify-between gap-2"><strong className="text-xs">{record.language==='ja'?'🇯🇵 Japanese':record.language==='ko'?'🇰🇷 Korean':'🇬🇧 English'} · {record.level_name}</strong><span className="text-[9px] text-slate-400">{formatNexDateTime(record.created_at)}</span></div>
+                    <p className="mt-2 text-xs text-slate-600 dark:text-zinc-300">{record.question}</p>
+                    <p className="mt-1 text-[10px] text-slate-400">{record.duration_seconds||0} сек. · запись сохранена в NEX</p>
+                    <button type="button" onClick={async()=>{setQuizSpeakingPlayback({id:record.id,loading:true});try{const audio=await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/speaking/'+record.id);setQuizSpeakingPlayback({id:record.id,src:'data:'+audio.mimeType+';base64,'+audio.audioBase64});}catch(err:any){setQuizSpeakingPlayback(null);setErrorBanner(err.message||'Не удалось загрузить запись');}}} disabled={quizSpeakingPlayback?.id===record.id&&quizSpeakingPlayback?.loading} className="mt-3 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF]/10 px-3 py-2 text-xs font-bold text-[#007AFF] disabled:opacity-60"><span>{quizSpeakingPlayback?.id===record.id&&quizSpeakingPlayback?.loading?'…':'▶'}</span>{quizSpeakingPlayback?.id===record.id&&quizSpeakingPlayback?.loading?'Загружаю запись…':'Прослушать запись'}</button>
+                    {quizSpeakingPlayback?.id===record.id&&<audio controls preload="none" className="mt-3 w-full" src={quizSpeakingPlayback.src}/>}
+                    <details className="mt-2"><summary className="cursor-pointer text-[10px] font-semibold text-slate-500">Краткий разбор</summary><p className="mt-2 whitespace-pre-wrap text-[10px] text-slate-500">{(()=>{try{const a=JSON.parse(record.analysis_json||'{}');return a.overall||'Нет текста анализа';}catch{return 'Нет текста анализа';}})()}</p></details>
+                  </article>) : <p className="rounded-xl bg-slate-100 p-3 text-xs text-slate-500 dark:bg-white/5">Записей пока нет. Отправленные ответы появятся здесь, даже если проверка завершится ошибкой.</p>}
+                </section>
                 <h3 className="font-bold">Домашнее задание / сообщение</h3>
-                {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>setQuizMessageBody(e.target.value)} maxLength={1200} rows={5} placeholder="Напиши задание, тему для повторения, срок сдачи или комментарий…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
-              </div>
+                {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><button type="button" onClick={()=>setQuizLanguagePickerOpen((v)=>!v)} className="mt-3 flex w-full items-center justify-between rounded-xl border border-[#007AFF]/30 bg-[#007AFF]/10 p-3 text-left transition-colors active:scale-[0.99]"><span className="flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#007AFF]/15 text-lg">🌐</span><span><span className="block text-xs font-bold">Язык ученика</span><span className="mt-0.5 block text-[10px] text-slate-500">Сейчас: {quizSelectedStudent.learning_language==='ja'?'🇯🇵 Японский':quizSelectedStudent.learning_language==='ko'?'🇰🇷 Корейский':'🇬🇧 Английский'}</span></span></span><span className="text-xs font-semibold text-[#007AFF]">{quizLanguagePickerOpen?'Скрыть':'Изменить'}</span></button>{quizLanguagePickerOpen && <div className="mt-2 rounded-xl border border-black/5 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/[0.03]"><p className="mb-2 text-[10px] text-slate-500">Выбери курс. У ученика он обновится автоматически, а приветственная анимация запустится заново. Все пояснения остаются на русском.</p><div className="grid grid-cols-1 gap-2">{[{value:'en',label:'🇬🇧 Английский'},{value:'ja',label:'🇯🇵 Японский'},{value:'ko',label:'🇰🇷 Корейский'}].map((item)=> <button key={item.value} type="button" disabled={quizLanguageSaving || (quizSelectedStudent.learning_language||'en')===item.value} onClick={async()=>{const language=item.value;setQuizSelectedStudent((p:any)=>({...p,learning_language:language}));setQuizLanguageSaving(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/language',{method:'PATCH',body:JSON.stringify({language})});setFeedback('Язык обучения изменён для '+quizSelectedStudent.full_name);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);setQuizLanguagePickerOpen(false);}catch(err:any){setErrorBanner(err.message||'Не удалось изменить язык');}finally{setQuizLanguageSaving(false);}}} className={`flex min-h-11 items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold transition-colors disabled:opacity-60 ${(quizSelectedStudent.learning_language||'en')===item.value?'border-[#007AFF] bg-[#007AFF]/10 text-[#007AFF]':'border-black/5 bg-white dark:border-white/10 dark:bg-white/5'}`}><span>{item.label}</span><span>{(quizSelectedStudent.learning_language||'en')===item.value?'✓':quizLanguageSaving?'…':''}</span></button>)}</div>{quizLanguageSaving && <p className="mt-2 text-[10px] text-[#007AFF]">Сохраняем выбор…</p>}</div>}<input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>{setQuizMessageBody(e.target.value);setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:e.target.value}));}} maxLength={1200} rows={5} placeholder="Напиши задание, тему для повторения, срок сдачи или комментарий…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setQuizMessageDrafts(prev=>({...prev,[quizSelectedStudent.id]:''}));setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
+              </div>}
             </div>
           </div>
         )}
@@ -772,7 +800,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           @{u.username} · {u.phone}
                         </div>
                         <div className="text-[11px] text-slate-400 font-mono-nums">
-                          Registered: {new Date(u.created_at + 'Z').toLocaleString()}
+                          Registered: {formatNexDateTime(u.created_at)}
                         </div>
                       </div>
                     </div>
@@ -812,7 +840,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                 <div key={u.id} className="px-4 py-3 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <div className="text-xs font-semibold truncate">{u.full_name} · @{u.username}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{u.phone} · {new Date(u.created_at + 'Z').toLocaleString()}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{u.phone} · {formatNexDateTime(u.created_at)}</div>
                     {u.last_action && <div className="text-[10px] text-slate-400 mt-0.5">{u.last_action.replace('_', ' ')}{u.action_by ? ' by @' + u.action_by : ' · system'}</div>}
                   </div>
                   <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${u.status === 'approved' ? 'bg-green-500/10 text-green-500' : u.status === 'pending' ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>{u.status}</span>
@@ -873,6 +901,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     >
                       Details & Actions
                     </button>
+                    {isSenior && u.role === 'user' && (
+                      <button
+                        onClick={async () => {
+                          if (!window.confirm(`Удалить аккаунт @${u.username}? Это действие нельзя отменить.`)) return;
+                          try {
+                            await apiFetch(`/api/admin/users/${u.id}`, { method: 'DELETE' });
+                            setUsers(prev => prev.filter(item => item.id !== u.id));
+                            if (selectedUser?.id === u.id) { setSelectedUser(null); setUserDetails(null); }
+                            notifyAction(`Аккаунт @${u.username} удалён`);
+                          } catch (err: any) {
+                            setErrorBanner(err.message || 'Не удалось удалить аккаунт');
+                          }
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-rose-500/20 bg-rose-500/10 px-3 text-rose-600 font-semibold"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Удалить
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -1009,7 +1055,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[11px] text-slate-400 font-mono-nums">
-                          by @{mh.actor_username || 'system'} · {new Date(mh.created_at + 'Z').toLocaleString()}
+                          by @{mh.actor_username || 'system'} · {formatNexDateTime(mh.created_at)}
                         </span>
                         {['banned', 'suspended'].includes(mh.current_status) && (
                           <button
@@ -1853,7 +1899,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           <div className="mt-1 text-slate-600 dark:text-zinc-300">{order.full_name} · {order.phone}</div>
                           <div className="mt-1">{order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
                           <div className="mt-1 rounded-lg bg-white/70 px-2 py-1.5 text-slate-700 dark:bg-black/20 dark:text-zinc-200"><b>Зачем покупает:</b> {order.reason || 'Не указал причину'}</div>
-                          <div className="mt-1 text-slate-400">{order.status} · {order.created_at}</div>
+                          <div className="mt-1 text-slate-400">{order.status} · {formatNexDateTime(order.created_at)}</div>
                         </div>
                         {order.status === 'pending' && (
                           isSenior ? (
@@ -1912,7 +1958,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                           {order.quantity ? <div>Stars: {Number(order.quantity).toLocaleString()}</div> : null}
                           {order.months ? <div>Premium: {order.months} месяцев</div> : null}
                           <div className="font-bold">{Number(order.amount_uzs).toLocaleString()} UZS</div>
-                          <div className="text-slate-400">{order.status} · {order.created_at}</div>
+                          <div className="text-slate-400">{order.status} · {formatNexDateTime(order.created_at)}</div>
                           {order.admin_note ? <div className="text-amber-600">Заметка: {order.admin_note}</div> : null}
                           {order.email_sent ? <div className="text-emerald-600">Чек отправлен</div> : null}
                         </div>
@@ -2114,7 +2160,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   <div className="font-semibold text-sm">{a.title}</div>
                   <p className="text-slate-500 dark:text-zinc-300">{a.body}</p>
                   <div className="text-[11px] text-slate-400">
-                    By @{a.author_username} · Scope: {a.target_scope} · {new Date(a.created_at + 'Z').toLocaleString()}
+                    By @{a.author_username} · Scope: {a.target_scope} · {formatNexDateTime(a.created_at)}
                   </div>
                 </div>
               ))}
@@ -2179,7 +2225,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                         @{s.username} ({s.full_name}) · {s.role}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate">
-                        {s.ip_address || 'IP hidden'} · Expires {new Date(s.expires_at + 'Z').toLocaleDateString()}
+                        {s.ip_address || 'IP hidden'} · Expires {formatNexDate(s.expires_at)}
                       </div>
                     </div>
                     {isSenior && (
@@ -2209,14 +2255,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     <div className="text-[11px] text-slate-500 font-mono-nums truncate max-w-xl">{l.details_json}</div>
                   </div>
                   <div className="text-[11px] text-slate-400 font-mono-nums shrink-0">
-                    {new Date(l.created_at + 'Z').toLocaleString()}
+                    {formatNexDateTime(l.created_at)}
                   </div>
                 </div>
               ))}
             </div>
           </div>
         )}
-      </div>
+      </main>
 
       {/* Explicit Confirmation Dialog Before Granting / Adjusting Stars */}
       {confirmStarsPayload && (
@@ -2318,14 +2364,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                     <div className="text-slate-400">Registered</div>
                     <div className="font-mono-nums font-semibold flex items-center gap-1 mt-0.5">
                       <Calendar className="w-3 h-3 text-[#007AFF]" />
-                      {new Date(userDetails.user.created_at + 'Z').toLocaleDateString()}
+                      {formatNexDate(userDetails.user.created_at)}
                     </div>
                   </div>
                   <div className="p-2.5 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E]">
                     <div className="text-slate-400">Last Login</div>
                     <div className="font-mono-nums font-semibold mt-0.5 truncate">
                       {userDetails.user.last_login_at
-                        ? new Date(userDetails.user.last_login_at + 'Z').toLocaleString()
+                        ? formatNexDateTime(userDetails.user.last_login_at)
                         : 'Never'}
                     </div>
                   </div>
@@ -2351,7 +2397,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
                 {userDetails.user.status === 'suspended' && (
                   <div className="p-3 rounded-xl bg-amber-500/15 text-[#FF9500]">
-                    Suspended {userDetails.user.suspended_until ? `until ${new Date(userDetails.user.suspended_until + 'Z').toLocaleString()}` : ''}{' '}
+                    Suspended {userDetails.user.suspended_until ? `until ${formatNexDateTime(userDetails.user.suspended_until)}` : ''}{' '}
                     {userDetails.user.suspension_reason ? `— ${userDetails.user.suspension_reason}` : ''}
                   </div>
                 )}
@@ -2578,7 +2624,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                         <strong className="uppercase">{mh.action}</strong> · {mh.reason}
                       </span>
                       <span className="text-slate-400 font-mono-nums shrink-0">
-                        {new Date(mh.created_at + 'Z').toLocaleDateString()}
+                        {formatNexDate(mh.created_at)}
                       </span>
                     </div>
                   ))}

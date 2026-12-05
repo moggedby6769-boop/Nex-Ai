@@ -18,6 +18,18 @@ import { quizRouter } from './server/routes/quiz.ts';
 async function startServer() {
   initDatabase();
 
+  // Speaking recordings are retained only for the consented 30-day review window.
+  const cleanupExpiredSpeakingAudio = () => {
+    try {
+      db.prepare("DELETE FROM quiz_speaking_submissions WHERE created_at < datetime('now', '-30 days')").run();
+    } catch (error) {
+      console.warn('[quiz/speaking] Could not clean expired recordings:', error);
+    }
+  };
+  cleanupExpiredSpeakingAudio();
+  const speakingAudioCleanupTimer = setInterval(cleanupExpiredSpeakingAudio, 6 * 60 * 60 * 1000);
+  speakingAudioCleanupTimer.unref?.();
+
   // Auto-approve registrations after the configured delay (0 disables it).
   const autoApprovePendingRegistrations = () => {
     const seconds = Number(getPlatformSettings().registration_auto_approve_seconds ?? 30);

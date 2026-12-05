@@ -15,15 +15,21 @@ export const adminRouter = Router();
 adminRouter.use(requireAdmin);
 
 adminRouter.get('/quiz/students', (_req: AuthenticatedRequest, res) => {
-  const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at,
+  const today = db.prepare(`SELECT COUNT(DISTINCT user_id) as students, COALESCE(SUM(seconds_active),0) as seconds, COUNT(*) as sessions
+    FROM quiz_sessions WHERE date(started_at, '+5 hours') = date('now', '+5 hours')`).get() as any;
+  const todayAnswers = (db.prepare(`SELECT COUNT(*) as count FROM quiz_events
+    WHERE event_type = 'answer' AND date(created_at, '+5 hours') = date('now', '+5 hours')`).get() as any).count || 0;
+  const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at, u.learning_language,
     qp.xp, qp.completed, qp.streak, qp.unlocked_level, qp.correct, qp.total, qp.activity_json,
     qp.updated_at as quiz_updated_at, qp.last_activity_at,
     COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id = u.id), 0) as study_seconds,
+    COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id = u.id AND date(qs.started_at, '+5 hours') = date('now', '+5 hours')), 0) as study_seconds_today,
+    (SELECT COUNT(*) FROM quiz_events qe WHERE qe.user_id = u.id AND qe.event_type = 'answer' AND date(qe.created_at, '+5 hours') = date('now', '+5 hours')) as answers_today,
     (SELECT COUNT(*) FROM quiz_messages qm WHERE qm.user_id = u.id AND qm.is_read = 0) as unread_messages
     FROM users u LEFT JOIN quiz_progress qp ON qp.user_id = u.id
     WHERE u.status = 'approved' AND u.role = 'user'
     ORDER BY COALESCE(qp.updated_at, u.last_seen_at) DESC LIMIT 300`).all() as any[];
-  res.json({ students: students.map((s) => {
+  res.json({ today: { students: Number(today.students || 0), minutes: Math.round(Number(today.seconds || 0) / 60), sessions: Number(today.sessions || 0), answers: Number(todayAnswers || 0) }, students: students.map((s) => {
     let activity: any = {};
     try { activity = JSON.parse(s.activity_json || '{}'); } catch {}
     const activityTime = Date.parse(String(s.last_activity_at || '').replace(' ', 'T') + 'Z');
@@ -51,6 +57,43 @@ adminRouter.get('/quiz/students/:id/activity', (req: AuthenticatedRequest, res) 
   res.json({ student, sessions, events, totals: { ...totals, seconds, minutes: Math.round(seconds / 60) } });
 });
 
+adminRouter.get('/quiz/students/:id/speaking', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  if (!Number.isInteger(studentId) || studentId <= 0) return res.status(400).json({ error: 'Invalid student.' });
+  const student = db.prepare("SELECT id FROM users WHERE id = ? AND role = 'user'").get(studentId);
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const submissions = db.prepare(`SELECT id, language, level_name, question, mime_type, duration_seconds, analysis_json, created_at
+    FROM quiz_speaking_submissions WHERE user_id = ? ORDER BY id DESC LIMIT 30`).all(studentId);
+  res.json({ submissions });
+});
+
+adminRouter.get('/quiz/students/:id/speaking/:submissionId', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  const submissionId = Number(req.params.submissionId);
+  if (!Number.isInteger(studentId) || studentId <= 0 || !Number.isInteger(submissionId) || submissionId <= 0) {
+    return res.status(400).json({ error: 'Invalid speaking recording.' });
+  }
+  const row = db.prepare(`SELECT id, mime_type, audio_blob FROM quiz_speaking_submissions
+    WHERE id = ? AND user_id = ?`).get(submissionId, studentId) as any;
+  if (!row) return res.status(404).json({ error: 'Recording not found.' });
+  logAdminAudit(req.authUser!.id, 'quiz_speaking_audio_play', 'user', studentId, { submissionId }, req.ip || '');
+  res.json({ id: row.id, mimeType: row.mime_type, audioBase64: Buffer.from(row.audio_blob).toString('base64') });
+});
+
+adminRouter.patch('/quiz/students/:id/language', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  const language = String(req.body?.language || '');
+  if (!Number.isInteger(studentId) || studentId <= 0) return res.status(400).json({ error: 'Invalid student.' });
+  if (!['en', 'ja', 'ko'].includes(language)) return res.status(400).json({ error: 'Choose English, Japanese or Korean.' });
+  const student = db.prepare(`UPDATE users SET learning_language = ?, quiz_onboarding_version = COALESCE(quiz_onboarding_version, 0) + 1,
+    updated_at = datetime('now') WHERE id = ? AND status = 'approved' AND role = 'user'
+    RETURNING id, role, learning_language, quiz_onboarding_version`).get(language, studentId) as any;
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  logAdminAudit(req.authUser!.id, 'quiz_language_changed', 'user', studentId, { language }, req.ip || '');
+  sendToUser(studentId, 'quiz:language_changed', { language, version: Number(student.quiz_onboarding_version) });
+  return res.json({ ok: true, student });
+});
+
 adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) => {
   const studentId = Number(req.params.id);
   const title = String(req.body?.title || 'Message from your teacher').trim().slice(0, 90);
@@ -69,7 +112,7 @@ adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) 
 });
 
 adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
-  const totalUsers = (db.prepare(`SELECT COUNT(*) as c FROM users`).get() as { c: number }).c;
+  const totalUsers = (db.prepare(`SELECT COUNT(*) as c FROM users WHERE COALESCE(suspension_reason, '') <> 'deleted_by_admin'`).get() as { c: number }).c;
   const activeUsers = (
     db.prepare(`SELECT COUNT(*) as c FROM users WHERE status = 'approved' AND datetime(last_seen_at) > datetime('now', '-7 days')`).get() as {
       c: number;
@@ -79,7 +122,7 @@ adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
   const bannedUsers = (db.prepare(`SELECT COUNT(*) as c FROM users WHERE status = 'banned'`).get() as { c: number }).c;
   const suspendedUsers = (db.prepare(`SELECT COUNT(*) as c FROM users WHERE status = 'suspended'`).get() as { c: number }).c;
   const newRegistrations24h = (
-    db.prepare(`SELECT COUNT(*) as c FROM users WHERE datetime(created_at) > datetime('now', '-1 day')`).get() as { c: number }
+    db.prepare(`SELECT COUNT(*) as c FROM users WHERE COALESCE(suspension_reason, '') <> 'deleted_by_admin' AND datetime(created_at) > datetime('now', '-1 day')`).get() as { c: number }
   ).c;
   const totalMessages = (db.prepare(`SELECT COUNT(*) as c FROM messages WHERE deleted_for_all = 0`).get() as { c: number }).c;
   const groupsCount = (db.prepare(`SELECT COUNT(*) as c FROM chats WHERE type = 'group'`).get() as { c: number }).c;
@@ -161,7 +204,7 @@ adminRouter.get('/registrations-history', (_req: AuthenticatedRequest, res) => {
             WHERE mh.user_id = u.id
             ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS action_by
     FROM users u
-    WHERE u.role = 'user'
+    WHERE u.role = 'user' AND COALESCE(u.suspension_reason, '') <> 'deleted_by_admin'
     ORDER BY u.created_at DESC
     LIMIT 300
   `).all();
@@ -179,7 +222,7 @@ adminRouter.get('/users', (req: AuthenticatedRequest, res) => {
            (SELECT COUNT(*) FROM gift_inventory gi WHERE gi.owner_id = u.id) as gifts_count
     FROM users u
     LEFT JOIN stars_wallets sw ON sw.user_id = u.id
-    WHERE 1=1
+    WHERE COALESCE(u.suspension_reason, '') <> 'deleted_by_admin'
   `;
   const params: any[] = [];
   if (status && ['pending', 'approved', 'rejected', 'suspended', 'banned'].includes(status)) {
@@ -314,6 +357,38 @@ adminRouter.post('/users/:id/reject', (req: AuthenticatedRequest, res) => {
   );
   logAdminAudit(adminId, 'user_rejected', 'user', targetId, { username: target.username }, req.ip || '');
   res.json({ success: true });
+});
+
+adminRouter.delete('/users/:id', requireSeniorAdmin, (req: AuthenticatedRequest, res) => {
+  const adminId = req.authUser!.id;
+  const targetId = Number(req.params.id);
+  if (!Number.isInteger(targetId) || targetId <= 0) return res.status(400).json({ error: 'Invalid user ID.' });
+  if (targetId === adminId) return res.status(403).json({ error: 'You cannot delete your own administrator account.' });
+  const target = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(targetId) as any;
+  if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.role !== 'user') return res.status(403).json({ error: 'Only ordinary user accounts can be deleted.' });
+  try {
+    // Keep a minimal tombstone for the active session so the client can show
+    // the dedicated deleted-account screen instead of falling into a dead session.
+    // Release the original unique identifiers so the person can register again.
+    db.transaction(() => {
+      const tombstoneSuffix = crypto.randomBytes(4).toString('hex');
+      db.prepare(
+        `UPDATE users
+         SET phone = ?, username = ?, full_name = 'Deleted account',
+             bio = '', avatar_url = '', password_hash = ?,
+             is_premium = 0, is_verified = 0, premium_expires_at = NULL,
+             status = 'rejected', suspended_until = NULL,
+             suspension_reason = 'deleted_by_admin', updated_at = datetime('now')
+         WHERE id = ?`
+      ).run(`deleted-${targetId}-${tombstoneSuffix}@invalid.nex`, `deleted_${targetId}_${tombstoneSuffix}`, hashPassword(crypto.randomBytes(32).toString('hex')), targetId);
+      logAdminAudit(adminId, 'user_deleted', 'user', targetId, { username: target.username }, req.ip || '');
+    })();
+    sendToUser(targetId, 'account:deleted', { userId: targetId });
+    return res.json({ success: true, accountDeleted: true });
+  } catch {
+    return res.status(503).json({ error: 'Account could not be deleted. Check related account data and try again.' });
+  }
 });
 
 adminRouter.post('/users/:id/status', (req: AuthenticatedRequest, res) => {

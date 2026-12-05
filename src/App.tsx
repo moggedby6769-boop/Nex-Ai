@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { formatNexDate, formatNexDateTime, formatNexTime } from './lib/dateFormat';
 import {
   Users,
   MessageSquare,
@@ -13,7 +15,6 @@ import {
   X,
   ChevronDown,
   WifiOff,
-  Store,
   Archive,
   MailOpen,
   Trash2,
@@ -43,7 +44,6 @@ import { CallOverlay, type ActiveCallSession } from './components/CallOverlay';
 import { ProfileModal } from './components/ProfileModal';
 import { CreateCommunityModal } from './components/CreateCommunityModal';
 import { StoreModal } from './components/StoreModal';
-import { GiftInspectModal } from './components/GiftInspectModal';
 import type {
   ChatMessage,
   ChatSummary,
@@ -56,12 +56,23 @@ import type {
 
 type MainTab = 'contacts' | 'chats' | 'dep' | 'profile' | 'admin';
 
+const isUnavailablePrivateChat = (chat: ChatSummary) =>
+  chat.type === 'private' &&
+  (!chat.peer ||
+    chat.peer.status !== 'approved' ||
+    String(chat.title || chat.peer.full_name || '').trim().toLowerCase() === 'deleted account');
+
 export default function App() {
   const isOnline = useOnlineStatus();
+  // Use the CSS dynamic viewport as the single height source. visualViewport
+  // changes when the iOS keyboard opens and was causing the entire app to jump.
   const [bootLoading, setBootLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<SelfUser | null>(null);
   const [accounts, setAccounts] = useState<VaultAccount[]>([]);
   const [addAccountMode, setAddAccountMode] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(() => {
+    try { return localStorage.getItem('nex-account-deleted') === '1'; } catch { return false; }
+  });
 
   const [activeTab, setActiveTab] = useState<MainTab>('chats');
   const [chats, setChats] = useState<ChatSummary[]>([]);
@@ -94,18 +105,18 @@ export default function App() {
 
   // Notifications & Account Switcher popover
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState<'all' | 'unread'>('all');
   const [showNotifDrawer, setShowNotifDrawer] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
 
   // Modals
   const [profileModalUserId, setProfileModalUserId] = useState<number | null>(null);
   const [showCommunityModal, setShowCommunityModal] = useState(false);
-  const [inspectGiftId, setInspectGiftId] = useState<number | null>(null);
   const [storeModalConfig, setStoreModalConfig] = useState<{
     open: boolean;
-    section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
+    section: 'stars' | 'premium';
     recipientId?: number | null;
-  }>({ open: false, section: 'gifts', recipientId: null });
+  }>({ open: false, section: 'stars', recipientId: null });
 
   // WebRTC Active Call
   const [activeCall, setActiveCall] = useState<ActiveCallSession | null>(null);
@@ -126,7 +137,8 @@ export default function App() {
       root.classList.remove('dark');
     }
     root.setAttribute('data-accent', currentUser?.accent_color || 'blue');
-  }, [currentUser?.theme_mode, currentUser?.accent_color]);
+    root.lang = currentUser?.language || 'en';
+  }, [currentUser?.theme_mode, currentUser?.accent_color, currentUser?.language]);
 
   // Safety guard: reset tab if non-admin
   useEffect(() => {
@@ -138,10 +150,43 @@ export default function App() {
   const loadMe = useCallback(async () => {
     try {
       const data = await apiFetch('/api/auth/me');
-      setCurrentUser(data.user || null);
-      setAccounts(data.accounts || []);
+      if (data.token !== undefined) setInMemoryToken(data.token || null);
+      if (data.accountDeleted) {
+        setInMemoryToken(null);
+        setAccountDeleted(true);
+        try { localStorage.setItem('nex-account-deleted', '1'); } catch {}
+        setCurrentUser(null);
+        setAccounts([]);
+        setSelectedChatId(null);
+        setChats([]);
+        setMessagesByChat({});
+        setTypingByChat({});
+        setNotifications([]);
+        setContactsList([]);
+        setStoryFeeds([]);
+        setArchivedStories([]);
+        setGlobalResults(null);
+        failedPayloadsRef.current.clear();
+        setActiveCall(null);
+        setShowAccountMenu(false);
+      } else {
+        if (data.user) {
+          setAccountDeleted(false);
+          try { localStorage.removeItem('nex-account-deleted'); } catch {}
+        } else {
+          setInMemoryToken(null);
+        }
+        setCurrentUser(data.user || null);
+        setAccounts(data.accounts || []);
+        if (!data.user) {
+          setSelectedChatId(null);
+          setChats([]);
+          setMessagesByChat({});
+          setTypingByChat({});
+        }
+      }
     } catch {
-      setCurrentUser(null);
+      // A temporary network/API failure must not erase a valid local session.
     } finally {
       setBootLoading(false);
     }
@@ -150,6 +195,27 @@ export default function App() {
   useEffect(() => {
     loadMe();
   }, [loadMe]);
+
+  // Revalidate on foreground and periodically so a deleted account is cleared
+  // even if the realtime socket was offline when the administrator removed it.
+  useEffect(() => {
+    if (!currentUser) return;
+    const verifyCurrentAccount = async () => {
+      try {
+        const data = await apiFetch('/api/auth/me');
+        if (data.accountDeleted || data.user?.id !== currentUser.id) loadMe();
+      } catch {}
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') verifyCurrentAccount();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const interval = window.setInterval(verifyCurrentAccount, 30000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(interval);
+    };
+  }, [currentUser?.id, loadMe]);
 
   const loadChats = useCallback(async () => {
     if (!currentUser) return;
@@ -238,7 +304,14 @@ export default function App() {
         try {
           const { event, payload } = JSON.parse(evt.data);
 
-          if (event === 'message:new') {
+          if (event === 'account:deleted') {
+            // Stop reconnects, then let /me inspect the still-present session
+            // before it clears the deleted account token and vault cookie.
+            closed = true;
+            if (reconnectTimer) clearTimeout(reconnectTimer);
+            ws.close();
+            loadMe();
+          } else if (event === 'message:new') {
             const { chatId, message } = payload;
             setMessagesByChat((prev) => {
               const existing = prev[chatId] || [];
@@ -293,7 +366,7 @@ export default function App() {
           } else if (event === 'story:new') {
             loadStories();
           } else if (event === 'notification:new') {
-            setNotifications((prev) => [payload, ...prev]);
+            setNotifications((prev) => [payload, ...prev.filter((item) => item.id !== payload.id)]);
             if (currentUser.notif_sound) nexAudio.playChime('message');
           } else if (event === 'call:incoming') {
             setActiveCall({
@@ -566,8 +639,12 @@ export default function App() {
       setMessagesByChat({});
       setCurrentUser(data.user);
       setAccounts(data.accounts || []);
+      setAccountDeleted(false);
+      try { localStorage.removeItem('nex-account-deleted'); } catch {}
     } catch (err) {
       showToastError(err);
+      setAccounts((prev) => prev.filter((account) => account.id !== userId));
+      await loadMe();
     }
   };
 
@@ -607,6 +684,7 @@ export default function App() {
 
   const filteredChats = useMemo(() => {
     return chats.filter((c) => {
+      if (isUnavailablePrivateChat(c)) return false;
       if (chatFilter === 'archived') return c.is_archived;
       if (c.is_archived) return false;
       if (chatFilter === 'unread') return c.unread_count > 0;
@@ -616,8 +694,26 @@ export default function App() {
     });
   }, [chats, chatFilter]);
 
-  const selectedChat = useMemo(() => chats.find((c) => c.id === selectedChatId) || null, [chats, selectedChatId]);
+  const selectedChat = useMemo(
+    () => chats.find((c) => c.id === selectedChatId && !isUnavailablePrivateChat(c)) || null,
+    [chats, selectedChatId]
+  );
+
+  useEffect(() => {
+    if (selectedChatId === null) return;
+    const selected = chats.find((c) => c.id === selectedChatId);
+    if (selected && isUnavailablePrivateChat(selected)) setSelectedChatId(null);
+  }, [chats, selectedChatId]);
   const totalUnreadChats = chats.filter((c) => !c.is_archived && c.unread_count > 0).length;
+  const unreadNotificationCount = notifications.filter((item) => !Boolean(item.is_read)).length;
+  const visibleNotifications = notifications
+    .filter((item) => notificationFilter === 'all' || !Boolean(item.is_read))
+    .slice()
+    .sort((a, b) => {
+      const aTime = Date.parse(String(a.created_at || '')) || 0;
+      const bTime = Date.parse(String(b.created_at || '')) || 0;
+      return bTime - aTime || Number(b.id) - Number(a.id);
+    });
 
   if (bootLoading) {
     return (
@@ -630,10 +726,26 @@ export default function App() {
     );
   }
 
+  if (accountDeleted && !addAccountMode) {
+    return (
+      <div className="nex-deleted-account-screen relative flex min-h-[100dvh] w-full flex-col items-center justify-between overflow-hidden px-6 py-8 text-white">
+        <div className="nex-deleted-account-stars pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center text-center">
+          <div className="mb-6 grid h-20 w-20 place-items-center rounded-[28px] border border-white/15 bg-white/[0.06] text-3xl">✦</div>
+          <p className="text-[10px] font-bold tracking-[.28em] text-white/40">NEX ACCOUNT</p>
+          <h1 className="mt-4 text-2xl font-black">Ваш аккаунт был удалён</h1>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/55">Этот аккаунт был удалён администратором. Вы можете создать новый аккаунт и снова пользоваться NEX.</p>
+        </div>
+        <button type="button" onClick={() => setAddAccountMode(true)} className="relative z-10 min-h-14 w-full max-w-md rounded-2xl bg-white px-5 py-4 text-sm font-black text-black transition active:scale-[.98]">Создать новый аккаунт</button>
+      </div>
+    );
+  }
+
   if (!currentUser || addAccountMode) {
     return (
       <AuthScreen
         isAddAccountMode={addAccountMode}
+        initialMode={accountDeleted ? 'register' : 'login'}
         onCancelAddAccount={() => setAddAccountMode(false)}
         initialLang={currentUser?.language || 'en'}
         onAuthenticated={(user, accs) => {
@@ -642,14 +754,16 @@ export default function App() {
           setMessagesByChat({});
           setCurrentUser(user);
           setAccounts(accs);
+          setAccountDeleted(false);
+          try { localStorage.removeItem('nex-account-deleted'); } catch {}
           setActiveTab('chats');
         }}
       />
     );
   }
 
-  // Mobile hides bottom nav when viewing an active conversation
-  const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && Boolean(selectedChat));
+  // The chat detail view owns the full bottom edge; render no app dock while a conversation is open.
+  const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && selectedChatId !== null);
 
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
@@ -662,7 +776,9 @@ export default function App() {
   }
 
   return (
-    <div className="nex-app-shell relative w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden">
+    <div className={`nex-app-shell relative w-full flex flex-col bg-black text-white overflow-hidden ${activeTab === 'chats' && selectedChat ? 'has-active-chat' : ''}`}>
+      <div className="nex-global-stars" aria-hidden="true" />
+
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
           <WifiOff className="w-3.5 h-3.5" />
@@ -686,7 +802,7 @@ export default function App() {
             } w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
           >
             {/* Top iOS Header */}
-            <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+            <div className="nex-chats-list-header px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -713,6 +829,27 @@ export default function App() {
 
                 {showAccountMenu && (
                   <div className="absolute top-full mt-1.5 w-64 rounded-2xl nex-glass-floating p-2 z-40 space-y-1">
+                    <div className="px-2 pt-1 pb-2 border-b border-white/10">
+                      <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Emoji status</div>
+                      <div className="grid grid-cols-8 gap-1">
+                        {['😀','🔥','🚀','✨','💙','🎯','🌙','👑','💻','🎧','⚡','🌟','🫶','📚','🎮','☕'].map((emoji) => (
+                          <button key={emoji} type="button" aria-label={`Set status ${emoji}`} onClick={async () => {
+                            try {
+                              await apiFetch('/api/me', { method: 'PATCH', body: JSON.stringify({ emoji_status: emoji }) });
+                              await loadMe();
+                              setShowAccountMenu(false);
+                            } catch (err) { showToastError(err); }
+                          }} className={`h-8 rounded-lg text-lg hover:bg-white/10 ${currentUser.emoji_status === emoji ? 'bg-white/15' : ''}`}>{emoji}</button>
+                        ))}
+                      </div>
+                      <button type="button" onClick={async () => {
+                        try {
+                          await apiFetch('/api/me', { method: 'PATCH', body: JSON.stringify({ emoji_status: '' }) });
+                          await loadMe();
+                          setShowAccountMenu(false);
+                        } catch (err) { showToastError(err); }
+                      }} className="mt-1 w-full rounded-lg px-2 py-1.5 text-left text-[11px] text-slate-400 hover:bg-white/10">Remove emoji status</button>
+                    </div>
                     {accounts.map((acc) => (
                       <button
                         key={acc.id}
@@ -743,13 +880,6 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setStoreModalConfig({ open: true, section: 'gifts', recipientId: null })}
-                  className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-amber-500 hover:opacity-85 transition"
-                  title={t(currentUser.language, 'nexStore')}
-                >
-                  <Store className="w-4 h-4" />
-                </button>
                 <button
                   onClick={() => setShowCommunityModal(true)}
                   className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-800 dark:text-white hover:opacity-85 transition"
@@ -1031,12 +1161,7 @@ export default function App() {
                                 <Check className="w-3.5 h-3.5 text-[#34C759]" />
                               ))}
                             <span>
-                              {chat.last_message
-                                ? new Date(chat.last_message.created_at.endsWith('Z') ? chat.last_message.created_at : chat.last_message.created_at + 'Z').toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })
-                                : ''}
+                              {chat.last_message ? formatNexTime(chat.last_message.created_at) : ''}
                             </span>
                           </div>
                         </div>
@@ -1099,8 +1224,6 @@ export default function App() {
               onClearCustomizePanel={() => setChatOpenCustomizePanel(null)}
               onStartCall={(peerId, type, cid) => startCall(peerId, type, cid)}
               onOpenUserProfile={(uid) => setProfileModalUserId(uid)}
-              onOpenSendGift={(uid) => setStoreModalConfig({ open: true, section: 'gifts', recipientId: uid })}
-              onInspectGift={(invId) => setInspectGiftId(invId)}
               wsSend={wsSend}
             />
           ) : activeTab === 'chats' ? (
@@ -1113,7 +1236,7 @@ export default function App() {
                 />
                 <h2 className="font-display text-lg font-bold">Select a chat to start messaging</h2>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1.5">
-                  Send real-time messages, 3D collectible gifts, voice & circular video notes, stories, or start a live call.
+                  Send real-time messages, voice & circular video notes, share stories, or start a live call.
                 </p>
               </div>
             </div>
@@ -1130,7 +1253,7 @@ export default function App() {
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
           ) : activeTab === 'dep' ? (
-            <NEXQuizView onExit={() => setActiveTab('chats')} />
+            <NEXQuizView key={currentUser.id} userId={currentUser.id} onExit={() => setActiveTab('chats')} />
           ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
@@ -1154,52 +1277,43 @@ export default function App() {
         </main>
       </div>
 
-      {/* Telegram iOS Floating Capsule Bottom Navigation Dock (IMG_5919 & IMG_5920) */}
-      {!hideMobileBottomNav && (
-        <div className="relative z-30 px-4 pt-1 pb-[max(0.65rem,env(safe-area-inset-bottom))] pointer-events-none shrink-0">
-          <nav
-            aria-label="Primary Navigation"
-            className={`nex-bottom-nav-dock pointer-events-auto mx-auto max-w-[360px] w-full grid ${
-              isAuthorizedAdmin ? 'grid-cols-5 max-w-[460px]' : 'grid-cols-4'
-            } p-1 rounded-full tg-pill-dock`}
-          >
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    if (item.id !== 'chats') setSelectedChatId(null);
-                  }}
-                  aria-current={active ? 'page' : undefined}
-                  className={`nex-bottom-nav-item relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full transition-all duration-150 ${
-                    active
-                      ? 'is-active bg-black/[0.06] dark:bg-white/[0.11] text-[var(--nex-accent)]'
-                      : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <div className="relative flex items-center justify-center">
-                    {item.id === 'profile' ? (
-                      <div className={`rounded-full p-[1.5px] ${active ? 'ring-2 ring-[var(--nex-accent)]' : ''}`}>
-                        <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" />
-                      </div>
-                    ) : (
-                      <Icon className="w-[21px] h-[21px]" />
-                    )}
-                    {item.badge && item.badge > 0 ? (
-                      <span className="absolute -top-1.5 -right-3 px-1.5 min-w-[18px] h-[18px] rounded-full bg-[#FF3B30] text-white text-[10px] font-mono-nums font-bold flex items-center justify-center">
-                        {item.badge > 99 ? '99+' : item.badge}
-                      </span>
-                    ) : null}
-                  </div>
-                  <span className="text-[10px] font-medium tracking-tight whitespace-nowrap">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
+      {/* Shared full-width NEX bottom navigation */}
+      {!hideMobileBottomNav && createPortal(
+        <nav
+          aria-label="Primary Navigation"
+          className="nex-bottom-nav-dock"
+          style={{ gridTemplateColumns: `repeat(${navItems.length}, minmax(0, 1fr))` }}
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  if (item.id !== 'chats') setSelectedChatId(null);
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`nex-bottom-nav-item ${active ? 'is-active' : ''}`}
+              >
+                <span className="nex-bottom-nav-icon">
+                  {item.id === 'profile' ? (
+                    <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" className="nex-bottom-nav-avatar" />
+                  ) : (
+                    <Icon className="w-[21px] h-[21px]" />
+                  )}
+                  {item.badge && item.badge > 0 ? (
+                    <span className="nex-bottom-nav-badge">{item.badge > 99 ? '99+' : item.badge}</span>
+                  ) : null}
+                </span>
+                <span className="nex-bottom-nav-label">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>,
+        document.body
       )}
 
       {/* Telegram-Style Centered Blurred Contextual Chat Menu (Long-Press or Right-Click) */}
@@ -1396,32 +1510,39 @@ export default function App() {
       {/* Notifications Drawer */}
       {showNotifDrawer && (
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex justify-end" onClick={() => setShowNotifDrawer(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm h-full nex-glass-floating border-l border-slate-200 dark:border-white/10 p-5 flex flex-col">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm h-full nex-glass-floating border-l border-slate-200 dark:border-white/10 p-5 flex flex-col min-h-0">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
               <h3 className="font-display font-bold">Notifications</h3>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={async () => {
+                <button type="button" disabled={unreadNotificationCount === 0} onClick={async () => {
+                  try {
                     await apiFetch('/api/notifications/read', { method: 'POST', body: JSON.stringify({}) });
-                    loadNotifications();
-                  }}
-                  className="text-xs text-cyan-400"
-                >
-                  Mark all read
-                </button>
-                <button onClick={() => setShowNotifDrawer(false)}><X className="w-4 h-4" /></button>
+                    setNotifications((prev) => prev.map((item) => ({ ...item, is_read: 1 })));
+                  } catch (err) { showToastError(err); }
+                }} className="text-xs text-cyan-400 disabled:opacity-40">Mark all read</button>
+                <button type="button" aria-label="Close notifications" onClick={() => setShowNotifDrawer(false)}><X className="w-4 h-4" /></button>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto divide-y divide-slate-200 dark:divide-white/5">
-              {notifications.length === 0 ? (
-                <p className="text-xs text-slate-500 text-center py-12">No notifications yet.</p>
+            <div className="flex items-center gap-2 py-3">
+              <button type="button" onClick={() => setNotificationFilter('all')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${notificationFilter === 'all' ? 'bg-white/15 text-white' : 'text-slate-400'}`}>All</button>
+              <button type="button" onClick={() => setNotificationFilter('unread')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${notificationFilter === 'unread' ? 'bg-white/15 text-white' : 'text-slate-400'}`}>Unread {unreadNotificationCount > 0 ? `· ${unreadNotificationCount}` : ''}</button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-slate-200 dark:divide-white/5">
+              {visibleNotifications.length === 0 ? (
+                <p className="text-xs text-slate-500 text-center py-12">{notificationFilter === 'unread' ? 'No unread notifications.' : 'No notifications yet.'}</p>
               ) : (
-                notifications.map((n) => (
-                  <div key={n.id} className={`py-3 space-y-1 ${n.is_read ? 'opacity-65' : ''}`}>
-                    <div className="text-xs font-semibold">{n.title}</div>
+                visibleNotifications.map((n) => (
+                  <button type="button" key={n.id} onClick={async () => {
+                    if (Boolean(n.is_read)) return;
+                    try {
+                      await apiFetch('/api/notifications/read', { method: 'POST', body: JSON.stringify({ id: n.id }) });
+                      setNotifications((prev) => prev.map((item) => item.id === n.id ? { ...item, is_read: 1 } : item));
+                    } catch (err) { showToastError(err); }
+                  }} className={`block w-full py-3 space-y-1 text-left ${Boolean(n.is_read) ? 'opacity-65' : 'bg-cyan-400/[0.04]'}`}>
+                    <div className="flex items-center gap-2"><span className="text-xs font-semibold">{n.title}</span>{!Boolean(n.is_read) && <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" />}</div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">{n.body}</p>
-                    <div className="text-[10px] text-slate-400 font-mono-nums">{new Date(n.created_at + 'Z').toLocaleString()}</div>
-                  </div>
+                    <div className="text-[10px] text-slate-400 font-mono-nums">{formatNexDateTime(n.created_at)}</div>
+                  </button>
                 ))
               )}
             </div>
@@ -1460,7 +1581,7 @@ export default function App() {
               <div key={st.id} className="p-3 rounded-xl bg-[#0B0D12] border border-white/10 flex items-center justify-between gap-3 text-xs">
                 <div className="min-w-0">
                   <div className="font-semibold truncate">{st.text_content || st.caption || st.media_type}</div>
-                  <div className="text-slate-400">{new Date(st.created_at + 'Z').toLocaleDateString()}</div>
+                  <div className="text-slate-400">{formatNexDate(st.created_at)}</div>
                 </div>
                 <button
                   onClick={async () => {
@@ -1485,8 +1606,6 @@ export default function App() {
           onClose={() => setProfileModalUserId(null)}
           onStartChat={openPrivateChatWith}
           onStartCall={(uid, type) => startCall(uid, type)}
-          onSendGift={(uid) => setStoreModalConfig({ open: true, section: 'gifts', recipientId: uid })}
-          onInspectGift={(invId) => setInspectGiftId(invId)}
           onProfileUpdated={loadMe}
         />
       )}
@@ -1504,29 +1623,15 @@ export default function App() {
       )}
 
       {/* Store Modal */}
-      {storeModalConfig.open && (
+      {storeModalConfig.open && createPortal(
         <StoreModal
           currentUser={currentUser}
           initialSection={storeModalConfig.section}
           preselectedRecipientId={storeModalConfig.recipientId}
-          onClose={() => setStoreModalConfig({ open: false, section: 'gifts', recipientId: null })}
+          onClose={() => setStoreModalConfig({ open: false, section: 'stars', recipientId: null })}
           onRefreshUser={loadMe}
-          onInspectGift={(invId) => setInspectGiftId(invId)}
-        />
-      )}
-
-      {/* 3D Collectible Gift Inspection & Opening Modal */}
-      {inspectGiftId !== null && (
-        <GiftInspectModal
-          inventoryId={inspectGiftId}
-          currentUserId={currentUser.id}
-          onClose={() => setInspectGiftId(null)}
-          onMutated={() => {
-            loadMe();
-            loadChats();
-            if (selectedChatId) loadMessages(selectedChatId);
-          }}
-        />
+        />,
+        document.body
       )}
 
       {/* WebRTC Call Overlay */}

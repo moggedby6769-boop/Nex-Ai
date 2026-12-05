@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   X,
   MessageCircle,
   Phone,
   Video,
-  Gift,
   UserPlus,
   UserMinus,
   ShieldBan,
@@ -41,7 +41,6 @@ interface ProfileModalProps {
   onClose: () => void;
   onStartChat: (userId: number) => void;
   onStartCall: (userId: number, callType: 'audio' | 'video') => void;
-  onSendGift: (userId: number) => void;
   onInspectGift?: (inventoryId: number) => void;
   onProfileUpdated?: () => void;
 }
@@ -68,7 +67,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onClose,
   onStartChat,
   onStartCall,
-  onSendGift,
   onInspectGift,
   onProfileUpdated,
 }) => {
@@ -149,7 +147,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   }, [showMusicPicker, musicQuery]);
 
   const toggleProfileMusic = async () => {
-    const pm: ProfileMusic | null = profile?.profile_music || null;
+  const pm: ProfileMusic | null = profile?.profile_music || null;
     if (!pm) return;
     if (isPlayingMusic) {
       nexAudio.stop();
@@ -311,24 +309,25 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     profile?.gifts?.find((g: any) => g.id === spotlightGiftId) || profile?.gifts?.[0] || null;
 
   const heroGradient = useMemo(() => {
-    const c = (profile?.profile_color || 'blue') as ProfileColorId;
-    return PROFILE_COLOR_STYLES[c] || PROFILE_COLOR_STYLES.blue;
+    const c = (profile?.profile_color || 'bronze') as ProfileColorId;
+    return PROFILE_COLOR_STYLES[c] || PROFILE_COLOR_STYLES.bronze;
   }, [profile?.profile_color]);
 
   const lastSeenLabel = useMemo(() => {
     if (!profile) return '';
     if (profile.online) return 'online';
     if (!profile.last_seen_at) return 'last seen recently';
-    const d = new Date(profile.last_seen_at.endsWith('Z') ? profile.last_seen_at : profile.last_seen_at + 'Z');
-    return `last seen ${d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+    const lastSeen = formatNexDateTime(profile.last_seen_at);
+    return lastSeen ? `last seen ${lastSeen}` : 'last seen recently';
   }, [profile]);
 
+  const profileColorGradient = PROFILE_COLOR_STYLES[(profile?.profile_color || 'bronze') as ProfileColorId] || PROFILE_COLOR_STYLES.bronze;
   const pm: ProfileMusic | null = profile?.profile_music || null;
   const pct = musicProgress.dur > 0 ? Math.min(100, (musicProgress.cur / musicProgress.dur) * 100) : 0;
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center sm:p-4"
+      className="nex-profile-modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -347,7 +346,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         ) : (
           <div className="pb-10">
             {/* Telegram-Style Patterned Profile Hero */}
-            <div className={`relative pt-[max(1rem,env(safe-area-inset-top))] pb-6 px-4 bg-gradient-to-b ${heroGradient} text-white`}>
+            <div className={`nex-profile-hero nex-profile-modal-hero relative pt-4 pb-6 px-4 bg-gradient-to-b ${heroGradient} text-white`}>
               {/* Top Controls */}
               <div className="flex items-center justify-between mb-4">
                 <button
@@ -378,7 +377,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
               {/* Large Circular Avatar + Name + Status */}
               <div className="flex flex-col items-center text-center">
-                <div className="p-1 rounded-full bg-white/15 shadow-xl">
+                <div className="nex-profile-avatar-ring" style={{ background: profileColorGradient }}>
                   <Avatar
                     name={profile.full_name}
                     src={profile.avatar_url}
@@ -501,16 +500,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     >
                       <Video className="w-4 h-4" />
                       <span>Video</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        onClose();
-                        onSendGift(userId);
-                      }}
-                      className="flex flex-col items-center gap-1 py-2.5 rounded-2xl bg-black/25 hover:bg-black/35 backdrop-blur-md transition"
-                    >
-                      <Gift className="w-4 h-4" />
-                      <span>Gift</span>
                     </button>
                   </div>
                 )}
@@ -679,7 +668,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
 
               {/* 3D Collectible Gift Showcase */}
-              <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 space-y-3">
+              <div className="hidden" aria-hidden="true">
                 <div className="flex items-center justify-between">
                   <div className="text-xs font-semibold text-slate-500 dark:text-zinc-400 flex items-center gap-1.5 uppercase tracking-wider">
                     <Box className="w-3.5 h-3.5 text-[#007AFF]" />
