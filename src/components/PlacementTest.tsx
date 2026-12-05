@@ -52,7 +52,7 @@ const KO_QUESTIONS:PlacementQuestion[]=[
 const STORAGE_KEY = 'nex-placement-result-v1';
 
 export function PlacementTest({onClose,onStartLevel,language='en'}:{onClose:()=>void;onStartLevel:(level:PlacementBand)=>void;language?:'en'|'ja'|'ko'}) {
- const questions=language==='ja'?JA_QUESTIONS:language==='ko'?KO_QUESTIONS:QUESTIONS;const bands=language==='ja'?JA_BANDS:language==='ko'?KO_BANDS:EN_BANDS;const storageKey=STORAGE_KEY+'-'+language;
+ const questions=language==='ja'?JA_QUESTIONS:language==='ko'?KO_QUESTIONS:QUESTIONS;const bands=language==='ja'?JA_BANDS:language==='ko'?KO_BANDS:EN_BANDS;const storageKey=language==='en'?STORAGE_KEY:STORAGE_KEY+'-'+language;
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
@@ -88,13 +88,13 @@ export function PlacementTest({onClose,onStartLevel,language='en'}:{onClose:()=>
     <div className="mx-auto min-h-full w-full max-w-2xl px-4 pb-10 pt-[max(18px,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
         <button onClick={onClose} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white/65"><ArrowLeft size={15}/> Назад</button>
-        <div className="flex items-center gap-2 text-xs font-black tracking-[.18em] text-cyan-100"><GraduationCap size={18}/> NEX PLACEMENT</div>
+        <div className="flex items-center gap-2 text-xs font-black tracking-[.18em] text-cyan-100"><GraduationCap size={18}/> NEX PLACEMENT · {language==='ja'?'日本語':language==='ko'?'한국어':'ENGLISH'}</div>
         <span className="text-[10px] text-white/35">{language==='ja'?'N5 — N1':language==='ko'?'TOPIK 1 — 5':'A1 — C1'}</span>
       </header>
 
       {!started && !result && <section className="mt-8 rounded-[28px] border border-cyan-200/15 bg-gradient-to-br from-[#1d3654] via-[#1a2444] to-[#252044] p-6">
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-cyan-200/10 text-cyan-100"><Sparkles size={26}/></div>
-        <p className="mt-5 text-[10px] font-black tracking-[.22em] text-cyan-200">ПРОВЕРЬ СВОЙ АНГЛИЙСКИЙ</p>
+        <p className="mt-5 text-[10px] font-black tracking-[.22em] text-cyan-200">{language==='ja'?'ПРОВЕРЬ СВОЙ ЯПОНСКИЙ':language==='ko'?'ПРОВЕРЬ СВОЙ КОРЕЙСКИЙ':'ПРОВЕРЬ СВОЙ АНГЛИЙСКИЙ'}</p>
         <h1 className="mt-2 text-3xl font-black leading-tight">Найди свой уровень</h1>
         <p className="mt-3 text-sm leading-relaxed text-white/60">{language==='ja'?'10 вопросов от N5 до N1. Проверим японскую лексику и грамматику.':language==='ko'?'10 вопросов от TOPIK 1 до TOPIK 5. Проверим корейскую лексику и грамматику.':'10 вопросов от A1 до C1. Проверим английскую грамматику и лексику.'}</p>
         <div className="mt-5 grid grid-cols-3 gap-2">{[{value:'10',label:'вопросов'},{value:'5',label:'уровней'},{value:'5–7',label:'минут'}].map(item=><div key={item.label} className="rounded-2xl border border-white/10 bg-white/[0.06] p-3"><div className="text-lg font-black">{item.value}</div><div className="text-[10px] text-white/45">{item.label}</div></div>)}</div>
