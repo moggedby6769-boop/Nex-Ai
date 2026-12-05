@@ -75,7 +75,7 @@ adminRouter.get('/quiz/students/:id/speaking/:submissionId', (req: Authenticated
   }
   const row = db.prepare(`SELECT id, mime_type, audio_blob FROM quiz_speaking_submissions
     WHERE id = ? AND user_id = ?`).get(submissionId, studentId) as any;
-  if (!row) return res.status(404).json({ error: 'Recording not found or not shared by the student.' });
+  if (!row) return res.status(404).json({ error: 'Recording not found.' });
   logAdminAudit(req.authUser!.id, 'quiz_speaking_audio_play', 'user', studentId, { submissionId }, req.ip || '');
   res.json({ id: row.id, mimeType: row.mime_type, audioBase64: Buffer.from(row.audio_blob).toString('base64') });
 });
