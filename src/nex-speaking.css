@@ -225,6 +225,67 @@
  .nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-mic-wrap { width:120px!important;height:120px!important; }
  .nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) .nex-speaking-mic-button { width:76px!important;height:76px!important; }
 }
+
+/* Results must remain a natural vertical document inside the Quiz scroller.
+   Never constrain the report to the practice viewport or a two-column grid. */
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100% !important;
+  overflow: visible !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+  padding: 5px 0 24px !important;
+  gap: 12px !important;
+  touch-action: pan-y !important;
+  overscroll-behavior-y: contain !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-results {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  gap: 12px !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-results > * {
+  grid-column: auto !important;
+  grid-row: auto !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-feedback-card,
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-collapsible {
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-collapsible[open] > *:not(summary) {
+  display: block;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-result-actions {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+  grid-column: auto !important;
+  width: 100% !important;
+}
+@media (max-width: 370px) {
+  .nex-quiz-view.is-speaking .nex-speaking-view:has(.nex-speaking-results) .nex-speaking-result-actions {
+    grid-template-columns: minmax(0,1fr) !important;
+  }
+}
 /* Home hero + streak start below the fixed Quiz header, never behind the status bar. */
 .nex-quiz-view:not(.is-speaking) > main { padding-top:16px!important; scroll-padding-top:16px!important; }
 .nex-quiz-view:not(.is-speaking) .nex-quiz-home { padding-top:2px!important; }
