@@ -126,8 +126,8 @@ quizRouter.get('/leaderboard', (req: AuthenticatedRequest, res) => {
   res.json({ leaderboard: rows.map((row, index) => ({ ...row, rank: index + 1, isMe: row.id === req.authUser!.id })), myRank: me >= 0 ? me + 1 : null });
 });
 
-const QUIZ_GEMINI_MODEL = 'gemini-4-hydrogen';
-const QUIZ_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
+const QUIZ_GEMINI_MODEL = 'gemini-2.5-flash';
+const QUIZ_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
 
 function getGeminiApiKey(): string | undefined {
   return (
@@ -400,8 +400,6 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
   const language = req.body?.language === 'ja' || req.body?.language === 'ko' ? req.body.language : 'en';
   const level = String(req.body?.level || 'Beginner').slice(0, 40);
   const question = String(req.body?.question || '').trim().slice(0, 500);
-  const shareWithTeacher = req.body?.shareWithTeacher === true;
-  const durationSeconds = Math.max(0, Math.min(45, Math.floor(Number(req.body?.durationSeconds) || 0)));
   const mimeType = String(req.body?.mimeType || 'audio/webm').split(';')[0].toLowerCase();
   const audioBase64 = String(req.body?.audioBase64 || '').replace(/^data:[^,]+,/, '');
   const allowedMime = ['audio/webm','audio/mp4','audio/ogg','audio/wav','audio/mpeg','audio/aac'];
@@ -432,11 +430,11 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
     const ai = createGeminiClient(apiKey);
     let generated: any;
     try {
-      generated = await ai.models.generateContent({ model: 'gemini-3.8-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
     } catch (primaryError: any) {
       const status = Number(primaryError?.status || primaryError?.code || 0);
       if (![400,404,429].includes(status) && !String(primaryError?.message || '').includes('RESOURCE_EXHAUSTED')) throw primaryError;
-      generated = await ai.models.generateContent({ model: 'gemini-3.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
+      generated = await ai.models.generateContent({ model: 'gemini-2.5-flash-lite', config: { responseMimeType: 'application/json' }, contents: [{ role: 'user', parts: [{ text: prompt }, { inlineData: { mimeType, data: audioBase64 } }] }] });
     }
     const raw = String(generated.text || '').trim();
     const match = raw.match(/\{[\s\S]*\}/);
@@ -456,14 +454,6 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
       nextPractice: String(parsed.nextPractice || 'Повтори ответ ещё раз, стараясь говорить полными предложениями.').slice(0, 400),
       audioConfidence: ['high','medium','low'].includes(parsed.audioConfidence) ? parsed.audioConfidence : 'medium',
     };
-    if (shareWithTeacher) {
-      db.prepare("DELETE FROM quiz_speaking_submissions WHERE created_at < datetime('now', '-30 days')").run();
-      db.prepare(`INSERT INTO quiz_speaking_submissions
-        (user_id, language, level_name, question, mime_type, audio_blob, duration_seconds, analysis_json, teacher_review_consent)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`).run(
-          userId, language, level, question, mimeType, audioBytes, durationSeconds, JSON.stringify(analysis)
-        );
-    }
     db.prepare("INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, detail) VALUES (?, NULL, 'speaking_submit', ?, ?, ?, ?, ?)").run(userId, level, language, question, analysis.transcript.slice(0, 500), JSON.stringify(analysis).slice(0, 1200));
     const usedNow = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
     return res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 2 - usedNow) });
