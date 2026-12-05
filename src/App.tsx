@@ -30,6 +30,7 @@ import { nexAudio } from './lib/audioSynth';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import { t } from './i18n/translations';
 import { AuthScreen } from './components/AuthScreen';
+import { NEXFloatingDock } from './components/NEXFloatingDock';
 import { Avatar } from './components/Avatar';
 import { StoriesBar } from './components/StoriesBar';
 import { StoryCreatorModal, StoryViewerModal } from './components/StoryModals';
@@ -1226,7 +1227,7 @@ export default function App() {
 
       {/* Telegram iOS Floating Capsule Bottom Navigation Dock (IMG_5919 & IMG_5920) */}
       {!hideMobileBottomNav && (
-        <div className="nex-bottom-nav-positioner pointer-events-none">
+        <NEXFloatingDock>
           <nav
             aria-label="Primary Navigation"
             className={`nex-bottom-nav-dock pointer-events-auto w-full grid ${
@@ -1269,7 +1270,7 @@ export default function App() {
               );
             })}
           </nav>
-        </div>
+        </NEXFloatingDock>
       )}
 
       {/* Telegram-Style Centered Blurred Contextual Chat Menu (Long-Press or Right-Click) */}
