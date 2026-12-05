@@ -2,6 +2,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import {
   db,
+  getPlatformSettings,
   hashPassword,
   verifyPassword,
   ensureUserBootstrap,
@@ -263,35 +264,41 @@ authRouter.post('/register', rateLimit('register', 15, 60_000), (req, res) => {
     return res.status(409).json({ error: 'This username is already taken.' });
   }
 
+  const approvalRequired = getPlatformSettings().registration_approval_required !== false;
+  const initialStatus = approvalRequired ? 'pending' : 'approved';
   const info = db
     .prepare(
       `INSERT INTO users (phone, username, full_name, avatar_url, password_hash, role, status)
-       VALUES (?, ?, ?, ?, ?, 'user', 'pending')`
+       VALUES (?, ?, ?, ?, ?, 'user', ?)`
     )
-    .run(phone, username, fullName, avatarUrl, hashPassword(password));
+    .run(phone, username, fullName, avatarUrl, hashPassword(password), initialStatus);
 
   const newUserId = Number(info.lastInsertRowid);
   ensureUserBootstrap(newUserId);
 
-  // Notify all admins & super-admins
-  const admins = db
-    .prepare(`SELECT id FROM users WHERE role IN ('admin', 'super_admin', 'moderator') AND status = 'approved'`)
-    .all() as { id: number }[];
+  // Notify approved administrators when manual approval is enabled.
+  if (approvalRequired) {
+    const admins = db
+      .prepare(`SELECT id FROM users WHERE role IN ('admin', 'super_admin', 'moderator') AND status = 'approved'`)
+      .all() as { id: number }[];
 
-  for (const admin of admins) {
-    const notif = createNotification(
-      admin.id,
-      'admin_approval',
-      'New Registration Request',
-      `${fullName} (@${username}, ${phone}) requested access to NEX.`,
-      { userId: newUserId, username, phone }
-    );
-    sendToUser(admin.id, 'notification:new', notif);
+    for (const admin of admins) {
+      const notif = createNotification(
+        admin.id,
+        'admin_approval',
+        'New Registration Request',
+        `${fullName} (@${username}, ${phone}) requested access to NEX.`,
+        { userId: newUserId, username, phone }
+      );
+      sendToUser(admin.id, 'notification:new', notif);
+    }
   }
 
   res.status(201).json({
-    status: 'pending',
-    message: 'Registration submitted. An administrator must approve your account before you can sign in.',
+    status: initialStatus,
+    message: approvalRequired
+      ? 'Registration submitted. An administrator must approve your account before you can sign in.'
+      : 'Registration successful. You can now sign in.',
   });
 });
 
@@ -728,4 +735,45 @@ authRouter.post('/request-password-reset', rateLimit('pw_reset', 5, 60_000), (re
     success: true,
     message: 'Password recovery request submitted. Once an administrator approves it, you can sign in with your new password.',
   });
+});
+
+
+authRouter.post('/email-verification/request', requireAuth, rateLimit('email_verify_request', 5, 60_000), (req: AuthenticatedRequest, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+  db.prepare(`INSERT INTO email_verifications (user_id, email, status, code_hash, code_expires_at, attempts, updated_at)
+    VALUES (?, ?, 'pending', '', NULL, 0, datetime('now'))
+    ON CONFLICT(user_id) DO UPDATE SET email = excluded.email, status = 'pending', code_hash = '', code_expires_at = NULL, attempts = 0, updated_at = datetime('now')`
+  ).run(req.authUser!.id, email);
+  res.json({ success: true, status: 'pending', message: 'Email request sent to administrators.' });
+});
+
+authRouter.post('/email-verification/confirm', requireAuth, rateLimit('email_verify_confirm', 8, 60_000), (req: AuthenticatedRequest, res) => {
+  const code = String(req.body?.code || '').trim();
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'Enter the 6-digit code.' });
+  const row = db.prepare(`SELECT * FROM email_verifications WHERE user_id = ?`).get(req.authUser!.id) as any;
+  if (!row || row.status !== 'code_sent' || !row.code_hash || !row.code_expires_at) {
+    return res.status(400).json({ error: 'There is no active email verification code.' });
+  }
+  if (Date.parse(row.code_expires_at + 'Z') < Date.now()) {
+    db.prepare(`UPDATE email_verifications SET code_hash = '', status = 'pending', updated_at = datetime('now') WHERE user_id = ?`).run(req.authUser!.id);
+    return res.status(400).json({ error: 'Code expired. Ask an administrator to send a new one.' });
+  }
+  if (row.attempts >= 8) return res.status(429).json({ error: 'Too many attempts. Ask an administrator for a new code.' });
+  const actual = crypto.createHash('sha256').update(code).digest();
+  const expected = Buffer.from(row.code_hash, 'hex');
+  const matches = expected.length === actual.length && crypto.timingSafeEqual(actual, expected);
+  if (!matches) {
+    db.prepare(`UPDATE email_verifications SET attempts = attempts + 1, updated_at = datetime('now') WHERE user_id = ?`).run(req.authUser!.id);
+    return res.status(400).json({ error: 'Incorrect code.' });
+  }
+  db.prepare(`UPDATE email_verifications SET status = 'verified', code_hash = '', code_expires_at = NULL, updated_at = datetime('now') WHERE user_id = ?`).run(req.authUser!.id);
+  res.json({ success: true, status: 'verified', email: row.email });
+});
+
+authRouter.get('/email-verification/status', requireAuth, (req: AuthenticatedRequest, res) => {
+  const row = db.prepare(`SELECT email, status FROM email_verifications WHERE user_id = ?`).get(req.authUser!.id) as any;
+  res.json({ email: row?.email || '', status: row?.status || 'none' });
 });

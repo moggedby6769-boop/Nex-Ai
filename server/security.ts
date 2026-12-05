@@ -94,20 +94,14 @@ export function clearVaultCookie(req: Request, res: Response) {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-const DEFAULT_ADMIN_ACCESS_DIGEST = 'ca16fdb2e68c59327c6d0e819f04726adc4e1fdfb2d01e0a9b9d8eca1a00fc87';
-
 export function verifyAdminAccessCode(rawCode: string): boolean {
   const clean = String(rawCode || '').trim();
   if (!clean) return false;
-  const envOverride = (process.env.NEX_ADMIN_ACCESS_CODE || '').trim();
-  if (envOverride) {
-    const a = crypto.createHash('sha256').update(clean).digest();
-    const b = crypto.createHash('sha256').update(envOverride).digest();
-    return crypto.timingSafeEqual(a, b);
-  }
-  const actual = crypto.createHash('sha256').update(`nex-adm:${clean}`).digest();
-  const expected = Buffer.from(DEFAULT_ADMIN_ACCESS_DIGEST, 'hex');
-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  const configuredCode = (process.env.NEX_ADMIN_ACCESS_CODE || '').trim();
+  if (!configuredCode) return false;
+  const actual = crypto.createHash('sha256').update(clean).digest();
+  const expected = crypto.createHash('sha256').update(configuredCode).digest();
+  return crypto.timingSafeEqual(actual, expected);
 }
 
 export function isDevAdminCodeEnabled(): boolean {
@@ -198,12 +192,13 @@ export function resolveSessionFromRequest(req: Request): { user: AuthUser; sessi
       const tokenHash = hashToken(rawToken);
       const row = db
         .prepare(
-          `SELECT s.id as session_id, u.*
+          `SELECT s.id as session_id, da.vault_id, u.*
            FROM sessions s
            JOIN users u ON u.id = s.user_id
+           LEFT JOIN device_accounts da ON da.session_id = s.id
            WHERE s.token_hash = ? AND s.revoked_at IS NULL AND datetime(s.expires_at) > datetime('now')`
         )
-        .get(tokenHash) as (AuthUser & { session_id: number }) | undefined;
+        .get(tokenHash) as (AuthUser & { session_id: number; vault_id?: string | null }) | undefined;
       if (row && row.status === 'suspended' && row.suspended_until) {
         const until = Date.parse(row.suspended_until.endsWith('Z') ? row.suspended_until : `${row.suspended_until}Z`);
         if (!Number.isNaN(until) && until <= Date.now()) {
@@ -212,10 +207,10 @@ export function resolveSessionFromRequest(req: Request): { user: AuthUser; sessi
         }
       }
       if (row && row.status === 'approved') {
-        db.prepare(`UPDATE sessions SET last_active_at = datetime('now') WHERE id = ?`).run(row.session_id);
+        db.prepare(`UPDATE sessions SET last_active_at = datetime('now'), expires_at = datetime('now', '+30 days') WHERE id = ?`).run(row.session_id);
         db.prepare(`UPDATE users SET last_seen_at = datetime('now') WHERE id = ?`).run(row.id);
-        const { session_id, ...user } = row;
-        return { user, sessionId: session_id };
+        const { session_id, vault_id, ...user } = row;
+        return { user, sessionId: session_id, vaultId: vault_id || undefined };
       }
     }
   }
@@ -240,7 +235,7 @@ export function resolveSessionFromRequest(req: Request): { user: AuthUser; sessi
       }
     }
     if (row && row.status === 'approved') {
-      db.prepare(`UPDATE sessions SET last_active_at = datetime('now') WHERE id = ?`).run(row.session_id);
+      db.prepare(`UPDATE sessions SET last_active_at = datetime('now'), expires_at = datetime('now', '+30 days') WHERE id = ?`).run(row.session_id);
       db.prepare(`UPDATE users SET last_seen_at = datetime('now') WHERE id = ?`).run(row.id);
       const { session_id, vault_id, ...user } = row;
       return { user, sessionId: session_id, vaultId: vault_id };
@@ -266,6 +261,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
       resolved.user.is_premium = 0;
     }
   }
+  if (resolved.vaultId) setVaultCookie(req, res, resolved.vaultId);
   req.authUser = resolved.user;
   req.authSessionId = resolved.sessionId;
   req.vaultId = resolved.vaultId;

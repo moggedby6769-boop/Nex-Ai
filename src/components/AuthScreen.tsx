@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  ShieldCheck,
   Upload,
   ArrowLeft,
   Eye,
@@ -30,20 +29,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 }) => {
   const [lang, setLang] = useState<AppLanguage>(initialLang);
   const [mode, setMode] = useState<'login' | 'register' | 'admin' | 'forgot'>('login');
-  const [bootstrap, setBootstrap] = useState<{ needsClaim: boolean; superAdminPhone: string; devCodeEnabled: boolean } | null>(null);
-
-  // Super-admin first-run claim
-  const [claimPassword, setClaimPassword] = useState('');
-  const [claimConfirm, setClaimConfirm] = useState('');
-  const [showClaimPass, setShowClaimPass] = useState(false);
-
   // Regular Login
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
 
   // Dedicated Admin Login
-  const [adminIdentifier, setAdminIdentifier] = useState('');
   const [adminCode, setAdminCode] = useState('');
   const [showAdminCode, setShowAdminCode] = useState(false);
 
@@ -52,6 +43,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [regName, setRegName] = useState('');
   const [regUsername, setRegUsername] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regStep, setRegStep] = useState(1);
   const [showRegPass, setShowRegPass] = useState(false);
   const [regAvatar, setRegAvatar] = useState('');
   const [avatarProgress, setAvatarProgress] = useState<number | null>(null);
@@ -67,43 +59,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    apiFetch('/api/auth/admin-bootstrap-status')
-      .then((d) => setBootstrap(d))
-      .catch(() => {});
-  }, []);
-
   const switchMode = (next: 'login' | 'register' | 'admin' | 'forgot') => {
     setMode(next);
+    if (next === 'register') setRegStep(1);
     setError('');
     setPendingMessage('');
     setResetDone('');
-  };
-
-  const handleClaimAdmin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (claimPassword.length < 8) {
-      setError('Super-administrator password must be at least 8 characters.');
-      return;
-    }
-    if (claimPassword !== claimConfirm) {
-      setError('Passwords do not match.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const data = await apiFetch('/api/auth/claim-super-admin', {
-        method: 'POST',
-        body: JSON.stringify({ password: claimPassword }),
-      });
-      if (data.token) setInMemoryToken(data.token);
-      onAuthenticated(data.user, data.accounts || []);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -136,7 +97,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       const data = await apiFetch('/api/auth/admin-login', {
         method: 'POST',
         body: JSON.stringify({
-          identifier: adminIdentifier.trim() || undefined,
           accessCode: adminCode.trim(),
         }),
       });
@@ -259,71 +219,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
       {/* Main Auth Container */}
       <main className="relative z-10 max-w-md w-full mx-auto my-auto py-6 space-y-5">
-        {bootstrap?.needsClaim && !isAddAccountMode && mode !== 'admin' && (
-          <div className="rounded-2xl nex-glass border border-violet-500/30 p-5 space-y-3.5">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-violet-500/15 text-violet-400 flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="font-display text-base font-semibold text-white">First-Run Super-Admin Setup</h2>
-                <p className="text-xs text-slate-400 mt-1">
-                  Set a personal password for Super Admin (<span className="font-mono-nums text-slate-200">{bootstrap.superAdminPhone}</span>), or use the dedicated Admin Login option below.
-                </p>
-              </div>
-            </div>
-            <form onSubmit={handleClaimAdmin} className="space-y-3">
-              <div className="relative">
-                <input
-                  type={showClaimPass ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={claimPassword}
-                  onChange={(e) => setClaimPassword(e.target.value)}
-                  placeholder="New Super-Admin Password (8+ chars)"
-                  className="w-full h-12 pl-4 pr-20 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white focus:outline-none focus:border-violet-500"
-                  required
-                />
-                <div className="absolute right-1.5 top-1.5 flex items-center gap-0.5">
-                  {claimPassword && (
-                    <button
-                      type="button"
-                      onClick={() => setClaimPassword('')}
-                      aria-label="Clear"
-                      className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowClaimPass(!showClaimPass)}
-                    aria-label="Toggle visibility"
-                    className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                  >
-                    {showClaimPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-              <input
-                type={showClaimPass ? 'text' : 'password'}
-                autoComplete="new-password"
-                value={claimConfirm}
-                onChange={(e) => setClaimConfirm(e.target.value)}
-                placeholder="Confirm Password"
-                className="w-full h-12 px-4 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white focus:outline-none focus:border-violet-500"
-                required
-              />
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-12 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors disabled:opacity-50"
-              >
-                {loading ? 'Securing...' : 'Claim Super-Admin Account'}
-              </button>
-            </form>
-          </div>
-        )}
-
         <div className="rounded-3xl nex-glass-floating p-5 sm:p-7 space-y-5">
           {/* Header */}
           <div className="flex items-start justify-between gap-3">
@@ -353,7 +248,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
 
           {/* 3 Primary Auth Mode Controls */}
-          {mode !== 'forgot' && (
+          {mode !== 'forgot' && mode !== 'admin' && (
             <div className="space-y-2.5">
               <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#0B0D12]/90 border border-white/10">
                 <button
@@ -376,18 +271,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => switchMode(mode === 'admin' ? 'login' : 'admin')}
-                className={`w-full min-h-[46px] rounded-2xl px-4 text-sm font-semibold flex items-center justify-center gap-2 border transition-all ${
-                  mode === 'admin'
-                    ? 'bg-gradient-to-r from-amber-500/25 via-violet-500/20 to-amber-500/25 border-amber-400/50 text-amber-200 shadow-lg shadow-amber-500/10'
-                    : 'bg-white/[0.04] hover:bg-white/[0.08] border-amber-400/25 text-amber-300'
-                }`}
-              >
-                <Crown className="w-4 h-4 text-amber-400" />
-                <span>{t(lang, 'adminLogin')}</span>
-              </button>
             </div>
           )}
 
@@ -422,34 +305,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 <span>
                   Backend-verified administrator entry. Ordinary user accounts cannot elevate permissions here even with an access code.
                 </span>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-slate-300">{t(lang, 'adminIdentifierOptional')}</label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    inputMode="text"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    autoComplete="username"
-                    value={adminIdentifier}
-                    onChange={(e) => setAdminIdentifier(e.target.value)}
-                    placeholder="+998... or @username"
-                    className="w-full h-12 pl-4 pr-11 rounded-xl bg-[#0B0D12]/90 border border-white/12 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20"
-                  />
-                  {adminIdentifier && (
-                    <button
-                      type="button"
-                      onClick={() => setAdminIdentifier('')}
-                      aria-label="Clear admin identifier"
-                      className="absolute right-1.5 top-1.5 w-9 h-9 flex items-center justify-center text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -592,7 +447,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </form>
           ) : mode === 'register' ? (
             <form onSubmit={handleRegister} className="space-y-3.5">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-violet-200">Шаг {regStep} из 2</span><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10"><div className={`h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300 ${regStep === 1 ? 'w-1/2' : 'w-full'}`} /></div></div>
+              {regStep === 2 && <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full bg-[#0B0D12] border border-white/15 overflow-hidden flex items-center justify-center shrink-0">
                   {regAvatar ? (
                     <img src={regAvatar} alt="Avatar" className="w-full h-full object-cover" />
@@ -606,7 +462,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                   </span>
                   <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
                 </label>
-              </div>
+              </div>}
 
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'phoneLabel')}</label>
@@ -634,6 +490,9 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
+              {regStep === 1 ? (
+                <button type="button" onClick={() => { if (/^\+998\d{9}$/.test(regPhone.trim())) { setError(''); setRegStep(2); } else setError('Введите номер в формате +998XXXXXXXXX.'); }} className="w-full h-12 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/20">Продолжить</button>
+              ) : <>
               <div className="space-y-1">
                 <label className="block text-xs font-medium text-slate-300">{t(lang, 'fullName')}</label>
                 <div className="relative">
@@ -723,13 +582,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-12 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 transition-colors disabled:opacity-50"
-              >
-                {loading ? 'Submitting...' : t(lang, 'register')}
-              </button>
+              <div className="flex gap-2"><button type="button" onClick={() => setRegStep(1)} className="h-12 flex-1 rounded-xl bg-white/5 text-sm font-medium text-slate-300">Назад</button><button type="submit" disabled={loading} className="h-12 flex-[1.5] rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold shadow-lg shadow-violet-600/25 transition-colors disabled:opacity-50">{loading ? 'Submitting...' : t(lang, 'register')}</button></div>
+              </>}
             </form>
           ) : (
             <form onSubmit={handleForgot} className="space-y-4">
@@ -831,6 +685,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 </>
               )}
             </form>
+          )}
+
+          {mode !== 'admin' && mode !== 'forgot' && !pendingMessage && !isAddAccountMode && (
+            <button
+              type="button"
+              onClick={() => switchMode('admin')}
+              className="w-full min-h-[46px] rounded-2xl px-4 text-sm font-semibold flex items-center justify-center gap-2 border border-amber-400/25 bg-white/[0.04] hover:bg-white/[0.08] text-amber-300 transition-all"
+            >
+              <Crown className="w-4 h-4 text-amber-400" />
+              <span>Вход для администратора</span>
+            </button>
           )}
         </div>
       </main>

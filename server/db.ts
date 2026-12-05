@@ -3,17 +3,43 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+// Set these to mounted persistent-volume paths in production so account data and uploads survive redeploys.
+const RAILWAY_VOLUME_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH?.trim();
+const DATA_DIR = path.resolve(
+  process.env.NEX_DATA_DIR || RAILWAY_VOLUME_DIR || path.resolve(process.cwd(), 'data')
+);
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
 }
 
-export const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+export const UPLOADS_DIR = path.resolve(
+  process.env.NEX_UPLOADS_DIR ||
+    (RAILWAY_VOLUME_DIR ? path.join(RAILWAY_VOLUME_DIR, 'uploads') : path.resolve(process.cwd(), 'uploads'))
+);
 if (!fs.existsSync(UPLOADS_DIR)) {
   fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 }
 
 const DB_PATH = path.join(DATA_DIR, 'nex.db');
+
+// When a Railway Volume is first attached, preserve the existing ephemeral SQLite
+// database and uploaded files by copying them into the mounted persistent directory.
+if (RAILWAY_VOLUME_DIR) {
+  const legacyDbPath = path.resolve(process.cwd(), 'data', 'nex.db');
+  if (path.resolve(legacyDbPath) !== path.resolve(DB_PATH) && !fs.existsSync(DB_PATH) && fs.existsSync(legacyDbPath)) {
+    fs.copyFileSync(legacyDbPath, DB_PATH);
+    for (const suffix of ['-wal', '-shm']) {
+      const source = legacyDbPath + suffix;
+      if (fs.existsSync(source)) fs.copyFileSync(source, DB_PATH + suffix);
+    }
+  }
+
+  const legacyUploadsDir = path.resolve(process.cwd(), 'uploads');
+  if (path.resolve(legacyUploadsDir) !== path.resolve(UPLOADS_DIR) && fs.existsSync(legacyUploadsDir)) {
+    fs.cpSync(legacyUploadsDir, UPLOADS_DIR, { recursive: true, force: false, errorOnExist: false });
+  }
+}
+
 export const db = new Database(DB_PATH);
 
 db.pragma('journal_mode = WAL');
@@ -52,6 +78,7 @@ export const DEFAULT_PLATFORM_SETTINGS: Record<string, any> = {
   stories_max_video_sec: 60,
   stories_max_file_mb: 50,
   registration_approval_required: true,
+  registration_auto_approve_seconds: 30,
   gifts_enabled: true,
   calls_enabled: true,
   discovery_enabled: true,
@@ -88,9 +115,73 @@ export function generateGiftSerial(giftId: number, totalSupply: number | null): 
 
 export function initDatabase() {
   db.exec(`
+    CREATE TABLE IF NOT EXISTS quiz_progress (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      xp INTEGER NOT NULL DEFAULT 0,
+      completed INTEGER NOT NULL DEFAULT 0,
+      streak INTEGER NOT NULL DEFAULT 0,
+      unlocked_level INTEGER NOT NULL DEFAULT 0,
+      correct INTEGER NOT NULL DEFAULT 0,
+      total INTEGER NOT NULL DEFAULT 0,
+      words_json TEXT NOT NULL DEFAULT '[]',
+      missed_json TEXT NOT NULL DEFAULT '[]',
+      done_json TEXT NOT NULL DEFAULT '[]',
+      activity_json TEXT NOT NULL DEFAULT '{}',
+      last_activity_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS quiz_sessions (
+      id TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at TEXT,
+      seconds_active INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS quiz_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      session_id TEXT,
+      event_type TEXT NOT NULL,
+      level_name TEXT,
+      topic TEXT,
+      question TEXT,
+      selected_answer TEXT,
+      correct_answer TEXT,
+      is_correct INTEGER,
+      detail TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_quiz_events_user_created ON quiz_events(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_quiz_sessions_user_started ON quiz_sessions(user_id, started_at DESC);
+
+    CREATE TABLE IF NOT EXISTS quiz_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      admin_id INTEGER NOT NULL REFERENCES users(id),
+      title TEXT NOT NULL DEFAULT 'Message from your teacher',
+      body TEXT NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS system_config (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'code_sent', 'verified')),
+      code_hash TEXT NOT NULL DEFAULT '',
+      code_expires_at TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -183,6 +274,15 @@ export function initDatabase() {
       nickname TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       PRIMARY KEY (user_id, contact_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS friend_locations (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      latitude REAL NOT NULL,
+      longitude REAL NOT NULL,
+      accuracy REAL NOT NULL DEFAULT 0,
+      sharing_enabled INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS contact_requests (
@@ -631,6 +731,52 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_gift_market_status ON gift_marketplace_listings(status, price_stars);
   `);
 
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS telegram_purchase_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      item_type TEXT NOT NULL CHECK (item_type IN ('stars_package', 'premium_plan')),
+      item_id INTEGER NOT NULL,
+      item_name TEXT NOT NULL,
+      amount_uzs INTEGER NOT NULL,
+      reason TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed', 'cancelled')),
+      idempotency_key TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, idempotency_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_telegram_orders_status ON telegram_purchase_orders(status, created_at);
+  `);
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS marketplace_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      service TEXT NOT NULL CHECK (service IN ('telegram_stars', 'telegram_premium', 'steam_topup')),
+      quantity INTEGER NOT NULL DEFAULT 0,
+      months INTEGER NOT NULL DEFAULT 0,
+      steam_amount_usd INTEGER NOT NULL DEFAULT 0,
+      telegram_username TEXT NOT NULL,
+      steam_login TEXT NOT NULL DEFAULT '',
+      email TEXT NOT NULL,
+      amount_uzs INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'awaiting_payment'
+        CHECK (status IN ('awaiting_payment', 'awaiting_verification', 'payment_confirmed', 'completed', 'rejected', 'expired')),
+      expires_at TEXT NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      admin_note TEXT NOT NULL DEFAULT '',
+      email_sent INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE(user_id, idempotency_key)
+    );
+    CREATE INDEX IF NOT EXISTS idx_marketplace_orders_status ON marketplace_orders(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_marketplace_orders_user ON marketplace_orders(user_id, created_at DESC);
+  `);
+  try { db.exec("ALTER TABLE telegram_purchase_orders ADD COLUMN reason TEXT NOT NULL DEFAULT ''"); } catch {}
+  db.prepare('UPDATE premium_plans SET price_uzs = 29000 WHERE duration_days = 30 AND price_uzs = 45000').run();
+  db.prepare('UPDATE premium_plans SET price_uzs = 249000 WHERE duration_days = 365 AND price_uzs = 420000').run();
   seedPlatformDefaults();
 }
 
@@ -830,7 +976,7 @@ function seedPlatformDefaults() {
     insertPlan.run(
       'NEX Premium Monthly',
       30,
-      45000,
+      29000,
       300,
       JSON.stringify([
         'Verified Premium profile badge',
@@ -843,7 +989,7 @@ function seedPlatformDefaults() {
     insertPlan.run(
       'NEX Premium Annual',
       365,
-      420000,
+      249000,
       2800,
       JSON.stringify([
         'Everything in Monthly Premium',

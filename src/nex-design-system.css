@@ -1,0 +1,114 @@
+/* NEX design system — shared visual tokens and opt-in primitives.
+   Additive only: existing components keep their current styles until migrated. */
+:root {
+  color-scheme: dark;
+  --nex-ds-bg: #0b0b0f;
+  --nex-ds-group: #1c1c20;
+  --nex-ds-group-secondary: #2a2a30;
+  --nex-ds-elevated: rgba(38, 38, 43, .88);
+  --nex-ds-text: #f5f5f7;
+  --nex-ds-text-secondary: #a1a1aa;
+  --nex-ds-separator: rgba(255, 255, 255, .10);
+  --nex-ds-accent: #0a84ff;
+  --nex-ds-success: #30d158;
+  --nex-ds-warning: #ff9f0a;
+  --nex-ds-danger: #ff453a;
+  --nex-ds-radius-sm: 10px;
+  --nex-ds-radius-md: 14px;
+  --nex-ds-radius-lg: 18px;
+  --nex-ds-radius-xl: 22px;
+  --nex-ds-radius-pill: 999px;
+  --nex-ds-space-1: 4px;
+  --nex-ds-space-2: 8px;
+  --nex-ds-space-3: 12px;
+  --nex-ds-space-4: 16px;
+  --nex-ds-space-5: 20px;
+  --nex-ds-space-6: 24px;
+  --nex-ds-font-caption: 12px;
+  --nex-ds-font-footnote: 13px;
+  --nex-ds-font-body: 15px;
+  --nex-ds-font-title: 20px;
+  --nex-ds-font-large-title: 28px;
+  --nex-ds-motion-fast: 150ms;
+  --nex-ds-motion-standard: 220ms;
+  --nex-ds-motion-slow: 300ms;
+  --nex-ds-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+html:not(.dark) {
+  color-scheme: light;
+  --nex-ds-bg: #f2f2f7;
+  --nex-ds-group: #ffffff;
+  --nex-ds-group-secondary: #e5e5ea;
+  --nex-ds-elevated: rgba(255, 255, 255, .9);
+  --nex-ds-text: #111114;
+  --nex-ds-text-secondary: #63636b;
+  --nex-ds-separator: rgba(60, 60, 67, .16);
+}
+
+.nex-ds-group {
+  color: var(--nex-ds-text);
+  background: var(--nex-ds-group);
+  border: 1px solid var(--nex-ds-separator);
+  border-radius: var(--nex-ds-radius-lg);
+}
+
+.nex-ds-group-row + .nex-ds-group-row {
+  border-top: 1px solid var(--nex-ds-separator);
+}
+
+.nex-ds-glass {
+  color: var(--nex-ds-text);
+  background: var(--nex-ds-elevated);
+  border: 1px solid var(--nex-ds-separator);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+}
+
+.nex-ds-icon-tile {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--nex-ds-radius-sm);
+}
+
+.nex-ds-muted { color: var(--nex-ds-text-secondary); }
+
+.nex-ds-interactive {
+  transition:
+    transform var(--nex-ds-motion-standard) var(--nex-ds-ease),
+    background-color var(--nex-ds-motion-standard) ease,
+    border-color var(--nex-ds-motion-standard) ease,
+    opacity var(--nex-ds-motion-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nex-ds-interactive:active { transform: scale(.97); }
+
+.nex-ds-touch-target {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nex-ds-focus:focus-visible {
+  outline: 2px solid var(--nex-ds-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nex-ds-interactive {
+    transition: none !important;
+  }
+  .nex-ds-interactive:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .nex-ds-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

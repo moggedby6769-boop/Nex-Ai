@@ -5,8 +5,7 @@ import {
   Star,
   Sparkles,
   Palette,
-  CreditCard,
-  AlertCircle,
+  MessageCircle,
   Check,
   Send,
   Search,
@@ -22,7 +21,7 @@ import type { GiftInventoryItem, GiftItem, GiftMarketplaceListing, PublicUser, S
 
 interface StoreModalProps {
   currentUser: SelfUser;
-  initialSection?: 'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory';
+  initialSection?: 'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
   preselectedRecipientId?: number | null;
   onClose: () => void;
   onRefreshUser: () => void;
@@ -53,8 +52,8 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   onInspectGift,
 }) => {
   const [section, setSection] = useState<
-    'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory'
-  >(initialSection);
+    'gifts' | 'collections' | 'marketplace' | 'favorites' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups'
+  >(initialSection || 'stars');
 
   const [store, setStore] = useState<any>(null);
   const [ledger, setLedger] = useState<any[]>([]);
@@ -86,19 +85,32 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   const [isAnonymous, setIsAnonymous] = useState(false);
 
   // Payment checkout state
-  const [paymentProvider, setPaymentProvider] = useState<'click' | 'payme' | 'paynet'>('click');
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err' | 'info'; text: string; url?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [marketConfig, setMarketConfig] = useState<any>(null);
+  const [marketOrders, setMarketOrders] = useState<any[]>([]);
+  const [marketService, setMarketService] = useState<'telegram_stars' | 'telegram_premium' | 'steam_topup'>('telegram_stars');
+  const [marketStarsQty, setMarketStarsQty] = useState(100);
+  const [marketPremiumMonths, setMarketPremiumMonths] = useState(3);
+  const [marketSteamUsd, setMarketSteamUsd] = useState(10);
+  const [marketTelegramUsername, setMarketTelegramUsername] = useState(currentUser.username ? '@' + currentUser.username.replace(/^@/, '') : '');
+  const [marketSteamLogin, setMarketSteamLogin] = useState('');
+  const [marketEmail, setMarketEmail] = useState('');
+  const [activeMarketOrder, setActiveMarketOrder] = useState<any>(null);
+  const [marketError, setMarketError] = useState('');
+  const [marketNow, setMarketNow] = useState(Date.now());
 
   const loadStoreMeta = async () => {
-    const [sData, wData, cData] = await Promise.all([
+    const [sData, wData, cData, marketplaceData] = await Promise.all([
       apiFetch('/api/store'),
       apiFetch('/api/wallet/transactions'),
       apiFetch('/api/contacts'),
+      apiFetch('/api/marketplace/config').catch(() => ({ enabled: false })),
     ]);
     setStore(sData);
     setLedger(wData.ledger || []);
     setContacts(cData.contacts || []);
+    setMarketConfig(marketplaceData);
     if (sData.gifts?.length > 0 && !spotlightGift) {
       setSpotlightGift(sData.gifts.find((g: GiftItem) => g.is_featured) || sData.gifts[0]);
     }
@@ -153,6 +165,43 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   useEffect(() => {
     loadStoreMeta().catch(() => {});
   }, []);
+  useEffect(() => {
+    if (section !== 'topups') return;
+    let active = true;
+    const refresh = async () => {
+      try {
+        const [config, history] = await Promise.all([
+          apiFetch('/api/marketplace/config'),
+          apiFetch('/api/marketplace/orders/mine'),
+        ]);
+        if (!active) return;
+        setMarketConfig(config);
+        setMarketOrders(history.orders || []);
+        if (activeMarketOrder?.order?.id) {
+          const latest = (history.orders || []).find((item: any) => item.id === activeMarketOrder.order.id);
+          if (latest) setActiveMarketOrder((prev: any) => ({ ...prev, order: { ...prev.order, ...latest } }));
+        } else {
+          const resumable = (history.orders || []).find((item: any) =>
+            ['awaiting_payment', 'awaiting_verification', 'payment_confirmed'].includes(item.status)
+          );
+          if (resumable) setActiveMarketOrder({
+            order: { ...resumable, amountUzs: resumable.amount_uzs, expiresAt: resumable.expires_at },
+            payment: config.payment,
+          });
+        }
+      } catch (error: any) {
+        if (active) setMarketError(error?.message || 'Не удалось загрузить Marketplace.');
+      }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [section, activeMarketOrder?.order?.id]);
+  useEffect(() => {
+    if (!activeMarketOrder?.order?.expiresAt && !activeMarketOrder?.order?.expires_at) return;
+    const timer = window.setInterval(() => setMarketNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [activeMarketOrder?.order?.expiresAt, activeMarketOrder?.order?.expires_at]);
 
   useEffect(() => {
     if (section === 'gifts' || section === 'favorites') {
@@ -283,30 +332,180 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   };
 
   const handleInitiateUzsPayment = async (itemType: 'stars_package' | 'premium_plan', itemId: number) => {
+    const telegramWindow = window.open('about:blank', '_blank');
     setBusy(true);
     setFeedback(null);
     try {
-      const res = await apiFetch('/api/payments/initiate', {
+      const res = await apiFetch('/api/telegram-orders', {
         method: 'POST',
-        body: JSON.stringify({
-          provider: paymentProvider,
-          itemType,
-          itemId,
-          idempotencyKey: crypto.randomUUID(),
-        }),
+        body: JSON.stringify({ itemType, itemId, idempotencyKey: crypto.randomUUID() }),
       });
-      if (res.checkoutUrl) {
-        setFeedback({ type: 'info', text: `Checkout created (#${res.transactionId}). Redirect URL ready.` });
-      }
+      if (telegramWindow) telegramWindow.location.href = res.telegramUrl;
+      else setFeedback({ type: 'info', text: 'Заявка #' + res.orderId + ' создана. Откройте Telegram по ссылке.', url: res.telegramUrl });
     } catch (err: any) {
-      setFeedback({ type: 'err', text: err.message });
+      setFeedback({ type: 'err', text: err.message || 'Не удалось создать заявку.' });
     } finally {
       setBusy(false);
     }
   };
 
-  const collectionsList: { name: string; count: number }[] = store?.collections || [];
+  const createMarketplaceOrder = async () => {
+    setMarketError('');
+    setBusy(true);
+    try {
+      const result = await apiFetch('/api/marketplace/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          service: marketService,
+          quantity: marketStarsQty,
+          months: marketPremiumMonths,
+          steamAmountUsd: marketSteamUsd,
+          telegramUsername: marketTelegramUsername,
+          steamLogin: marketSteamLogin,
+          email: marketEmail,
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      });
+      setActiveMarketOrder(result);
+      setMarketOrders((prev) => [result.order, ...prev.filter((item) => item.id !== result.order.id)]);
+    } catch (error: any) {
+      setMarketError(error?.message || 'Не удалось создать заказ.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
+  const markMarketplacePaid = async () => {
+    if (!activeMarketOrder?.order?.id) return;
+    setMarketError('');
+    try {
+      await apiFetch('/api/marketplace/orders/' + activeMarketOrder.order.id + '/paid', { method: 'POST', body: JSON.stringify({}) });
+      setActiveMarketOrder((prev: any) => ({ ...prev, order: { ...prev.order, status: 'awaiting_verification' } }));
+      setMarketOrders((prev) => prev.map((item) => item.id === activeMarketOrder.order.id ? { ...item, status: 'awaiting_verification' } : item));
+    } catch (error: any) {
+      setMarketError(error?.message || 'Не удалось отправить оплату на проверку.');
+    }
+  };
+
+  const marketplacePrice = (() => {
+    const p = marketConfig?.pricing || {};
+    if (marketService === 'telegram_stars') return Math.ceil(marketStarsQty / 100 * Number(p.starsPer100Uzs || 0));
+    if (marketService === 'telegram_premium') return Number(p['premium' + marketPremiumMonths + 'MonthsUzs'] || 0);
+    return marketSteamUsd * Number(p.steamUsdRateUzs || 0);
+  })();
+  const expiryValue = activeMarketOrder?.payment?.expiresAt || activeMarketOrder?.order?.expiresAt || activeMarketOrder?.order?.expires_at;
+  const expiryText = expiryValue ? String(expiryValue).trim().replace(' ', 'T') : '';
+  const expiryMs = expiryText ? Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(expiryText) ? expiryText : expiryText + 'Z') : 0;
+  const secondsLeft = expiryMs ? Math.max(0, Math.floor((expiryMs - marketNow) / 1000)) : 0;
+  const marketplaceStatusLabel = (status: string) => ({
+    awaiting_payment: 'Ожидает оплаты',
+    awaiting_verification: 'Оплата на проверке',
+    payment_confirmed: 'Оплата подтверждена',
+    completed: 'Выполнен',
+    rejected: 'Отклонён',
+    expired: 'Время оплаты истекло',
+  } as Record<string, string>)[status] || status;
+  const collectionsList: { name: string; count: number }[] = store?.collections || [];
+  const starsPackages: any[] = [...(store?.starsPackages || [])].sort((a, b) => a.stars_amount - b.stars_amount);
+  const bestStarsPackageId = starsPackages.reduce((best, item) => {
+    const value = item.stars_amount > 0 ? Number(item.bonus_stars || 0) / item.stars_amount : 0;
+    return !best || value > best.value ? { id: item.id, value } : best;
+  }, null as { id: number; value: number } | null)?.id;
+
+  if (section === 'topups') return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md" onClick={onClose}>
+      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[460px] max-h-[92dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-2xl">
+        <header className="flex items-center justify-between gap-3">
+          <div><h2 className="text-lg font-black">Marketplace Beta</h2><p className="text-[11px] text-slate-400">Telegram Stars · Premium · Steam</p></div>
+          <div className="flex gap-2"><button onClick={() => setSection('stars')} className="rounded-xl bg-white/10 px-3 py-2 text-[10px] font-bold">NEX Stars</button><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={16}/></button></div>
+        </header>
+        {!marketConfig ? <p className="py-8 text-center text-xs text-slate-400">Загружаем Marketplace…</p> : !marketConfig.enabled ? (
+          <div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/5 p-4 text-sm text-amber-100">Marketplace Beta пока не настроен. Администратор должен включить функцию и указать цены и платёжные реквизиты.</div>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              {[
+                {id:'telegram_stars',label:'Stars'},
+                {id:'telegram_premium',label:'Premium'},
+                {id:'steam_topup',label:'Steam'},
+              ].map((item) => <button key={item.id} onClick={() => {setMarketService(item.id as any);setActiveMarketOrder(null);setMarketError('');}} className={`rounded-xl border px-2 py-3 text-xs font-bold ${marketService===item.id?'border-cyan-300/40 bg-cyan-300/10 text-cyan-100':'border-white/10 bg-white/5 text-slate-400'}`}>{item.label}</button>)}
+            </div>
+            {marketService === 'telegram_stars' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Количество Stars</label><div className="grid grid-cols-5 gap-1.5">{[100,250,500,1000,2500].map((q)=><button key={q} onClick={()=>setMarketStarsQty(q)} className={`rounded-lg border py-2 text-[10px] font-bold ${marketStarsQty===q?'border-amber-300/40 bg-amber-300/10 text-amber-100':'border-white/10 bg-white/5 text-slate-400'}`}>{q}</button>)}</div><input type="number" min="50" max="10000" step="50" value={marketStarsQty} onChange={(e)=>setMarketStarsQty(Math.max(50,Math.min(10000,Math.floor(Number(e.target.value))||50)))} className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></div> : null}
+            {marketService === 'telegram_premium' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Срок Premium</label><div className="grid grid-cols-3 gap-2">{[3,6,12].map((m)=><button key={m} onClick={()=>setMarketPremiumMonths(m)} className={`rounded-xl border py-3 text-xs font-bold ${marketPremiumMonths===m?'border-violet-300/40 bg-violet-300/10 text-violet-100':'border-white/10 bg-white/5 text-slate-400'}`}>{m} мес.</button>)}</div></div> : null}
+            {marketService === 'steam_topup' ? <div className="mt-4 space-y-2"><label className="text-xs text-slate-300">Сумма пополнения (USD)</label><input type="number" min="5" max="500" step="1" value={marketSteamUsd} onChange={(e)=>setMarketSteamUsd(Math.max(5,Math.min(500,Math.floor(Number(e.target.value))||5)))} className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></div> : null}
+            <div className="mt-4 grid gap-3">
+              <label className="text-xs text-slate-300">Telegram username<input value={marketTelegramUsername} onChange={(e)=>setMarketTelegramUsername(e.target.value)} placeholder="@username" className="mt-1 w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></label>
+              {marketService === 'steam_topup' ? <label className="text-xs text-slate-300">Steam login<input value={marketSteamLogin} onChange={(e)=>setMarketSteamLogin(e.target.value)} placeholder="Steam login" className="mt-1 w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></label> : null}
+              <label className="text-xs text-slate-300">Email для чека<input type="email" value={marketEmail} onChange={(e)=>setMarketEmail(e.target.value)} placeholder="name@example.com" className="mt-1 w-full rounded-xl border border-white/10 bg-black/25 p-3 text-sm text-white"/></label>
+            </div>
+            <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3"><span className="text-xs text-slate-400">Итого</span><strong className="text-base tabular-nums">{marketplacePrice > 0 ? marketplacePrice.toLocaleString() + ' UZS' : 'Цена не настроена'}</strong></div>
+            {!activeMarketOrder ? <button onClick={createMarketplaceOrder} disabled={busy || marketplacePrice < 1000 || !marketTelegramUsername.trim() || !marketEmail.trim() || (marketService==='steam_topup'&&!marketSteamLogin.trim())} className="mt-3 w-full rounded-xl bg-gradient-to-r from-cyan-500 to-violet-500 py-3.5 text-sm font-black disabled:opacity-40">Создать заказ</button> : (
+              <div className="mt-4 rounded-2xl border border-cyan-300/20 bg-cyan-300/5 p-4">
+                <div className="flex items-center justify-between"><strong className="text-sm">Заказ #{activeMarketOrder.order.id}</strong><span className="text-[10px] text-cyan-100">{marketplaceStatusLabel(activeMarketOrder.order.status)}</span></div>
+                <div className="mt-2 text-2xl font-black tabular-nums">{Number(activeMarketOrder.order.amountUzs ?? activeMarketOrder.order.amount_uzs).toLocaleString()} UZS</div>
+                <div className="mt-3 rounded-xl bg-black/25 p-3"><div className="text-[10px] text-slate-400">Карта для перевода</div><div className="mt-1 flex items-center justify-between gap-2"><b className="text-sm tracking-wider">{activeMarketOrder.payment?.cardNumber || marketConfig.payment?.cardNumber}</b><button onClick={()=>navigator.clipboard.writeText(activeMarketOrder.payment?.cardNumber || marketConfig.payment?.cardNumber || '')} className="rounded-lg bg-white/10 px-2 py-1 text-[10px]">Копировать</button></div><div className="mt-1 text-[10px] text-slate-400">{activeMarketOrder.payment?.cardHolder || marketConfig.payment?.cardHolder}</div></div>
+                <div className="mt-3 text-xs text-slate-300">Время на оплату: <b>{Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,'0')}</b></div>
+                {activeMarketOrder.order.status === 'awaiting_payment' ? <><button onClick={markMarketplacePaid} disabled={secondsLeft<=0} className="mt-3 w-full rounded-xl bg-emerald-600 py-3 text-xs font-black disabled:opacity-40">Я оплатил</button>{secondsLeft<=0 ? <p className="mt-2 text-[10px] text-rose-200">Время оплаты истекло. Создай новый заказ.</p> : null}</> : <p className="mt-3 rounded-xl bg-white/5 p-3 text-xs text-emerald-100">{activeMarketOrder.order.status === 'completed' ? 'Заказ выполнен. Если почта настроена, чек отправлен на указанный email.' : activeMarketOrder.order.status === 'rejected' ? 'Заказ отклонён. Проверь уведомление NEX.' : activeMarketOrder.order.status === 'payment_confirmed' ? 'Оплата подтверждена. Заказ ожидает выполнения.' : 'Оплата отправлена на проверку. Статус заказа обновится здесь автоматически.'}</p>}
+              </div>
+            )}
+            {marketError && <p className="mt-3 rounded-xl bg-rose-400/10 p-3 text-xs text-rose-200">{marketError}</p>}
+            <div className="mt-4 space-y-2"><h3 className="text-xs font-bold text-slate-300">Мои заказы</h3>{marketOrders.length ? marketOrders.slice(0,8).map((o:any)=><div key={o.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-[11px]"><span>#{o.id} · {o.service.replaceAll('_',' ')} · {Number(o.amount_uzs ?? o.amountUzs).toLocaleString()} UZS</span><b className="text-cyan-100">{marketplaceStatusLabel(o.status)}</b></div>) : <p className="text-[11px] text-slate-500">Заказов пока нет.</p>}</div>
+            {activeMarketOrder.order.status !== 'awaiting_payment' || secondsLeft <= 0 ? <button onClick={()=>setActiveMarketOrder(null)} className="mt-3 w-full rounded-xl border border-white/10 bg-white/5 py-2.5 text-xs font-bold text-slate-200">Создать новый заказ</button> : null}
+            <p className="mt-4 text-[10px] leading-relaxed text-slate-500">Переводи только точную сумму по указанным реквизитам. Не отправляй пароль Steam или данные своей банковской карты. После оплаты нажми «Я оплатил» — администратор проверит перевод вручную.</p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+
+  // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
+  if (section === 'stars') return (
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-4 backdrop-blur-md" onClick={onClose}>
+      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[420px] max-h-[82dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)]">
+        <header className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-amber-300/25 to-violet-500/25 text-amber-200 ring-1 ring-amber-200/20"><Star className="h-5 w-5 fill-amber-300" /></span>
+            <div><h2 className="text-lg font-black tracking-tight">NEX Stars</h2><p className="text-[11px] text-slate-400">Выбери пакет звёзд</p></div>
+          </div>
+          <div className="flex items-center gap-2">{marketConfig?.enabled ? <button type="button" onClick={() => setSection('topups')} className="rounded-xl border border-cyan-300/25 bg-cyan-300/10 px-3 py-2 text-[10px] font-bold text-cyan-100">Пополнения</button> : null}<button type="button" onClick={onClose} aria-label="Закрыть" className="grid h-9 w-9 place-items-center rounded-full bg-white/8 text-slate-300 hover:bg-white/15"><X className="h-4 w-4" /></button></div>
+        </header>
+
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-200/15 bg-gradient-to-r from-amber-400/10 to-violet-500/10 px-4 py-3">
+          <span className="text-xs text-slate-300">Текущий баланс</span>
+          <span className="flex items-center gap-1.5 text-sm font-bold tabular-nums text-amber-200"><Star className="h-4 w-4 fill-amber-300" />{(store?.wallet?.balance ?? currentUser.stars_balance ?? 0).toLocaleString()}</span>
+        </div>
+
+        <div className="mt-4 space-y-2.5">
+          {!store ? (
+            <div className="py-10 text-center text-xs text-slate-400">Загружаем пакеты…</div>
+          ) : starsPackages.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-white/[.04] p-5 text-center text-xs text-slate-400">Пакеты звёзд пока недоступны.</div>
+          ) : starsPackages.map((pkg) => {
+            const recommended = pkg.id === bestStarsPackageId && Number(pkg.bonus_stars || 0) > 0;
+            return (
+              <article key={pkg.id} className={`relative flex items-center justify-between gap-3 overflow-hidden rounded-2xl border p-3.5 transition-all duration-300 ${recommended ? 'border-amber-300/45 bg-gradient-to-r from-amber-300/12 via-violet-500/10 to-cyan-400/10 shadow-lg shadow-amber-950/15' : 'border-white/10 bg-white/[.045] hover:border-white/20'}`}>
+                <div className="min-w-0">
+                  {recommended && <span className="mb-1.5 inline-flex rounded-full bg-gradient-to-r from-amber-300 to-orange-400 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-[#241508]">Выгодное предложение</span>}
+                  <div className="flex items-baseline gap-1.5"><span className="text-xl font-black tabular-nums">{Number(pkg.stars_amount).toLocaleString()}</span><span className="text-xs font-bold text-amber-200">★</span></div>
+                  {Number(pkg.bonus_stars || 0) > 0 && <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">+ {Number(pkg.bonus_stars).toLocaleString()} бонусных звёзд</p>}
+                  <p className="mt-1 text-xs text-slate-400 tabular-nums">{Number(pkg.price_uzs).toLocaleString()} UZS</p>
+                </div>
+                <button type="button" onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)} disabled={busy} className="nex-pay-button min-h-10 shrink-0 rounded-xl px-4 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                  {busy ? '…' : 'Купить'}
+                </button>
+              </article>
+            );
+          })}
+        </div>
+
+        {feedback ? <div className={`mt-3 rounded-xl border px-3 py-2.5 text-[11px] ${feedback.type === 'err' ? 'border-rose-400/20 bg-rose-500/10 text-rose-200' : 'border-cyan-400/20 bg-cyan-500/10 text-cyan-100'}`}>
+          <div>{feedback.text}</div>
+          {feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex rounded-lg bg-white/10 px-3 py-2 font-semibold underline underline-offset-2">Открыть Telegram</a>}
+        </div> : null}
+        <p className="mt-3 text-center text-[10px] leading-relaxed text-slate-500">Покупка оформляется как заявка через Telegram. Баланс пополнится после проверки и подтверждения заказа администратором.</p>
+      </section>
+    </div>
+  );
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
@@ -314,11 +513,11 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl bg-[#0D0F16] border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
+        className="nex-store-shell w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl border border-white/12 text-white flex flex-col overflow-hidden shadow-2xl pb-safe"
       >
         {/* Cosmic Starlight Header matching IMG_5916 aesthetic */}
         <header
-          className="px-4 sm:px-6 pt-4 pb-3.5 border-b border-white/10 shrink-0 relative overflow-hidden"
+          className="nex-store-header px-4 sm:px-6 pt-4 pb-3.5 border-b border-white/10 shrink-0 relative overflow-hidden"
           style={{
             background:
               'radial-gradient(ellipse at 50% 0%, rgba(245,158,11,0.18), rgba(124,58,237,0.12) 45%, rgba(13,15,22,0.98) 85%)',
@@ -395,7 +594,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 : 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/25'
             }`}
           >
-            <span>{feedback.text}</span>
+            <div className="min-w-0 flex-1"><span>{feedback.text}</span>{feedback.url && <a href={feedback.url} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center rounded-lg bg-cyan-400/15 px-3 py-1.5 font-semibold text-cyan-200 underline underline-offset-2">Открыть Telegram</a>}</div>
             <button type="button" onClick={() => setFeedback(null)} className="p-1">
               <X className="w-3.5 h-3.5" />
             </button>
@@ -758,34 +957,19 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                 </>
               )}
             </div>
-          ) : section === 'stars' ? (
+          ) : false ? (
             <div className="space-y-6">
-              <div className="rounded-2xl bg-[#161923]/90 border border-white/10 p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold">Uzbekistan Payment Method</span>
-                  <div className="flex gap-1.5">
-                    {(['click', 'payme', 'paynet'] as const).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPaymentProvider(p)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase ${
-                          paymentProvider === p ? 'bg-violet-600 text-white' : 'bg-white/5 text-slate-400'
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
+              <div className="nex-payment-panel rounded-3xl p-4 sm:p-5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <span className="text-sm font-semibold tracking-tight">Покупка через Telegram</span>
+                    <p className="text-[11px] text-slate-400 mt-1">Заявка создаётся в NEX, затем вы переходите к менеджеру</p>
                   </div>
+                  <span className="nex-secure-pill"><span className="nex-secure-dot" /> Заявка NEX</span>
                 </div>
-                {!store.paymentProviders[paymentProvider]?.configured && (
-                  <div className="flex items-start gap-2 text-[11px] text-amber-400">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>
-                      {paymentProvider.toUpperCase()} awaiting merchant credentials ({store.paymentProviders[paymentProvider]?.missingCredentials.join(', ')}). Payments remain unverified until configured.
-                    </span>
-                  </div>
-                )}
+                <div className="nex-payment-notice rounded-2xl px-3.5 py-3 text-[11px] leading-relaxed">
+                  После нажатия «Оформить» появится номер заказа и откроется чат @SkinPorts. Не отправляйте пароли или данные банковской карты.
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -802,9 +986,9 @@ export const StoreModal: React.FC<StoreModalProps> = ({
                       type="button"
                       onClick={() => handleInitiateUzsPayment('stars_package', pkg.id)}
                       disabled={busy}
-                      className="px-3.5 h-10 rounded-xl bg-violet-600 text-white text-xs font-semibold flex items-center gap-1.5"
+                      className="nex-pay-button px-4 h-11 rounded-2xl text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      <CreditCard className="w-3.5 h-3.5" /> Pay
+                      <MessageCircle className="w-3.5 h-3.5" /> Оформить
                     </button>
                   </div>
                 ))}

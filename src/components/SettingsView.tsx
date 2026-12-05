@@ -46,7 +46,7 @@ import type { AppLanguage, PrivacyLevel, ProfileColorId, ProfileMusic, SelfUser,
 interface SettingsViewProps {
   currentUser: SelfUser;
   accounts: VaultAccount[];
-  onRefreshMe: () => void;
+  onRefreshMe: () => void | Promise<void>;
   onAddAccount: () => void;
   onSwitchAccount: (userId: number) => void;
   onRemoveAccount: (userId: number) => void;
@@ -58,12 +58,12 @@ interface SettingsViewProps {
 }
 
 const PROFILE_COLORS: { id: ProfileColorId; label: string; swatch: string; gradient: string }[] = [
-  { id: 'bronze', label: 'Bronze', swatch: '#8A5A3C', gradient: 'from-[#8A5A3C] via-[#6E442A] to-[#1A110C]' },
-  { id: 'blue', label: 'Blue', swatch: '#007AFF', gradient: 'from-[#007AFF] via-[#0055B3] to-[#081A33]' },
-  { id: 'violet', label: 'Violet', swatch: '#7C3AED', gradient: 'from-[#7C3AED] via-[#5B21B6] to-[#160C2B]' },
-  { id: 'green', label: 'Green', swatch: '#16A34A', gradient: 'from-[#16A34A] via-[#15803D] to-[#091E12]' },
-  { id: 'rose', label: 'Crimson', swatch: '#E11D48', gradient: 'from-[#E11D48] via-[#9F1239] to-[#230912]' },
-  { id: 'graphite', label: 'Graphite', swatch: '#3A3A3C', gradient: 'from-[#3A3A3C] via-[#2C2C2E] to-[#101012]' },
+  { id: 'bronze', label: 'Champagne', swatch: 'linear-gradient(135deg,#F6C98B,#B77942,#3B2418)', gradient: 'from-[#F6C98B] via-[#9A603A] to-[#21130F]' },
+  { id: 'blue', label: 'Ocean', swatch: 'linear-gradient(135deg,#72E5FF,#2875E8,#152A70)', gradient: 'from-[#72E5FF] via-[#2875E8] to-[#101B4B]' },
+  { id: 'violet', label: 'Aurora', swatch: 'linear-gradient(135deg,#E0A8FF,#8B5CF6,#30206E)', gradient: 'from-[#E0A8FF] via-[#8B5CF6] to-[#211044]' },
+  { id: 'green', label: 'Emerald', swatch: 'linear-gradient(135deg,#8BF3C6,#0FAD86,#064B49)', gradient: 'from-[#8BF3C6] via-[#0FAD86] to-[#052E35]' },
+  { id: 'rose', label: 'Sunset', swatch: 'linear-gradient(135deg,#FFD0A8,#FB7185,#8B3B9C)', gradient: 'from-[#FFD0A8] via-[#FB7185] to-[#52205D]' },
+  { id: 'graphite', label: 'Midnight', swatch: 'linear-gradient(135deg,#A7B4CC,#475569,#111827)', gradient: 'from-[#A7B4CC] via-[#475569] to-[#090D18]' },
 ];
 
 const EMOJI_STATUS_PRESETS = ['', '🐱', '🔥', '⚡', '💎', '🎧', '🚀', '🌙', '💻', '☕️', '🏆', '✨', '🛡️', '🎯'];
@@ -138,6 +138,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [emailAddress, setEmailAddress] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [emailStatus, setEmailStatus] = useState<'none' | 'pending' | 'code_sent' | 'verified'>('none');
+  const [emailBusy, setEmailBusy] = useState(false);
+
+  useEffect(() => {
+    apiFetch('/api/auth/email-verification/status').then((data) => {
+      setEmailAddress(data.email || '');
+      setEmailStatus(data.status || 'none');
+    }).catch(() => {});
+  }, [currentUser.id]);
 
   useEffect(() => {
     setFullName(currentUser.full_name);
@@ -169,6 +180,36 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     };
   }, [subModal, musicSearchQ]);
 
+  const requestEmailVerification = async () => {
+    setEmailBusy(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const data = await apiFetch('/api/auth/email-verification/request', { method: 'POST', body: JSON.stringify({ email: emailAddress }) });
+      setEmailStatus(data.status || 'pending');
+      setStatusMsg('Запрос отправлен администратору.');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Не удалось отправить запрос.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
+  const confirmEmailVerification = async () => {
+    setEmailBusy(true);
+    setErrorMsg('');
+    try {
+      await apiFetch('/api/auth/email-verification/confirm', { method: 'POST', body: JSON.stringify({ code: emailCode }) });
+      setEmailStatus('verified');
+      setEmailCode('');
+      setStatusMsg('Почта подтверждена.');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Неверный код.');
+    } finally {
+      setEmailBusy(false);
+    }
+  };
+
   const patchSettings = async (patch: Record<string, any>) => {
     setErrorMsg('');
     try {
@@ -176,7 +217,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         method: 'PATCH',
         body: JSON.stringify(patch),
       });
-      onRefreshMe();
+      await onRefreshMe();
       setStatusMsg('Saved');
       setTimeout(() => setStatusMsg(''), 1500);
     } catch (err: any) {
@@ -300,7 +341,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const matchesFilter = (label: string) => !sq || label.toLowerCase().includes(sq);
 
   return (
-    <div className="flex-1 h-full overflow-y-auto bg-[#F2F2F7] dark:bg-[#000000]">
+    <div className="nex-settings-screen flex-1 h-full overflow-y-auto bg-[#F2F2F7] dark:bg-[#000000]">
       {/* Hidden input for instant "Change Profile Photo" row */}
       <input
         ref={quickPhotoInputRef}
@@ -311,7 +352,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       />
 
       {/* Telegram iOS Profile Hero Banner (IMG_5920) */}
-      <div className={`relative pt-[max(0.85rem,env(safe-area-inset-top))] pb-6 px-4 bg-gradient-to-b ${heroColorObj.gradient} text-white`}>
+      <div className={`relative nex-screen-safe-top pb-6 px-4 bg-gradient-to-b ${heroColorObj.gradient} text-white`}>
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center justify-between">
             <button
@@ -372,6 +413,33 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Email verification is grouped under two-factor protection */}
+      <div className="max-w-2xl mx-auto px-4 pt-3">
+        <details className="group overflow-hidden rounded-2xl border border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-[#1C1C1E]">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-3 transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500"><Shield className="h-4 w-4" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">2FA-защита</span><span className="block text-[11px] text-slate-500 dark:text-zinc-400">Почта и подтверждение входа</span></span>
+            <span className="rounded-full bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-500">Настроить</span>
+            <ChevronRight className="h-4 w-4 text-slate-400 transition-transform group-open:rotate-90" />
+          </summary>
+          <div className="px-4 pb-4 pt-3">
+
+        <section className="rounded-[24px] border border-violet-400/15 bg-white dark:bg-[#15151b] p-4 shadow-sm space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div><h2 className="text-sm font-bold">Email</h2><p className="text-[11px] text-slate-500 dark:text-zinc-400">Подтверждение почты через администратора</p></div>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${emailStatus === 'verified' ? 'bg-emerald-500/15 text-emerald-500' : 'bg-amber-500/15 text-amber-500'}`}>{emailStatus === 'verified' ? 'Подтверждена' : emailStatus === 'code_sent' ? 'Код отправлен' : emailStatus === 'pending' ? 'Ожидает' : 'Не добавлена'}</span>
+          </div>
+          <input type="email" value={emailAddress} onChange={(e) => setEmailAddress(e.target.value)} placeholder="name@example.com" disabled={emailStatus === 'verified'} className="h-11 w-full rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3.5 text-sm outline-none focus:ring-2 focus:ring-violet-500/40" />
+          {emailStatus === 'none' || emailStatus === 'pending' ? (
+            <button type="button" disabled={emailBusy || !emailAddress.trim()} onClick={requestEmailVerification} className="h-11 w-full rounded-xl bg-violet-600 text-white text-sm font-semibold transition hover:bg-violet-500 active:scale-[.99] disabled:opacity-50">{emailBusy ? 'Отправка…' : emailStatus === 'pending' ? 'Обновить запрос' : 'Запросить подтверждение'}</button>
+          ) : emailStatus === 'code_sent' ? (
+            <div className="flex gap-2"><input inputMode="numeric" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="6-значный код" className="h-11 min-w-0 flex-1 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] px-3 text-center font-mono text-lg tracking-[.25em]" /><button type="button" disabled={emailBusy || emailCode.length !== 6} onClick={confirmEmailVerification} className="rounded-xl bg-violet-600 px-4 text-sm font-semibold text-white disabled:opacity-50">Проверить</button></div>
+          ) : <p className="text-xs text-emerald-500">Адрес успешно подтверждён.</p>}
+        </section>
+          </div>
+        </details>
       </div>
 
       {/* Grouped iOS Settings Lists */}
@@ -745,26 +813,30 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       )}
 
       {subModal === 'profileColor' && (
-        <ModalShell title="Profile Header Color" onClose={() => setSubModal(null)}>
-          <div className="grid grid-cols-3 gap-2.5">
-            {PROFILE_COLORS.map((pc) => (
-              <button
-                key={pc.id}
-                type="button"
-                onClick={async () => {
-                  await patchSettings({ profile_color: pc.id });
-                  setSubModal(null);
-                }}
-                className={`p-3 rounded-2xl border flex flex-col items-center gap-2 ${
-                  (currentUser.profile_color || 'bronze') === pc.id
-                    ? 'border-[#007AFF] ring-2 ring-[#007AFF]/30'
-                    : 'border-black/10 dark:border-white/10'
-                }`}
-              >
-                <span className="w-9 h-9 rounded-full shadow" style={{ background: pc.swatch }} />
-                <span className="text-xs font-semibold">{pc.label}</span>
-              </button>
-            ))}
+        <ModalShell title="Choose your profile atmosphere" onClose={() => setSubModal(null)}>
+          <div className="space-y-3">
+            <div className={`h-24 rounded-2xl bg-gradient-to-r ${heroColorObj.gradient} p-4 flex items-end shadow-xl`}>
+              <span className="text-sm font-bold text-white drop-shadow">NEX · {heroColorObj.label}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {PROFILE_COLORS.map((pc) => {
+                const selected = (currentUser.profile_color || 'bronze') === pc.id;
+                return (
+                  <button key={pc.id} type="button" onClick={async () => {
+                    await patchSettings({ profile_color: pc.id });
+                    setSubModal(null);
+                  }} className={`group overflow-hidden rounded-2xl border text-left transition-all duration-300 active:scale-[.97] ${selected ? 'border-violet-400 ring-2 ring-violet-400/35 shadow-lg shadow-violet-500/10' : 'border-black/10 dark:border-white/10 hover:border-violet-300/60'}`}>
+                    <span className={`block h-16 bg-gradient-to-br ${pc.gradient} relative`}>
+                      {selected && <span className="absolute right-2 top-2 rounded-full bg-black/35 px-2 py-1 text-[10px] font-bold text-white">✓ Selected</span>}
+                    </span>
+                    <span className="flex items-center justify-between px-3 py-2.5 text-xs font-semibold">
+                      {pc.label}
+                      <span className="h-3 w-3 rounded-full ring-2 ring-white/30" style={{ background: pc.swatch }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </ModalShell>
       )}

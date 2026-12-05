@@ -47,12 +47,12 @@ interface ProfileModalProps {
 }
 
 const PROFILE_COLOR_STYLES: Record<ProfileColorId, string> = {
-  bronze: 'from-[#8A5A3C] via-[#6E442A] to-[#2B1A10]',
-  blue: 'from-[#007AFF] via-[#0056B3] to-[#081C38]',
-  violet: 'from-[#7C3AED] via-[#5B21B6] to-[#1A0E33]',
-  green: 'from-[#16A34A] via-[#15803D] to-[#0A2416]',
-  rose: 'from-[#E11D48] via-[#9F1239] to-[#2B0A16]',
-  graphite: 'from-[#3A3A3C] via-[#2C2C2E] to-[#121214]',
+  bronze: 'from-[#F6C98B] via-[#9A603A] to-[#21130F]',
+  blue: 'from-[#72E5FF] via-[#2875E8] to-[#101B4B]',
+  violet: 'from-[#E0A8FF] via-[#8B5CF6] to-[#211044]',
+  green: 'from-[#8BF3C6] via-[#0FAD86] to-[#052E35]',
+  rose: 'from-[#FFD0A8] via-[#FB7185] to-[#52205D]',
+  graphite: 'from-[#A7B4CC] via-[#475569] to-[#090D18]',
 };
 
 function formatTime(sec: number): string {
@@ -333,7 +333,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full h-full sm:h-auto sm:max-w-[500px] sm:max-h-[92vh] overflow-y-auto sm:rounded-[28px] bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white shadow-2xl border-0 sm:border sm:border-black/10 sm:dark:border-white/10 nex-pop-animate"
+        className="nex-profile-panel w-full h-full sm:h-auto sm:max-w-[500px] sm:max-h-[92vh] overflow-y-auto sm:rounded-[28px] bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white shadow-2xl border-0 sm:border sm:border-black/10 sm:dark:border-white/10 nex-pop-animate"
       >
         {loading || !profile ? (
           <div className="p-12 text-center space-y-3">

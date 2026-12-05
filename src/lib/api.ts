@@ -1,7 +1,21 @@
+const TOKEN_STORAGE_KEY = 'nex_session_token';
 let inMemoryBearerToken: string | null = null;
+
+// Legacy bearer tokens used to be persisted in localStorage. The HttpOnly
+// device-vault cookie now restores the server-side session after page reload.
+try {
+  localStorage.removeItem(TOKEN_STORAGE_KEY);
+} catch {
+  // The browser may not expose localStorage; cookie auth still works.
+}
 
 export function setInMemoryToken(token: string | null) {
   inMemoryBearerToken = token;
+  try {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  } catch {
+    // HttpOnly cookie authentication remains available when storage is restricted.
+  }
 }
 
 export function getInMemoryToken(): string | null {
@@ -11,8 +25,9 @@ export function getInMemoryToken(): string | null {
 export async function apiFetch<T = any>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set('X-Requested-With', 'NEX');
-  if (inMemoryBearerToken && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${inMemoryBearerToken}`);
+  const sessionToken = getInMemoryToken();
+  if (sessionToken && !headers.has('Authorization')) {
+    headers.set('Authorization', `Bearer ${sessionToken}`);
   }
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -26,13 +41,18 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
 
   const text = await res.text();
   let data: any = {};
+  let invalidJson = false;
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
-    data = { error: text || 'Unexpected server response' };
+    invalidJson = true;
+    const looksLikeHtml = /^\s*<!doctype html|^\s*<html/i.test(text);
+    data = { error: looksLikeHtml
+      ? 'Preview вернул HTML вместо JSON API-ответа. Проверь, что сервер NEX перезапущен и загружена ветка nex-fixes.'
+      : (text || 'Unexpected server response') };
   }
 
-  if (!res.ok) {
+  if (!res.ok || invalidJson) {
     const err = new Error(data.error || `Request failed (${res.status})`) as Error & {
       status?: number;
       data?: any;
@@ -56,8 +76,9 @@ export function uploadFileWithProgress(
     xhr.open('POST', endpoint, true);
     xhr.withCredentials = true;
     xhr.setRequestHeader('X-Requested-With', 'NEX');
-    if (inMemoryBearerToken) {
-      xhr.setRequestHeader('Authorization', `Bearer ${inMemoryBearerToken}`);
+    const sessionToken = getInMemoryToken();
+    if (sessionToken) {
+      xhr.setRequestHeader('Authorization', `Bearer ${sessionToken}`);
     }
 
     xhr.upload.onprogress = (evt) => {

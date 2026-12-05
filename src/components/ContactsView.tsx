@@ -153,8 +153,8 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   const favorites = contacts.filter((c) => c.is_favorite);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
-      <header className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-3 shrink-0 z-10">
+    <div className="nex-contacts-screen flex-1 flex flex-col h-full overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
+      <header className="px-4 nex-screen-safe-top pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-3 shrink-0 z-10">
         <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto">
           <div className="flex items-center gap-1 p-1 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E]">
             <button

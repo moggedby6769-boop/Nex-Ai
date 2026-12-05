@@ -1,0 +1,195 @@
+/* NEX floating bottom navigation — isolated visual layer */
+.nex-bottom-nav-dock {
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  background: rgba(250, 250, 252, 0.78);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.14), 0 2px 8px rgba(15, 23, 42, 0.06);
+  -webkit-backdrop-filter: blur(28px) saturate(1.65);
+  backdrop-filter: blur(28px) saturate(1.65);
+  isolation: isolate;
+}
+.dark .nex-bottom-nav-dock {
+  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(28, 28, 32, 0.78);
+  box-shadow: 0 14px 42px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.nex-bottom-nav-item {
+  min-height: 52px;
+  padding: 5px 2px 4px;
+  color: #777982;
+  -webkit-tap-highlight-color: transparent;
+  transform: translateZ(0);
+  transition: color 180ms ease, transform 180ms ease, background-color 180ms ease;
+}
+.dark .nex-bottom-nav-item { color: #a5a5ad; }
+.nex-bottom-nav-item::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 22px;
+  background: transparent;
+  transform: scale(0.88);
+  transition: background-color 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+}
+.nex-bottom-nav-item.is-active {
+  color: var(--nex-accent, #2485ff);
+}
+.nex-bottom-nav-item.is-active::before {
+  background: rgba(0, 122, 255, 0.09);
+  transform: scale(1);
+}
+.dark .nex-bottom-nav-item.is-active::before {
+  background: rgba(10, 132, 255, 0.18);
+}
+.nex-bottom-nav-item > div:first-child {
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1);
+}
+.nex-bottom-nav-item.is-active > div:first-child { transform: translateY(-1px) scale(1.04); }
+.nex-bottom-nav-item > span {
+  line-height: 1.15;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.nex-bottom-nav-item:active { transform: scale(0.96); }
+.nex-bottom-nav-item:focus-visible {
+  outline: 2px solid var(--nex-accent, #2485ff);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-bottom-nav-item,
+  .nex-bottom-nav-item::before,
+  .nex-bottom-nav-item > div:first-child {
+    transition: none !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nex-bottom-nav-dock {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #f7f7fa;
+  }
+  .dark .nex-bottom-nav-dock { background: #1c1c20; }
+}
+
+
+
+/* Single source of truth for the iOS edge-to-edge viewport and floating docks. */
+:root {
+  --TAB_BAR_SIDE_MARGIN: 16px;
+  --TAB_BAR_BOTTOM_GAP: 8px;
+  --nex-safe-top-gap: 6px;
+  --nex-tab-bar-height: 68px;
+  --nex-tab-bar-reserve: calc(var(--nex-tab-bar-height) + var(--TAB_BAR_BOTTOM_GAP) + env(safe-area-inset-bottom, 0px) + 16px);
+}
+html, body {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #000;
+}
+body {
+  position: static;
+  inset: auto;
+}
+#root {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #000;
+}
+.nex-app-shell {
+  position: absolute !important;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0 !important;
+  max-height: none;
+  margin: 0;
+  padding: 0 !important;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--nex-ui-bg, #000);
+  touch-action: pan-x pan-y;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 0;
+  box-sizing: border-box;
+}
+.nex-floating-dock {
+  position: fixed;
+  z-index: 60;
+  left: var(--TAB_BAR_SIDE_MARGIN);
+  right: var(--TAB_BAR_SIDE_MARGIN);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--TAB_BAR_BOTTOM_GAP));
+  width: auto;
+  padding: 0;
+  margin: 0;
+  pointer-events: none;
+  display: block;
+  box-sizing: border-box;
+}
+.nex-floating-dock-content {
+  width: 100%;
+  pointer-events: auto;
+}
+.nex-app-shell .nex-bottom-nav-dock {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+  transform: none;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-right: 0;
+}
+/* Reserve dock space only inside actual scrolling content, never on the
+   workspace itself (which was lifting chat composers and shortening pages). */
+.nex-app-shell.has-main-dock .nex-settings-screen,
+.nex-app-shell.has-main-dock .nex-dep-screen {
+  padding-bottom: var(--nex-tab-bar-reserve);
+  box-sizing: border-box;
+}
+.nex-app-shell.has-main-dock aside :where(.overflow-y-auto, .overflow-auto),
+.nex-app-shell.has-main-dock .nex-contacts-screen > :where(.overflow-y-auto, .overflow-auto) {
+  padding-bottom: max(var(--nex-tab-bar-reserve), 7rem);
+  scroll-padding-bottom: var(--nex-tab-bar-reserve);
+  box-sizing: border-box;
+}
+.nex-app-shell main {
+  min-height: 0;
+  min-width: 0;
+  box-sizing: border-box;
+}
+/* Quiz is a full-screen overlay with its own independently safe header. */
+.nex-app-shell .nex-quiz-shell {
+  padding: 0 !important;
+}
+.nex-app-shell .nex-quiz-shell > main {
+  padding-bottom: var(--nex-tab-bar-reserve);
+  scroll-padding-bottom: var(--nex-tab-bar-reserve);
+  box-sizing: border-box;
+}
+.nex-screen-safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--nex-safe-top-gap));
+}
+@media (max-height: 700px) {
+  :root { --nex-tab-bar-height: 64px; }
+}

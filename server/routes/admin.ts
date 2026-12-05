@@ -8,11 +8,65 @@ import {
   createNotification,
   type AuthenticatedRequest,
 } from '../security.ts';
-import { sendToChatMembers, sendToUser } from '../realtime.ts';
+import { sendToChatMembers, sendToUser, isUserOnline } from '../realtime.ts';
 
 export const adminRouter = Router();
 
 adminRouter.use(requireAdmin);
+
+adminRouter.get('/quiz/students', (_req: AuthenticatedRequest, res) => {
+  const students = db.prepare(`SELECT u.id, u.full_name, u.username, u.avatar_url, u.status, u.last_seen_at,
+    qp.xp, qp.completed, qp.streak, qp.unlocked_level, qp.correct, qp.total, qp.activity_json,
+    qp.updated_at as quiz_updated_at, qp.last_activity_at,
+    COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id = u.id), 0) as study_seconds,
+    (SELECT COUNT(*) FROM quiz_messages qm WHERE qm.user_id = u.id AND qm.is_read = 0) as unread_messages
+    FROM users u LEFT JOIN quiz_progress qp ON qp.user_id = u.id
+    WHERE u.status = 'approved' AND u.role = 'user'
+    ORDER BY COALESCE(qp.updated_at, u.last_seen_at) DESC LIMIT 300`).all() as any[];
+  res.json({ students: students.map((s) => {
+    let activity: any = {};
+    try { activity = JSON.parse(s.activity_json || '{}'); } catch {}
+    const activityTime = Date.parse(String(s.last_activity_at || '').replace(' ', 'T') + 'Z');
+    return { ...s, online: isUserOnline(s.id), quiz_active: Number.isFinite(activityTime) && Date.now() - activityTime < 45000, activity };
+  }) });
+});
+
+adminRouter.get('/quiz/students/:id/activity', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  if (!Number.isInteger(studentId) || studentId <= 0) return res.status(400).json({ error: 'Invalid student.' });
+  const student = db.prepare("SELECT id, full_name, username FROM users WHERE id = ? AND role = 'user'").get(studentId);
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const sessions = db.prepare(`SELECT id, started_at, last_seen_at, ended_at, seconds_active,
+    CASE WHEN ended_at IS NULL AND datetime(last_seen_at) > datetime('now', '-45 seconds') THEN 1 ELSE 0 END as active
+    FROM quiz_sessions WHERE user_id = ? ORDER BY started_at DESC LIMIT 30`).all(studentId) as any[];
+  const events = db.prepare(`SELECT id, session_id, event_type, level_name, topic, question, selected_answer, correct_answer, is_correct, detail, created_at
+    FROM quiz_events WHERE user_id = ? ORDER BY id DESC LIMIT 150`).all(studentId) as any[];
+  const totals = db.prepare(`SELECT COUNT(*) as events,
+    SUM(CASE WHEN event_type = 'answer' THEN 1 ELSE 0 END) as answers,
+    SUM(CASE WHEN event_type = 'answer' AND is_correct = 1 THEN 1 ELSE 0 END) as correct,
+    SUM(CASE WHEN event_type = 'answer' AND is_correct = 0 THEN 1 ELSE 0 END) as wrong,
+    COALESCE(SUM(CASE WHEN event_type = 'lesson_complete' THEN 1 ELSE 0 END),0) as lessons
+    FROM quiz_events WHERE user_id = ?`).get(studentId) as any;
+  const seconds = (db.prepare('SELECT COALESCE(SUM(seconds_active),0) as seconds FROM quiz_sessions WHERE user_id = ?').get(studentId) as any).seconds || 0;
+  res.json({ student, sessions, events, totals: { ...totals, seconds, minutes: Math.round(seconds / 60) } });
+});
+
+adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  const title = String(req.body?.title || 'Message from your teacher').trim().slice(0, 90);
+  const body = String(req.body?.body || '').trim().slice(0, 1200);
+  if (!Number.isInteger(studentId) || studentId <= 0 || !body) return res.status(400).json({ error: 'Choose a student and enter a message.' });
+  const student = db.prepare(`SELECT id FROM users WHERE id = ? AND status = 'approved' AND role = 'user'`).get(studentId);
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  const info = db.prepare(`INSERT INTO quiz_messages (user_id, admin_id, title, body) VALUES (?, ?, ?, ?)`)
+    .run(studentId, req.authUser!.id, title || 'Message from your teacher', body);
+  const message = { id: Number(info.lastInsertRowid), title: title || 'Message from your teacher', body, created_at: new Date().toISOString() };
+  const notification = createNotification(studentId, 'quiz_message', message.title, body, { quizMessageId: message.id });
+  sendToUser(studentId, 'quiz:message', { message, notification });
+  sendToUser(studentId, 'notification:new', notification);
+  logAdminAudit(req.authUser!.id, 'quiz_teacher_message', 'user', studentId, { messageId: message.id }, req.ip || '');
+  res.json({ ok: true, message });
+});
 
 adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
   const totalUsers = (db.prepare(`SELECT COUNT(*) as c FROM users`).get() as { c: number }).c;
@@ -92,6 +146,26 @@ adminRouter.get('/overview', (_req: AuthenticatedRequest, res) => {
       giveawaysCount,
     },
   });
+});
+
+adminRouter.get('/registrations-history', (_req: AuthenticatedRequest, res) => {
+  const registrations = db.prepare(`
+    SELECT u.id, u.phone, u.username, u.full_name, u.avatar_url, u.role, u.status,
+           u.created_at, u.last_login_at,
+           (SELECT mh.action FROM moderation_history mh WHERE mh.user_id = u.id
+            ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS last_action,
+           (SELECT mh.created_at FROM moderation_history mh WHERE mh.user_id = u.id
+            ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS last_action_at,
+           (SELECT a.username FROM moderation_history mh
+            LEFT JOIN users a ON a.id = mh.admin_id
+            WHERE mh.user_id = u.id
+            ORDER BY mh.created_at DESC, mh.id DESC LIMIT 1) AS action_by
+    FROM users u
+    WHERE u.role = 'user'
+    ORDER BY u.created_at DESC
+    LIMIT 300
+  `).all();
+  res.json({ registrations });
 });
 
 adminRouter.get('/users', (req: AuthenticatedRequest, res) => {
@@ -198,8 +272,16 @@ adminRouter.post('/users/:id/approve', (req: AuthenticatedRequest, res) => {
   const targetId = Number(req.params.id);
   const target = db.prepare(`SELECT * FROM users WHERE id = ?`).get(targetId) as any;
   if (!target) return res.status(404).json({ error: 'User not found.' });
+  if (target.status !== 'pending') {
+    return res.status(409).json({ error: 'This registration request is no longer pending.' });
+  }
 
-  db.prepare(`UPDATE users SET status = 'approved', suspended_until = NULL, suspension_reason = '', updated_at = datetime('now') WHERE id = ?`).run(targetId);
+  const updated = db.prepare(
+    `UPDATE users SET status = 'approved', suspended_until = NULL, suspension_reason = '', updated_at = datetime('now') WHERE id = ? AND status = 'pending'`
+  ).run(targetId);
+  if (updated.changes === 0) {
+    return res.status(409).json({ error: 'This registration request has already been processed.' });
+  }
   db.prepare(`INSERT INTO moderation_history (user_id, admin_id, action, reason) VALUES (?, ?, 'approved', 'Registration approved')`).run(
     targetId,
     adminId
@@ -216,8 +298,16 @@ adminRouter.post('/users/:id/reject', (req: AuthenticatedRequest, res) => {
   const target = db.prepare(`SELECT * FROM users WHERE id = ?`).get(targetId) as any;
   if (!target) return res.status(404).json({ error: 'User not found.' });
   if (target.role === 'super_admin') return res.status(403).json({ error: 'Cannot reject super administrator.' });
+  if (target.status !== 'pending') {
+    return res.status(409).json({ error: 'This registration request is no longer pending.' });
+  }
 
-  db.prepare(`UPDATE users SET status = 'rejected', updated_at = datetime('now') WHERE id = ?`).run(targetId);
+  const updated = db.prepare(
+    `UPDATE users SET status = 'rejected', updated_at = datetime('now') WHERE id = ? AND status = 'pending'`
+  ).run(targetId);
+  if (updated.changes === 0) {
+    return res.status(409).json({ error: 'This registration request has already been processed.' });
+  }
   db.prepare(`INSERT INTO moderation_history (user_id, admin_id, action, reason) VALUES (?, ?, 'rejected', 'Registration rejected')`).run(
     targetId,
     adminId
@@ -939,6 +1029,7 @@ adminRouter.delete('/marketplace/:listingId', requireSeniorAdmin, (req: Authenti
 
 // Admin Economy Management
 adminRouter.get('/economy', (_req, res) => {
+  db.prepare("UPDATE marketplace_orders SET status = 'expired', updated_at = datetime('now') WHERE status = 'awaiting_payment' AND datetime(expires_at) <= datetime('now')").run();
   const packages = db.prepare(`SELECT * FROM stars_packages ORDER BY stars_amount ASC`).all();
   const plans = db.prepare(`SELECT * FROM premium_plans ORDER BY duration_days ASC`).all() as any[];
   const payments = db
@@ -948,6 +1039,11 @@ adminRouter.get('/economy', (_req, res) => {
        ORDER BY pt.created_at DESC LIMIT 80`
     )
     .all();
+  const telegramOrders = db.prepare(`
+    SELECT o.*, u.username, u.full_name, u.phone
+    FROM telegram_purchase_orders o JOIN users u ON u.id = o.user_id
+    ORDER BY o.created_at DESC LIMIT 100
+  `).all();
   const ledger = db
     .prepare(
       `SELECT sl.*, u.username, a.username as actor_username
@@ -962,8 +1058,73 @@ adminRouter.get('/economy', (_req, res) => {
     packages,
     plans: plans.map((p) => ({ ...p, benefits: JSON.parse(p.benefits_json || '[]') })),
     payments,
+    telegramOrders,
     ledger,
   });
+});
+
+adminRouter.get('/marketplace/orders', requireSeniorAdmin, (_req, res) => {
+  const orders = db.prepare(`
+    SELECT o.*, u.username, u.full_name, u.phone
+    FROM marketplace_orders o JOIN users u ON u.id = o.user_id
+    ORDER BY CASE o.status WHEN 'awaiting_verification' THEN 0 WHEN 'payment_confirmed' THEN 1 ELSE 2 END,
+      o.created_at DESC LIMIT 200
+  `).all();
+  res.json({ orders });
+});
+
+adminRouter.patch('/marketplace/orders/:id', requireSeniorAdmin, async (req: AuthenticatedRequest, res) => {
+  const orderId = Number(req.params.id);
+  const action = String(req.body?.action || '');
+  const adminNote = String(req.body?.adminNote || '').trim().slice(0, 500);
+  if (!Number.isInteger(orderId) || !['confirm', 'complete', 'reject'].includes(action)) {
+    return res.status(400).json({ error: 'Некорректное действие с заказом.' });
+  }
+  const order = db.prepare('SELECT * FROM marketplace_orders WHERE id = ?').get(orderId) as any;
+  if (!order) return res.status(404).json({ error: 'Заказ не найден.' });
+  let nextStatus = '';
+  if (action === 'confirm' && order.status === 'awaiting_verification') nextStatus = 'payment_confirmed';
+  else if (action === 'complete' && order.status === 'payment_confirmed') nextStatus = 'completed';
+  else if (action === 'reject' && ['awaiting_payment', 'awaiting_verification', 'payment_confirmed'].includes(order.status)) nextStatus = 'rejected';
+  else return res.status(409).json({ error: 'Нельзя выполнить это действие для текущего статуса заказа.' });
+
+  const update = db.prepare(`UPDATE marketplace_orders SET status = ?, admin_note = ?, updated_at = datetime('now') WHERE id = ? AND status = ?`)
+    .run(nextStatus, adminNote, orderId, order.status);
+  if (update.changes !== 1) return res.status(409).json({ error: 'Статус заказа уже изменился. Обнови список.' });
+  logAdminAudit(req.authUser!.id, 'marketplace_order_' + action, 'marketplace_order', orderId, { from: order.status, to: nextStatus }, req.ip || '');
+
+  let emailSent = false;
+  if (nextStatus === 'completed' && process.env.RESEND_API_KEY && process.env.NEX_EMAIL_FROM) {
+    try {
+      const response = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          from: process.env.NEX_EMAIL_FROM,
+          to: [order.email],
+          subject: `NEX · Заказ #${orderId} выполнен`,
+          html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto"><h2>Заказ NEX выполнен</h2><p>Номер заказа: <b>#${orderId}</b></p><p>Сумма: <b>${Number(order.amount_uzs).toLocaleString('en-US')} UZS</b></p><p>Услуга: <b>${order.service}</b></p><p>Спасибо за использование NEX.</p></div>`,
+        }),
+      });
+      emailSent = response.ok;
+      if (!response.ok) console.warn('[marketplace] Receipt email failed:', response.status);
+    } catch (error) {
+      console.warn('[marketplace] Receipt email failed:', error);
+    }
+    if (emailSent) db.prepare('UPDATE marketplace_orders SET email_sent = 1 WHERE id = ? AND status = ?').run(orderId, 'completed');
+  }
+
+  const title = nextStatus === 'completed' ? 'Заказ выполнен' : nextStatus === 'rejected' ? 'Заказ отклонён' : 'Оплата подтверждена';
+  const message = nextStatus === 'completed'
+    ? (emailSent
+      ? `Заказ #${orderId} выполнен. Чек отправлен на ${order.email}.`
+      : `Заказ #${orderId} выполнен. Чек по email не отправлен: почтовая отправка не настроена или недоступна.`)
+    : nextStatus === 'rejected'
+      ? `Заказ #${orderId} отклонён.${adminNote ? ' Причина: ' + adminNote : ''}`
+      : `Оплата по заказу #${orderId} подтверждена. Заказ ожидает выполнения.`;
+  const notification = createNotification(order.user_id, 'marketplace_order_update', title, message, { orderId, status: nextStatus, emailSent });
+  sendToUser(order.user_id, 'notification:new', notification);
+  res.json({ success: true, status: nextStatus, emailSent });
 });
 
 adminRouter.patch('/economy/packages/:id', requireSeniorAdmin, (req: AuthenticatedRequest, res) => {
@@ -1438,5 +1599,86 @@ adminRouter.post('/giveaways', requireSeniorAdmin, (req: AuthenticatedRequest, r
       return res.status(409).json({ error: 'Not enough remaining gift supply for all giveaway winners.' });
     }
     return res.status(500).json({ error: 'Failed to execute giveaway.' });
+  }
+});
+
+
+adminRouter.get('/email-verifications', (_req: AuthenticatedRequest, res) => {
+  const requests = db.prepare(`SELECT ev.id, ev.user_id, ev.email, ev.status, ev.created_at, ev.updated_at,
+    u.full_name, u.username
+    FROM email_verifications ev JOIN users u ON u.id = ev.user_id
+    ORDER BY CASE ev.status WHEN 'pending' THEN 0 ELSE 1 END, ev.updated_at DESC LIMIT 200`).all();
+  res.json({ requests });
+});
+
+adminRouter.post('/email-verifications/:id/prepare', (req: AuthenticatedRequest, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Invalid request.' });
+  const request = db.prepare(`SELECT ev.*, u.full_name FROM email_verifications ev JOIN users u ON u.id = ev.user_id WHERE ev.id = ?`).get(id) as any;
+  if (!request || request.status === 'verified') return res.status(404).json({ error: 'Pending email request not found.' });
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const codeHash = crypto.createHash('sha256').update(code).digest('hex');
+  db.prepare(`UPDATE email_verifications SET status = 'code_sent', code_hash = ?, code_expires_at = datetime('now', '+10 minutes'), attempts = 0, updated_at = datetime('now') WHERE id = ?`).run(codeHash, id);
+  const subject = 'Your NEX email verification code';
+  const body = `Hello ${request.full_name},%0D%0A%0D%0AYour NEX verification code is: ${code}%0D%0A%0D%0AThis code expires in 10 minutes and can only be used once.`;
+  const gmailUrl = 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(request.email) + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(`Hello ${request.full_name},\n\nYour NEX verification code is: ${code}\n\nThis code expires in 10 minutes and can only be used once.`);
+  const gmailAppUrl = 'googlegmail://co?to=' + encodeURIComponent(request.email) + '&subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(`Hello ${request.full_name},\n\nYour NEX verification code is: ${code}\n\nThis code expires in 10 minutes and can only be used once.`);
+  logAdminAudit(req.authUser!.id, 'email_verification_code_prepared', 'email_verification', id, { userId: request.user_id }, req.ip || '');
+  res.json({ success: true, gmailAppUrl, gmailUrl, expiresInMinutes: 10 });
+});
+
+
+// Telegram purchase orders: only mark confirmed after independently verifying the external payment.
+adminRouter.post('/economy/telegram-orders/:id/resolve', requireSeniorAdmin, (req: AuthenticatedRequest, res) => {
+  const orderId = Number(req.params.id);
+  const action = String(req.body?.action || '');
+  if (!Number.isInteger(orderId) || !['confirm', 'decline'].includes(action)) {
+    return res.status(400).json({ error: 'Invalid order action.' });
+  }
+  const adminId = req.authUser!.id;
+  try {
+    const result = db.transaction(() => {
+      const order = db.prepare('SELECT * FROM telegram_purchase_orders WHERE id = ?').get(orderId) as any;
+      if (!order) throw new Error('ORDER_NOT_FOUND');
+      if (order.status !== 'pending') throw new Error('ORDER_ALREADY_RESOLVED');
+      if (action === 'decline') {
+        db.prepare("UPDATE telegram_purchase_orders SET status = 'cancelled', updated_at = datetime('now') WHERE id = ? AND status = 'pending'").run(orderId);
+        logAdminAudit(adminId, 'telegram_order_declined', 'telegram_order', orderId, { userId: order.user_id }, req.ip || '');
+        return { status: 'cancelled', credited: 0 };
+      }
+      if (order.item_type === 'stars_package') {
+        const pack = db.prepare('SELECT stars_amount, bonus_stars FROM stars_packages WHERE id = ?').get(order.item_id) as any;
+        if (!pack) throw new Error('PACKAGE_NOT_FOUND');
+        const amount = Number(pack.stars_amount) + Number(pack.bonus_stars || 0);
+        db.prepare('INSERT OR IGNORE INTO stars_wallets (user_id, balance, total_earned, total_spent) VALUES (?, 0, 0, 0)').run(order.user_id);
+        const wallet = db.prepare('SELECT balance FROM stars_wallets WHERE user_id = ?').get(order.user_id) as { balance: number };
+        const after = wallet.balance + amount;
+        db.prepare("UPDATE stars_wallets SET balance = balance + ?, total_earned = total_earned + ?, updated_at = datetime('now') WHERE user_id = ?").run(amount, amount, order.user_id);
+        db.prepare(`INSERT INTO stars_ledger (user_id, amount, balance_after, tx_type, reference_id, idempotency_key, description, actor_id)
+          VALUES (?, ?, ?, 'purchase', ?, ?, ?, ?)`).run(order.user_id, amount, after, String(orderId), 'telegram_order_' + orderId, 'Verified Telegram order #' + orderId, adminId);
+        db.prepare("UPDATE telegram_purchase_orders SET status = 'confirmed', updated_at = datetime('now') WHERE id = ? AND status = 'pending'").run(orderId);
+        logAdminAudit(adminId, 'telegram_order_confirmed', 'telegram_order', orderId, { userId: order.user_id, stars: amount }, req.ip || '');
+        return { status: 'confirmed', credited: amount };
+      }
+      const plan = db.prepare('SELECT duration_days FROM premium_plans WHERE id = ?').get(order.item_id) as any;
+      if (!plan) throw new Error('PLAN_NOT_FOUND');
+      db.prepare(`UPDATE users SET is_premium = 1,
+        premium_expires_at = CASE WHEN premium_expires_at IS NOT NULL AND datetime(premium_expires_at) > datetime('now')
+          THEN datetime(premium_expires_at, '+' || ? || ' days') ELSE datetime('now', '+' || ? || ' days') END
+        WHERE id = ?`).run(plan.duration_days, plan.duration_days, order.user_id);
+      db.prepare("UPDATE telegram_purchase_orders SET status = 'confirmed', updated_at = datetime('now') WHERE id = ? AND status = 'pending'").run(orderId);
+      logAdminAudit(adminId, 'telegram_order_confirmed', 'telegram_order', orderId, { userId: order.user_id, premiumDays: plan.duration_days }, req.ip || '');
+      return { status: 'confirmed', credited: 0 };
+    })();
+    const notification = createNotification(orderId ? Number((db.prepare('SELECT user_id FROM telegram_purchase_orders WHERE id = ?').get(orderId) as any).user_id) : 0,
+      'payment', result.status === 'confirmed' ? 'Заказ подтверждён' : 'Заказ отклонён',
+      result.credited ? 'На баланс зачислено ' + result.credited + ' NEX Stars.' : 'Статус заказа обновлён.', { orderId, ...result });
+    sendToUser(Number((db.prepare('SELECT user_id FROM telegram_purchase_orders WHERE id = ?').get(orderId) as any).user_id), 'notification:new', notification);
+    res.json({ success: true, ...result });
+  } catch (err: any) {
+    if (err.message === 'ORDER_NOT_FOUND') return res.status(404).json({ error: 'Order not found.' });
+    if (err.message === 'ORDER_ALREADY_RESOLVED') return res.status(409).json({ error: 'This order was already resolved.' });
+    if (err.message === 'PACKAGE_NOT_FOUND' || err.message === 'PLAN_NOT_FOUND') return res.status(409).json({ error: 'The selected store item no longer exists.' });
+    return res.status(500).json({ error: 'Could not resolve Telegram order.' });
   }
 });

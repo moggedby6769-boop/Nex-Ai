@@ -5,7 +5,6 @@ import {
   Settings,
   Shield,
   Search,
-  Bell,
   Plus,
   Pin,
   VolumeX,
@@ -22,17 +21,23 @@ import {
   Image as ImageIcon,
   SquarePen,
   Shapes,
+  Gamepad2,
+  Globe2,
+  UserCircle2,
 } from 'lucide-react';
 import { apiFetch, getInMemoryToken, setInMemoryToken } from './lib/api';
 import { nexAudio } from './lib/audioSynth';
 import { useOnlineStatus } from './hooks/usePWAInstall';
 import { t } from './i18n/translations';
 import { AuthScreen } from './components/AuthScreen';
+import { NEXFloatingDock } from './components/NEXFloatingDock';
 import { Avatar } from './components/Avatar';
 import { StoriesBar } from './components/StoriesBar';
 import { StoryCreatorModal, StoryViewerModal } from './components/StoryModals';
 import { ChatView } from './components/ChatView';
 import { ContactsView } from './components/ContactsView';
+import { DEPView } from './components/DEPView';
+import { NEXQuizView } from './components/NEXQuizView';
 import { SettingsView } from './components/SettingsView';
 import { AdminPanel } from './components/AdminPanel';
 import { CallOverlay, type ActiveCallSession } from './components/CallOverlay';
@@ -50,7 +55,7 @@ import type {
   VaultAccount,
 } from './types';
 
-type MainTab = 'contacts' | 'chats' | 'settings' | 'admin';
+type MainTab = 'contacts' | 'chats' | 'dep' | 'profile' | 'admin';
 
 export default function App() {
   const isOnline = useOnlineStatus();
@@ -99,7 +104,7 @@ export default function App() {
   const [inspectGiftId, setInspectGiftId] = useState<number | null>(null);
   const [storeModalConfig, setStoreModalConfig] = useState<{
     open: boolean;
-    section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory';
+    section: 'gifts' | 'stars' | 'premium' | 'items' | 'inventory' | 'topups';
     recipientId?: number | null;
   }>({ open: false, section: 'gifts', recipientId: null });
 
@@ -112,6 +117,99 @@ export default function App() {
 
   const isAuthorizedAdmin =
     currentUser?.role === 'moderator' || currentUser?.role === 'admin' || currentUser?.role === 'super_admin';
+
+  // Temporary viewport diagnostics. Add ?nexLayoutDebug=1 to show the live measurements.
+  useEffect(() => {
+    let frame = 0;
+    let panel: HTMLPreElement | null = null;
+    let dockObserver: ResizeObserver | null = null;
+    let mutationObserver: MutationObserver | null = null;
+    const showPanel = new URLSearchParams(window.location.search).get('nexLayoutDebug') === '1';
+    if (showPanel) {
+      panel = document.createElement('pre');
+      panel.id = 'nex-layout-debug';
+      panel.style.cssText = 'position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:45vh;overflow:auto;margin:0;padding:10px;border:1px solid #65c8ff;border-radius:10px;background:rgba(0,0,0,.92);color:#d8f3ff;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;';
+      document.body.appendChild(panel);
+    }
+    const measure = () => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px);';
+      document.body.appendChild(probe);
+      const safeTop = getComputedStyle(probe).paddingTop;
+      const safeBottom = getComputedStyle(probe).paddingBottom;
+      probe.remove();
+
+      const root = document.getElementById('root');
+      const app = document.querySelector('.nex-app-shell');
+      const header = document.querySelector('.nex-app-shell header');
+      const scrollArea = document.querySelector('.nex-app-shell .nex-settings-screen, .nex-app-shell .nex-screen-transition .overflow-y-auto, .nex-quiz-shell > main');
+      const dock = document.querySelector('.nex-floating-dock');
+      const composer = document.querySelector('.nex-chat-screen footer');
+      const rect = (element: Element | null) => {
+        if (!element) return null;
+        const r = element.getBoundingClientRect();
+        return { top: Number(r.top.toFixed(2)), bottom: Number(r.bottom.toFixed(2)), height: Number(r.height.toFixed(2)), left: Number(r.left.toFixed(2)), right: Number(r.right.toFixed(2)) };
+      };
+      const vv = window.visualViewport;
+      const dockRect = dock?.getBoundingClientRect();
+      if (dockRect && dockRect.height > 0) {
+        document.documentElement.style.setProperty('--nex-tab-bar-height', `${dockRect.height}px`);
+      }
+      const snapshot = {
+        innerHeight: window.innerHeight,
+        outerHeight: window.outerHeight,
+        screenHeight: window.screen.height,
+        screenAvailHeight: window.screen.availHeight,
+        devicePixelRatio: window.devicePixelRatio,
+        visualViewport: vv ? { height: Number(vv.height.toFixed(2)), offsetTop: Number(vv.offsetTop.toFixed(2)), pageTop: Number(vv.pageTop.toFixed(2)), scale: vv.scale } : null,
+        scrollY: window.scrollY,
+        safeArea: { top: safeTop, bottom: safeBottom },
+        root: rect(root),
+        app: rect(app),
+        header: rect(header),
+        scrollArea: rect(scrollArea),
+        bottomDock: rect(dock),
+        expectedDockBottom: dockRect ? Number((window.innerHeight - (Number.parseFloat(safeBottom) || 0) - 8).toFixed(2)) : null,
+        chatComposer: rect(composer)
+      };
+      (window as any).__NEX_LAYOUT_DEBUG__ = snapshot;
+      console.info('[NEX layout debug]', snapshot);
+      if (panel) panel.textContent = '[NEX layout debug]\\n' + JSON.stringify(snapshot, null, 2);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    schedule();
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+    window.visualViewport?.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('scroll', schedule);
+    mutationObserver = new MutationObserver(() => {
+      const dock = document.querySelector('.nex-floating-dock');
+      if (dock && !dockObserver) {
+        dockObserver = new ResizeObserver(schedule);
+        dockObserver.observe(dock);
+      }
+      schedule();
+    });
+    mutationObserver.observe(document.body, { childList: true, subtree: true });
+    const existingDock = document.querySelector('.nex-floating-dock');
+    if (existingDock) {
+      dockObserver = new ResizeObserver(schedule);
+      dockObserver.observe(existingDock);
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('orientationchange', schedule);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('scroll', schedule);
+      mutationObserver?.disconnect();
+      dockObserver?.disconnect();
+      panel?.remove();
+    };
+  }, []);
 
   // Sync theme & accent attributes on <html>
   useEffect(() => {
@@ -613,7 +711,6 @@ export default function App() {
   }, [chats, chatFilter]);
 
   const selectedChat = useMemo(() => chats.find((c) => c.id === selectedChatId) || null, [chats, selectedChatId]);
-  const unreadNotifCount = notifications.filter((n) => !n.is_read).length;
   const totalUnreadChats = chats.filter((c) => !c.is_archived && c.unread_count > 0).length;
 
   if (bootLoading) {
@@ -646,19 +743,20 @@ export default function App() {
   }
 
   // Mobile hides bottom nav when viewing an active conversation
-  const hideMobileBottomNav = activeTab === 'chats' && Boolean(selectedChat);
+  const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && Boolean(selectedChat));
 
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
     { id: 'chats', label: t(currentUser.language, 'chats'), icon: MessageSquare, badge: totalUnreadChats },
-    { id: 'settings', label: t(currentUser.language, 'settings'), icon: Settings },
+    { id: 'dep', label: 'Quiz', icon: Gamepad2 },
+    { id: 'profile', label: t(currentUser.language, 'profile'), icon: UserCircle2 },
   ];
   if (isAuthorizedAdmin) {
     navItems.push({ id: 'admin', label: t(currentUser.language, 'adminPanel'), icon: Shield });
   }
 
   return (
-    <div className="relative h-[100dvh] w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden">
+    <div className={`nex-app-shell relative w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden ${!hideMobileBottomNav ? 'has-main-dock' : ''}`}>
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
           <WifiOff className="w-3.5 h-3.5" />
@@ -682,7 +780,7 @@ export default function App() {
             } w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
           >
             {/* Top iOS Header */}
-            <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+            <div className="nex-screen-safe-top px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -747,16 +845,6 @@ export default function App() {
                   <Store className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => setShowNotifDrawer(true)}
-                  className="relative w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-700 dark:text-zinc-200 hover:opacity-85 transition"
-                  title="Notifications"
-                >
-                  <Bell className="w-4 h-4" />
-                  {unreadNotifCount > 0 && (
-                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#FF3B30]" />
-                  )}
-                </button>
-                <button
                   onClick={() => setShowCommunityModal(true)}
                   className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-800 dark:text-white hover:opacity-85 transition"
                   title="New Group or Channel"
@@ -779,7 +867,7 @@ export default function App() {
             {/* iOS Pill Search & Folder Tabs */}
             <div className="px-3.5 pt-2 pb-2 space-y-2 border-b border-black/10 dark:border-white/10 shrink-0">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 dark:text-zinc-500 absolute left-3.5 top-2.5" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-2.5 z-10 h-4 w-4 text-slate-400 dark:text-zinc-400" />
                 <input
                   type="text"
                   value={searchText}
@@ -1087,7 +1175,7 @@ export default function App() {
         )}
 
         {/* Right / Main Stage */}
-        <main className={`flex-1 flex flex-col min-w-0 min-h-0 ${activeTab === 'chats' && !selectedChat ? 'hidden md:flex' : 'flex'}`}>
+        <main className={`nex-screen-transition flex-1 flex flex-col min-w-0 min-h-0 overflow-x-hidden ${activeTab === 'chats' && !selectedChat ? 'hidden md:flex' : 'flex'}`}>
           {activeTab === 'chats' && selectedChat ? (
             <ChatView
               chat={selectedChat}
@@ -1135,7 +1223,9 @@ export default function App() {
               onStartCall={(uid, type) => startCall(uid, type)}
               onOpenProfile={(uid) => setProfileModalUserId(uid)}
             />
-          ) : activeTab === 'settings' ? (
+          ) : activeTab === 'dep' ? (
+            <NEXQuizView onExit={() => setActiveTab('chats')} />
+          ) : activeTab === 'profile' ? (
             <SettingsView
               currentUser={currentUser}
               accounts={accounts}
@@ -1160,11 +1250,11 @@ export default function App() {
 
       {/* Telegram iOS Floating Capsule Bottom Navigation Dock (IMG_5919 & IMG_5920) */}
       {!hideMobileBottomNav && (
-        <div className="relative z-30 px-4 pt-1 pb-[max(0.65rem,env(safe-area-inset-bottom))] pointer-events-none shrink-0">
+        <NEXFloatingDock>
           <nav
             aria-label="Primary Navigation"
-            className={`pointer-events-auto mx-auto max-w-[360px] w-full grid ${
-              isAuthorizedAdmin ? 'grid-cols-4 max-w-[420px]' : 'grid-cols-3'
+            className={`nex-bottom-nav-dock pointer-events-auto w-full grid ${
+              isAuthorizedAdmin ? 'grid-cols-5' : 'grid-cols-4'
             } p-1 rounded-full tg-pill-dock`}
           >
             {navItems.map((item) => {
@@ -1177,14 +1267,15 @@ export default function App() {
                     setActiveTab(item.id);
                     if (item.id !== 'chats') setSelectedChatId(null);
                   }}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full transition-all duration-150 ${
+                  aria-current={active ? 'page' : undefined}
+                  className={`nex-bottom-nav-item relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-full transition-all duration-150 ${
                     active
-                      ? 'bg-black/[0.06] dark:bg-white/[0.11] text-[var(--nex-accent)]'
+                      ? 'is-active bg-black/[0.06] dark:bg-white/[0.11] text-[var(--nex-accent)]'
                       : 'text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <div className="relative flex items-center justify-center">
-                    {item.id === 'settings' ? (
+                    {item.id === 'profile' ? (
                       <div className={`rounded-full p-[1.5px] ${active ? 'ring-2 ring-[var(--nex-accent)]' : ''}`}>
                         <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" />
                       </div>
@@ -1202,7 +1293,7 @@ export default function App() {
               );
             })}
           </nav>
-        </div>
+        </NEXFloatingDock>
       )}
 
       {/* Telegram-Style Centered Blurred Contextual Chat Menu (Long-Press or Right-Click) */}

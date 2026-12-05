@@ -25,6 +25,7 @@ import {
   Trash2,
   KeyRound,
   AlertTriangle,
+  Mail,
 } from 'lucide-react';
 import { apiFetch, uploadFileWithProgress } from '../lib/api';
 import { Avatar } from './Avatar';
@@ -101,7 +102,9 @@ type AdminTab =
   | 'moderation'
   | 'announcements'
   | 'settings'
-  | 'audit';
+  | 'audit'
+  | 'emails'
+  | 'quiz';
 
 export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [tab, setTab] = useState<AdminTab>('analytics');
@@ -109,6 +112,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [overview, setOverview] = useState<any>(null);
   const [users, setUsers] = useState<any[]>([]);
   const [pendingUsers, setPendingUsers] = useState<any[]>([]);
+  const [registrationHistory, setRegistrationHistory] = useState<any[]>([]);
   const [resets, setResets] = useState<any[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState('');
@@ -199,6 +203,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
   // Economy, Communities, Moderation, Announcements, Platform, Audit
   const [economy, setEconomy] = useState<any>(null);
+  const [marketplaceOrderFilter, setMarketplaceOrderFilter] = useState('all');
   const [editingPlan, setEditingPlan] = useState<Record<number, { price_stars: number; price_uzs: number }>>({});
   const [communities, setCommunities] = useState<any[]>([]);
   const [reports, setReports] = useState<any[]>([]);
@@ -210,6 +215,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   const [platformSettings, setPlatformSettings] = useState<any>(null);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [emailRequests, setEmailRequests] = useState<any[]>([]);
+  const [quizStudents, setQuizStudents] = useState<any[]>([]);
+  const [quizSelectedStudent, setQuizSelectedStudent] = useState<any>(null);
+  const [quizActivity, setQuizActivity] = useState<any>(null);
+  const [quizActivityLoading, setQuizActivityLoading] = useState(false);
+  const [quizMessageTitle, setQuizMessageTitle] = useState('Домашнее задание');
+  const [quizMessageBody, setQuizMessageBody] = useState('');
+  const [quizSending, setQuizSending] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [errorBanner, setErrorBanner] = useState('');
 
@@ -223,12 +236,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         setOverview(ov.overview);
         setEconomy(ec);
       } else if (tab === 'pending') {
-        const [uPending, rData] = await Promise.all([
+        const [uPending, rData, historyData] = await Promise.all([
           apiFetch('/api/admin/users?status=pending'),
           apiFetch('/api/admin/password-resets'),
+          apiFetch('/api/admin/registrations-history'),
         ]);
         setPendingUsers(uPending.users || []);
         setResets(rData.resets || []);
+        setRegistrationHistory(historyData.registrations || []);
       } else if (tab === 'users') {
         const [uData, gData] = await Promise.all([
           apiFetch(`/api/admin/users?q=${encodeURIComponent(userSearch)}&status=${encodeURIComponent(userStatusFilter)}`),
@@ -293,7 +308,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         setEditingGiftPrice(priceMap);
       } else if (tab === 'economy') {
         const eData = await apiFetch('/api/admin/economy');
-        setEconomy(eData);
+        const marketplaceData = isSenior ? await apiFetch('/api/admin/marketplace/orders') : { orders: [] };
+        setEconomy({ ...eData, marketplaceOrders: marketplaceData.orders || [] });
         const planMap: Record<number, { price_stars: number; price_uzs: number }> = {};
         for (const pl of eData.plans || []) planMap[pl.id] = { price_stars: pl.price_stars, price_uzs: pl.price_uzs };
         setEditingPlan(planMap);
@@ -320,6 +336,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         ]);
         setAuditLogs(lData.logs || []);
         setActiveSessions(sData.sessions || []);
+      } else if (tab === 'emails') {
+        const eData = await apiFetch('/api/admin/email-verifications');
+        setEmailRequests(eData.requests || []);
+      } else if (tab === 'quiz') {
+        const qData = await apiFetch('/api/admin/quiz/students');
+        setQuizStudents(qData.students || []);
       }
     } catch (err: any) {
       setErrorBanner(err.message || 'Failed to load admin section');
@@ -329,6 +351,73 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   useEffect(() => {
     loadTab();
   }, [tab, userSearch, userStatusFilter, giftSearch, giftCollection, giftRarity, giftAdminOnly, giftPage]);
+
+  // Keep registration requests fresh while the pending tab is open.
+  useEffect(() => {
+    if (tab !== 'pending') return;
+    let active = true;
+    let refreshing = false;
+    const refreshPending = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const [usersData, resetsData, historyData] = await Promise.all([
+          apiFetch('/api/admin/users?status=pending'),
+          apiFetch('/api/admin/password-resets'),
+          apiFetch('/api/admin/registrations-history'),
+        ]);
+        if (active) {
+          setPendingUsers(usersData.users || []);
+          setResets(resetsData.resets || []);
+          setRegistrationHistory(historyData.registrations || []);
+          setErrorBanner('');
+        }
+      } catch (err: any) {
+        if (active) setErrorBanner(err.message || 'Could not refresh pending registrations');
+      } finally {
+        refreshing = false;
+      }
+    };
+    refreshPending();
+    const timer = window.setInterval(refreshPending, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab !== 'quiz') return;
+    const timer = window.setInterval(() => {
+      apiFetch('/api/admin/quiz/students').then((d) => setQuizStudents(d.students || [])).catch(() => {});
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [tab]);
+
+  useEffect(() => {
+    if (tab !== 'quiz' || !quizSelectedStudent?.id) return;
+    const refreshStudentActivity = () => {
+      apiFetch('/api/admin/quiz/students/' + quizSelectedStudent.id + '/activity')
+        .then((d) => setQuizActivity(d)).catch(() => {});
+    };
+    const timer = window.setInterval(refreshStudentActivity, 8000);
+    return () => window.clearInterval(timer);
+  }, [tab, quizSelectedStudent?.id]);
+
+  // Keep pending purchase requests fresh while the admin console is open.
+  useEffect(() => {
+    let active = true;
+    const refreshOrders = async () => {
+      try {
+        const data = await apiFetch('/api/admin/economy');
+        const marketplaceData = isSenior ? await apiFetch('/api/admin/marketplace/orders') : { orders: [] };
+        if (active) setEconomy({ ...data, marketplaceOrders: marketplaceData.orders || [] });
+      } catch {}
+    };
+    refreshOrders();
+    const timer = window.setInterval(refreshOrders, 10000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [isSenior]);
 
   const openUserModal = async (u: any) => {
     setSelectedUser(u);
@@ -361,6 +450,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
           setSelectedUser(d.user);
         })
         .catch(() => {});
+    }
+  };
+
+  const handleMarketplaceOrderAction = async (orderId: number, action: 'confirm' | 'complete' | 'reject') => {
+    try {
+      const result = await apiFetch('/api/admin/marketplace/orders/' + orderId, {
+        method: 'PATCH',
+        body: JSON.stringify({ action }),
+      });
+      if (action === 'complete') notifyAction(result.emailSent ? 'Заказ выполнен · чек отправлен' : 'Заказ выполнен');
+      else if (action === 'confirm') notifyAction('Оплата подтверждена');
+      else notifyAction('Заказ отклонён');
+    } catch (err: any) {
+      setErrorBanner(err.message || 'Не удалось обновить заказ');
     }
   };
 
@@ -404,16 +507,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
   const primaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'quiz', label: 'Quiz Students', icon: Users },
     { id: 'pending', label: 'Pending', icon: Clock },
+    { id: 'emails', label: '2FA / Email', icon: Mail },
     { id: 'users', label: 'Users', icon: Users },
     { id: 'ban', label: 'Ban / Unban', icon: Ban },
     { id: 'giveaways', label: 'Giveaways', icon: Trophy },
     { id: 'stars', label: 'Give Stars', icon: Star },
     { id: 'gifts', label: 'Gifts', icon: Gift },
+    { id: 'economy', label: 'Orders', icon: Coins },
   ];
 
   const secondaryNav: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'economy', label: 'Economy', icon: Coins },
     { id: 'communities', label: 'Communities', icon: Hash },
     { id: 'moderation', label: 'Reports', icon: ShieldAlert },
     { id: 'announcements', label: 'Broadcast', icon: Megaphone },
@@ -422,7 +527,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   ];
 
   return (
-    <div className="flex-1 h-full flex flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
+    <div className="nex-admin-screen flex-1 h-full flex flex-col overflow-hidden bg-[#F2F2F7] dark:bg-[#000000]">
       <header className="px-4 sm:px-6 pt-[max(0.85rem,env(safe-area-inset-top))] pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-2.5 shrink-0">
         <div className="flex items-center justify-between gap-2 max-w-6xl mx-auto">
           <div>
@@ -439,7 +544,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </div>
 
         {/* 7 Primary Required Admin Sections */}
-        <nav className="flex gap-1.5 overflow-x-auto pb-0.5 max-w-6xl mx-auto">
+        <nav aria-label="Admin sections" className="nex-admin-nav flex gap-1.5 overflow-x-auto pb-1 max-w-6xl mx-auto">
           {primaryNav.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -473,6 +578,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
               >
                 <Icon className="w-3.5 h-3.5" />
                 {item.label}
+                {item.id === 'economy' && (economy?.telegramOrders || []).some((order: any) => order.status === 'pending') && (
+                  <span className="ml-0.5 min-w-4 rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white">
+                    {(economy.telegramOrders || []).filter((order: any) => order.status === 'pending').length}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -486,6 +596,76 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
             <button onClick={() => setErrorBanner('')}>
               <X className="w-4 h-4" />
             </button>
+          </div>
+        )}
+
+        {/* QUIZ TEACHER DASHBOARD */}
+        {tab === 'quiz' && (
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-[#007AFF]/15 bg-gradient-to-r from-[#007AFF]/10 to-violet-500/10 p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div><h2 className="text-lg font-bold">Quiz · Student activity</h2><p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">Live presence refreshes every 8 seconds. Activity is shown when the learner opens Quiz.</p></div>
+                <div className="rounded-xl bg-[#34C759]/15 px-3 py-2 text-sm font-bold text-[#34C759]">{quizStudents.filter((u) => u.online).length} online</div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.length}</div><div className="text-[10px] text-slate-500">Students</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.reduce((n, u) => n + (u.completed || 0), 0)}</div><div className="text-[10px] text-slate-500">Lessons done</div></div>
+                <div className="rounded-xl bg-white/70 p-3 dark:bg-black/20"><div className="text-xl font-black">{quizStudents.reduce((n, u) => n + (u.xp || 0), 0)}</div><div className="text-[10px] text-slate-500">Total XP</div></div>
+              </div>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-[1.1fr_.9fr]">
+              <div className="min-w-0 space-y-2">
+                <div className="flex items-center justify-between"><h3 className="text-sm font-bold">Таблица учеников</h3><span className="text-[10px] text-slate-500">Нажми на строку для подробностей</span></div>
+                <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-[#1C1C1E]">
+                  <table className="w-full min-w-[760px] text-left text-xs">
+                    <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th className="px-3 py-3">Ученик</th><th className="px-3 py-3">Статус</th><th className="px-3 py-3">Уровень</th><th className="px-3 py-3">XP</th><th className="px-3 py-3">Уроки</th><th className="px-3 py-3">Время</th><th className="px-3 py-3">Точность</th><th className="px-3 py-3">Последнее занятие</th></tr></thead>
+                    <tbody className="divide-y divide-black/5 dark:divide-white/10">
+                      {quizStudents.map((u:any)=>{const accuracy=Math.round((u.correct||0)/Math.max(1,u.total||0)*100);return <tr key={u.id} onClick={async()=>{setQuizSelectedStudent(u);setQuizActivityLoading(true);try{const d=await apiFetch('/api/admin/quiz/students/'+u.id+'/activity');setQuizActivity(d);}catch{setQuizActivity(null);}finally{setQuizActivityLoading(false);}}} className={`cursor-pointer transition hover:bg-[#007AFF]/5 ${quizSelectedStudent?.id===u.id?'bg-[#007AFF]/10':''}`}>
+                        <td className="px-3 py-3"><div className="flex items-center gap-2"><Avatar name={u.full_name} src={u.avatar_url} size="sm"/><div><div className="font-semibold">{u.full_name}</div><div className="text-[10px] text-slate-500">@{u.username}</div></div></div></td>
+                        <td className="px-3 py-3"><span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold ${u.online?'bg-emerald-500/10 text-emerald-600':'bg-slate-500/10 text-slate-500'}`}><span className={`h-1.5 w-1.5 rounded-full ${u.online?'bg-emerald-500':'bg-slate-400'}`}/>{u.online?'Онлайн':'Офлайн'}</span></td>
+                        <td className="px-3 py-3">{['Beginner','Elementary','Pre-Intermediate','Intermediate','Upper-Intermediate','Pre-IELTS','IELTS'][(u.unlocked_level||0)]||'Beginner'}</td>
+                        <td className="px-3 py-3 font-semibold tabular-nums">{u.xp||0}</td><td className="px-3 py-3 tabular-nums">{u.completed||0}</td><td className="px-3 py-3 tabular-nums">{Math.round((u.study_seconds||0)/60)} мин</td><td className="px-3 py-3"><span className="font-semibold">{accuracy}%</span><div className="mt-1 h-1 w-16 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><div className="h-full bg-emerald-500" style={{width:accuracy+'%'}}/></div></td><td className="max-w-[180px] px-3 py-3"><div className="font-semibold">{u.activity?.topic || u.activity?.status || '—'}</div><div className="mt-1 text-[10px] text-slate-400">{u.last_activity_at || 'Нет данных'}</div></td>
+                      </tr>;})}
+                      {quizStudents.length===0&&<tr><td colSpan={7} className="px-4 py-10 text-center text-slate-500">Пока нет учеников с подтверждёнными аккаунтами.</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-[10px] text-slate-400">Время считается по активным сессиям Quiz. Статус онлайн обновляется каждые 8 секунд.</p>
+              </div>
+              <div className="rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-[#1C1C1E]">
+                {quizSelectedStudent && <section className="mb-4 space-y-3">
+                  <div className="flex items-center justify-between"><h3 className="font-bold">История занятий</h3><span className="text-[10px] text-slate-400">Подробно · по времени</span></div>
+                  {quizActivityLoading ? <div className="rounded-xl bg-slate-100 p-4 text-xs dark:bg-white/5">Загружаем историю…</div> : quizActivity ? <>
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="rounded-xl bg-slate-100 p-3 dark:bg-white/5"><div className="text-lg font-black">{quizActivity.totals?.minutes || 0}</div><div className="text-[9px] text-slate-500">минут</div></div>
+                      <div className="rounded-xl bg-slate-100 p-3 dark:bg-white/5"><div className="text-lg font-black">{quizActivity.totals?.answers || 0}</div><div className="text-[9px] text-slate-500">ответов</div></div>
+                      <div className="rounded-xl bg-slate-100 p-3 dark:bg-white/5"><div className="text-lg font-black">{quizActivity.totals?.wrong || 0}</div><div className="text-[9px] text-slate-500">ошибок</div></div>
+                    </div>
+                    <div className="overflow-hidden rounded-xl border border-black/5 dark:border-white/10">
+                      <div className="bg-slate-100 px-3 py-2 text-xs font-bold dark:bg-white/10">Ответы ученика</div>
+                      <div className="max-h-80 overflow-auto">
+                        <table className="w-full min-w-[620px] text-left text-[10px]">
+                          <thead className="sticky top-0 bg-slate-100 text-slate-500 dark:bg-[#252529]"><tr><th className="px-2 py-2">Время</th><th className="px-2 py-2">Тип</th><th className="px-2 py-2">Задание / вопрос</th><th className="px-2 py-2">Ответ ученика</th><th className="px-2 py-2">Результат</th></tr></thead>
+                          <tbody className="divide-y divide-black/5 dark:divide-white/10">
+                            {(quizActivity.events || []).filter((e:any)=>e.event_type!=='question_view' || !(quizActivity.events || []).some((a:any)=>a.event_type==='answer' && a.session_id===e.session_id && a.question===e.question)).slice(0,80).map((e:any)=><tr key={e.id}>
+                              <td className="whitespace-nowrap px-2 py-2 text-slate-400">{e.created_at}</td>
+                              <td className="px-2 py-2 font-semibold">{e.event_type==='question_view'?'Просмотр':e.event_type==='answer'?'Ответ':e.event_type==='lesson_start'?'Старт':e.event_type==='lesson_complete'?'Финиш':e.event_type==='word_pack'?'Слова':e.event_type==='homework_submit'?'Домашнее задание':e.event_type==='feedback'?'Feedback':e.event_type}</td>
+                              <td className="max-w-[220px] px-2 py-2"><div className="font-medium">{e.topic || e.level_name || 'Упражнение'}</div><div className="mt-1 whitespace-normal text-slate-500">{e.question || e.detail || '—'}</div>{e.event_type==='homework_submit'&&e.detail?<div className="mt-2 whitespace-normal rounded-lg bg-violet-500/10 p-2 text-violet-700 dark:text-violet-200"><b>AI-разбор:</b> {e.detail}</div>:null}</td>
+                              <td className="max-w-[160px] whitespace-normal px-2 py-2">{e.selected_answer || '—'}{e.is_correct===0&&e.correct_answer?<div className="mt-1 text-emerald-600">Верно: {e.correct_answer}</div>:null}</td>
+                              <td className={`whitespace-nowrap px-2 py-2 font-bold ${e.is_correct===1?'text-emerald-500':e.is_correct===0?'text-rose-500':'text-slate-400'}`}>{e.event_type==='answer'?(e.is_correct===1?'Верно':'Ошибка'):e.event_type==='question_view'?'Без ответа':'—'}</td>
+                            </tr>)}
+                            {(quizActivity.events || []).length===0&&<tr><td colSpan={5} className="p-4 text-center text-slate-500">История пока пустая.</td></tr>}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div className="rounded-xl border border-black/5 p-3 dark:border-white/10"><div className="mb-2 text-xs font-bold">Сеансы обучения</div>{(quizActivity.sessions||[]).slice(0,8).map((x:any)=><div key={x.id} className="flex items-center justify-between border-t border-black/5 py-2 text-[10px] dark:border-white/10"><span>{x.started_at}{x.active?' · Сейчас онлайн':''}</span><strong>{Math.round((x.seconds_active||0)/60)} мин</strong></div>)}</div>
+                  </> : <div className="rounded-xl bg-slate-100 p-3 text-xs text-slate-500 dark:bg-white/5">История пока не загружена.</div>}
+                </section>}
+                <h3 className="font-bold">Домашнее задание / сообщение</h3>
+                {quizSelectedStudent ? <><div className="mt-2 flex items-center gap-2 rounded-xl bg-slate-100 p-3 dark:bg-white/5"><Avatar name={quizSelectedStudent.full_name} src={quizSelectedStudent.avatar_url} size="sm"/><div><div className="text-sm font-semibold">{quizSelectedStudent.full_name}</div><div className="text-[10px] text-slate-500">@{quizSelectedStudent.username}</div></div></div><input value={quizMessageTitle} onChange={(e)=>setQuizMessageTitle(e.target.value)} maxLength={90} placeholder="Message title" className="mt-3 h-10 w-full rounded-xl bg-slate-100 px-3 text-xs dark:bg-white/5"/><textarea value={quizMessageBody} onChange={(e)=>setQuizMessageBody(e.target.value)} maxLength={1200} rows={5} placeholder="Напиши задание, тему для повторения, срок сдачи или комментарий…" className="mt-2 w-full resize-y rounded-xl bg-slate-100 p-3 text-xs dark:bg-white/5"/><button disabled={!quizMessageBody.trim() || quizSending} onClick={async()=>{setQuizSending(true);try{await apiFetch('/api/admin/quiz/students/'+quizSelectedStudent.id+'/message',{method:'POST',body:JSON.stringify({title:quizMessageTitle,body:quizMessageBody})});setQuizMessageBody('');setFeedback('Message sent to '+quizSelectedStudent.full_name);setTimeout(()=>setFeedback(''),3000);const d=await apiFetch('/api/admin/quiz/students');setQuizStudents(d.students||[]);}catch(err:any){setErrorBanner(err.message||'Message could not be sent');}finally{setQuizSending(false);}}} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#007AFF] py-3 text-sm font-semibold text-white disabled:opacity-40"><Mail className="h-4 w-4"/>{quizSending?'Sending…':'Send message'}</button><p className="mt-2 text-[10px] text-slate-400">The message appears in the learner’s Quiz inbox and NEX notifications.</p></> : <div className="py-12 text-center text-xs text-slate-500">Select a student to view activity and send a message.</div>}
+              </div>
+            </div>
           </div>
         )}
 
@@ -619,6 +799,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
                   </div>
                 ))
               )}
+            </div>
+
+            <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#1C1C1E] overflow-hidden">
+              <div className="p-4 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <div className="text-sm font-bold">Registration history</div>
+                <div className="text-xs text-slate-500 mt-1">Latest 300 accounts · newest first</div>
+              </div>
+              {registrationHistory.length === 0 ? (
+                <p className="p-5 text-xs text-slate-500">No registrations yet.</p>
+              ) : registrationHistory.map((u) => (
+                <div key={u.id} className="px-4 py-3 border-b last:border-0 border-black/[0.05] dark:border-white/[0.06] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold truncate">{u.full_name} · @{u.username}</div>
+                    <div className="text-[11px] text-slate-500 truncate">{u.phone} · {new Date(u.created_at + 'Z').toLocaleString()}</div>
+                    {u.last_action && <div className="text-[10px] text-slate-400 mt-0.5">{u.last_action.replace('_', ' ')}{u.action_by ? ' by @' + u.action_by : ' · system'}</div>}
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${u.status === 'approved' ? 'bg-green-500/10 text-green-500' : u.status === 'pending' ? 'bg-amber-500/10 text-amber-500' : 'bg-rose-500/10 text-rose-500'}`}>{u.status}</span>
+                </div>
+              ))}
             </div>
           </div>
         )}
@@ -1641,37 +1840,98 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
             </div>
 
             <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 space-y-3">
-              <h3 className="font-semibold text-sm">Payment Transactions ({economy.payments.length})</h3>
-              {economy.payments.length === 0 ? (
-                <p className="text-xs text-slate-500">No payment records yet.</p>
+              <h3 className="font-semibold text-sm">Заявки через Telegram ({economy.telegramOrders?.length || 0})</h3>
+              {!economy.telegramOrders?.length ? (
+                <p className="text-xs text-slate-500">Пока заявок нет.</p>
               ) : (
                 <div className="space-y-2 text-xs">
-                  {economy.payments.map((pt: any) => (
-                    <div key={pt.id} className="p-3 rounded-xl bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-between gap-2">
-                      <div>
-                        <div className="font-semibold">
-                          #{pt.id} · @{pt.username} · {pt.provider.toUpperCase()} · {pt.amount_uzs.toLocaleString()} UZS
+                  {economy.telegramOrders.map((order: any) => (
+                    <div key={order.id} className="rounded-xl bg-[#F2F2F7] p-3 dark:bg-[#2C2C2E]">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold">Заказ #{order.id} · @{order.username}</div>
+                          <div className="mt-1 text-slate-600 dark:text-zinc-300">{order.full_name} · {order.phone}</div>
+                          <div className="mt-1">{order.item_name} · {Number(order.amount_uzs).toLocaleString()} UZS</div>
+                          <div className="mt-1 rounded-lg bg-white/70 px-2 py-1.5 text-slate-700 dark:bg-black/20 dark:text-zinc-200"><b>Зачем покупает:</b> {order.reason || 'Не указал причину'}</div>
+                          <div className="mt-1 text-slate-400">{order.status} · {order.created_at}</div>
                         </div>
-                        <div className="text-slate-400">
-                          {pt.status} {pt.error_message ? `· ${pt.error_message}` : ''}
-                        </div>
+                        {order.status === 'pending' && (
+                          isSenior ? (
+                            <div className="flex shrink-0 gap-2">
+                              <button type="button" onClick={async () => {
+                                if (!window.confirm('Ты проверил оплату заказа #' + order.id + ' во внешнем Telegram-чате? Только после фактической проверки подтверждай.')) return;
+                                try {
+                                  const result = await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'confirm' }) });
+                                  setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'confirmed' } : item) }));
+                                  notifyAction(result.credited ? 'Заказ подтверждён · Stars зачислены' : 'Заказ подтверждён');
+                                } catch (err: any) { setErrorBanner(err.message || 'Не удалось подтвердить заказ'); }
+                              }} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-emerald-500 active:scale-95">Подтвердить</button>
+                              <button type="button" onClick={async () => {
+                                if (!window.confirm('Отклонить заказ #' + order.id + '?')) return;
+                                try {
+                                  await apiFetch('/api/admin/economy/telegram-orders/' + order.id + '/resolve', { method: 'POST', body: JSON.stringify({ action: 'decline' }) });
+                                  setEconomy((prev: any) => ({ ...prev, telegramOrders: prev.telegramOrders.map((item: any) => item.id === order.id ? { ...item, status: 'cancelled' } : item) }));
+                                  notifyAction('Заказ отклонён');
+                                } catch (err: any) { setErrorBanner(err.message || 'Не удалось отклонить заказ'); }
+                              }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-rose-500 active:scale-95">Отклонить</button>
+                            </div>
+                          ) : (
+                            <span className="shrink-0 text-[10px] text-amber-500">Только Admin / Super Admin</span>
+                          )
+                        )}
                       </div>
-                      {pt.status === 'verified' && isSenior && (
-                        <button
-                          onClick={async () => {
-                            await apiFetch(`/api/admin/economy/payments/${pt.id}/refund`, { method: 'POST' });
-                            notifyAction('Refund recorded');
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-[#FF3B30]"
-                        >
-                          Refund
-                        </button>
-                      )}
                     </div>
                   ))}
                 </div>
               )}
             </div>
+
+            <div className="rounded-2xl bg-white p-5 dark:bg-[#1C1C1E] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Marketplace Beta · Заказы ({(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).length})</h3>
+                <select value={marketplaceOrderFilter} onChange={(e)=>setMarketplaceOrderFilter(e.target.value)} className="rounded-lg border border-black/10 bg-transparent px-2 py-2 text-[11px] dark:border-white/10">
+                  <option value="all">Все статусы</option>
+                  <option value="awaiting_payment">Ожидают оплаты</option>
+                  <option value="awaiting_verification">Проверка оплаты</option>
+                  <option value="payment_confirmed">Оплачено</option>
+                  <option value="completed">Выполнено</option>
+                  <option value="rejected">Отклонено</option>
+                  <option value="expired">Истекло</option>
+                </select>
+              </div>
+              {!(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).length ? <p className="text-xs text-slate-500">Заказов с таким статусом нет.</p> : (
+                <div className="space-y-2 text-xs">
+                  {(economy.marketplaceOrders || []).filter((o:any)=>marketplaceOrderFilter==='all'||o.status===marketplaceOrderFilter).map((order: any) => (
+                    <div key={order.id} className="rounded-xl bg-[#F2F2F7] p-3 dark:bg-[#2C2C2E]">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="font-bold">Заказ #{order.id} · {order.service.replaceAll('_', ' ')}</div>
+                          <div className="text-slate-600 dark:text-zinc-300">{order.full_name} · @{order.username} · {order.phone}</div>
+                          <div>Telegram: {order.telegram_username} · Email: {order.email}</div>
+                          {order.steam_login ? <div>Steam login: {order.steam_login} · сумма: {order.steam_amount_usd} USD</div> : null}
+                          {order.quantity ? <div>Stars: {Number(order.quantity).toLocaleString()}</div> : null}
+                          {order.months ? <div>Premium: {order.months} месяцев</div> : null}
+                          <div className="font-bold">{Number(order.amount_uzs).toLocaleString()} UZS</div>
+                          <div className="text-slate-400">{order.status} · {order.created_at}</div>
+                          {order.admin_note ? <div className="text-amber-600">Заметка: {order.admin_note}</div> : null}
+                          {order.email_sent ? <div className="text-emerald-600">Чек отправлен</div> : null}
+                        </div>
+                        {isSenior && order.status !== 'completed' && order.status !== 'rejected' && order.status !== 'expired' ? (
+                          <div className="flex shrink-0 flex-wrap gap-2">
+                            {order.status === 'awaiting_verification' ? <button onClick={() => handleMarketplaceOrderAction(order.id, 'confirm')} className="rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-semibold text-white">Подтвердить оплату</button> : null}
+                            {order.status === 'payment_confirmed' ? <button onClick={() => handleMarketplaceOrderAction(order.id, 'complete')} className="rounded-lg bg-blue-600 px-3 py-2 text-[11px] font-semibold text-white">Выполнено</button> : null}
+                            <button onClick={() => { if (window.confirm('Отклонить заказ #' + order.id + '?')) handleMarketplaceOrderAction(order.id, 'reject'); }} className="rounded-lg bg-rose-600 px-3 py-2 text-[11px] font-semibold text-white">Отклонить</button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+
+
           </div>
         )}
 
@@ -2010,6 +2270,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       )}
 
       {/* User Full Profile, Auth Status, Moderation History & Password Reset Modal */}
+      {tab === 'emails' && (
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-violet-400/15 bg-white dark:bg-[#1C1C1E] p-4">
+            <h2 className="text-sm font-bold">Email verification requests</h2>
+            <p className="mt-1 text-xs text-slate-500">Нажми «Подготовить письмо»: создаётся одноразовый код на 10 минут и открывается Gmail. Письмо нужно отправить вручную.</p>
+          </div>
+          {emailRequests.length === 0 ? <p className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-5 text-sm text-slate-500">Новых запросов пока нет.</p> : emailRequests.map((request) => (
+            <div key={request.id} className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0"><div className="truncate text-sm font-semibold">{request.full_name} · @{request.username}</div><div className="truncate text-xs text-slate-500">{request.email}</div><div className="mt-1 text-[10px] uppercase tracking-wide text-violet-400">{request.status}</div></div>
+              {request.status !== 'verified' && <button type="button" onClick={async () => { const gmailWindow = window.open('about:blank', '_blank'); try { const result = await apiFetch(`/api/admin/email-verifications/${request.id}/prepare`, { method: 'POST' }); if (gmailWindow) { gmailWindow.location.href = result.gmailAppUrl || result.gmailUrl; window.setTimeout(() => { if (!document.hidden && !gmailWindow.closed) gmailWindow.location.href = result.gmailUrl; }, 1400); } else window.location.href = result.gmailAppUrl || result.gmailUrl; notifyAction('Gmail draft prepared · send it manually'); } catch (err: any) { gmailWindow?.close(); setErrorBanner(err.message || 'Could not prepare email'); } }} className="min-h-10 rounded-xl bg-violet-600 px-4 text-xs font-semibold text-white transition hover:bg-violet-500 active:scale-[.99]">Подготовить письмо в Gmail</button>}
+            </div>
+          ))}
+        </div>
+      )}
+
       {selectedUser && (
         <div
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
