@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Activity, AlertCircle, ArrowRight, AudioLines, CheckCircle2, ChevronRight, Gauge, Languages, Mic, RefreshCw, Sparkles, Square, Volume2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import '../nex-speaking.css';
 
 type LearningLanguage = 'en' | 'ja' | 'ko';
 type SpeakingIssue = { category: string; heard: string; better: string; reason: string };
