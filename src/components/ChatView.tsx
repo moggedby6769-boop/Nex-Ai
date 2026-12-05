@@ -320,7 +320,45 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const messageListRef = useRef<HTMLDivElement | null>(null);
   const chatScreenRef = useRef<HTMLDivElement | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
-  useEffect(()=>{const root=document.documentElement,viewport=window.visualViewport;const sync=()=>{root.style.setProperty('--nex-visual-viewport-height',(viewport?.height||window.innerHeight)+'px');root.style.setProperty('--nex-visual-viewport-offset',(viewport?.offsetTop||0)+'px');if(document.activeElement?.classList.contains('nex-chat-message-input')){const list=messageListRef.current;if(list)list.scrollTop=list.scrollHeight;}};sync();viewport?.addEventListener('resize',sync);viewport?.addEventListener('scroll',sync);window.addEventListener('resize',sync);return()=>{viewport?.removeEventListener('resize',sync);viewport?.removeEventListener('scroll',sync);window.removeEventListener('resize',sync);root.style.removeProperty('--nex-visual-viewport-height');root.style.removeProperty('--nex-visual-viewport-offset');};},[]);
+  useEffect(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const syncViewport = () => {
+      const visibleHeight = viewport?.height || window.innerHeight;
+      const offsetTop = viewport?.offsetTop || 0;
+      root.style.setProperty('--nex-visual-viewport-height', visibleHeight + 'px');
+      root.style.setProperty('--nex-visual-viewport-offset', offsetTop + 'px');
+      const keyboardOpen = Boolean(viewport && window.innerHeight - visibleHeight > 110);
+      document.body.classList.toggle('nex-keyboard-open', keyboardOpen);
+      document.querySelector('.nex-app-shell')?.classList.toggle('nex-keyboard-open', keyboardOpen);
+      if (document.activeElement?.classList.contains('nex-chat-message-input')) {
+        requestAnimationFrame(() => {
+          const list = messageListRef.current;
+          if (list) list.scrollTop = list.scrollHeight;
+        });
+      }
+    };
+    syncViewport();
+    viewport?.addEventListener('resize', syncViewport);
+    viewport?.addEventListener('scroll', syncViewport);
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      viewport?.removeEventListener('resize', syncViewport);
+      viewport?.removeEventListener('scroll', syncViewport);
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      document.body.classList.remove('nex-keyboard-open');
+      document.querySelector('.nex-app-shell')?.classList.remove('nex-keyboard-open');
+      root.style.removeProperty('--nex-visual-viewport-height');
+      root.style.removeProperty('--nex-visual-viewport-offset');
+    };
+  }, []);
+  useEffect(() => {
+    const list = messageListRef.current;
+    if (!list) return;
+    requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+  }, [chat.id, messages.length]);
   useEffect(() => {
     setText(chat.draft_text || '');
     setReplyTo(null);
