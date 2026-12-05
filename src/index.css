@@ -7803,3 +7803,26 @@ html, body, #root {
   height:calc(var(--nex-stable-app-height,100svh) - var(--nex-safe-top,env(safe-area-inset-top,0px)) - 20px)!important;
   padding-top:0!important;
 }
+
+/* NEX viewport authority — final override for iOS safe areas and full-height Quiz. */
+:root { --nex-safe-top: env(safe-area-inset-top, 0px); --nex-safe-bottom: env(safe-area-inset-bottom, 0px); }
+html, body, #root { width:100%!important; height:100%!important; min-height:100%!important; max-height:none!important; margin:0!important; overflow:hidden!important; }
+body { position:fixed!important; inset:0!important; }
+#root { height:100dvh!important; min-height:100dvh!important; }
+.nex-app-shell { position:relative!important; display:flex!important; flex-direction:column!important; width:100%!important; height:100dvh!important; min-height:100dvh!important; max-height:100dvh!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
+.nex-app-shell > .relative.z-10.flex-1 { position:relative!important; display:flex!important; flex:1 1 0%!important; width:100%!important; height:0!important; min-height:0!important; max-height:none!important; padding:0!important; overflow:hidden!important; }
+/* Quiz fills the complete app stage; the top safe-area is applied exactly once. */
+.nex-app-shell .nex-quiz-view { position:absolute!important; inset:var(--nex-safe-top) 0 0 0!important; width:100%!important; height:auto!important; min-height:0!important; max-height:none!important; margin:0!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
+.nex-quiz-view > header { flex:0 0 58px!important; min-height:58px!important; padding-top:8px!important; padding-bottom:8px!important; box-sizing:border-box!important; }
+.nex-quiz-view > main { display:block!important; flex:1 1 0%!important; width:100%!important; height:0!important; min-height:0!important; max-height:none!important; overflow-x:hidden!important; overflow-y:auto!important; overscroll-behavior-y:contain!important; padding:12px 16px calc(var(--nex-dock-height,62px) + max(14px,var(--nex-safe-bottom)) + 16px)!important; -webkit-overflow-scrolling:touch!important; box-sizing:border-box!important; }
+.nex-quiz-view > main > .nex-quiz-screen { width:100%!important; min-width:0!important; margin-inline:auto!important; }
+/* Speaking uses one fixed viewport; only long result details may scroll internally. */
+.nex-quiz-view.is-speaking > main { display:flex!important; flex-direction:column!important; overflow:hidden!important; padding:8px 12px max(8px,var(--nex-safe-bottom))!important; }
+.nex-quiz-view.is-speaking > main > .nex-quiz-screen { display:flex!important; flex:1 1 0%!important; flex-direction:column!important; min-height:0!important; height:100%!important; max-height:100%!important; }
+.nex-quiz-view.is-speaking .nex-speaking-view { display:flex!important; flex:1 1 0%!important; width:100%!important; height:100%!important; min-height:0!important; max-height:100%!important; overflow:hidden!important; padding:0!important; }
+.nex-quiz-view.is-speaking .nex-speaking-results { min-height:0!important; overflow:auto!important; overscroll-behavior:contain!important; scrollbar-width:none; }
+.nex-quiz-view.is-speaking .nex-speaking-results::-webkit-scrollbar { display:none; }
+.nex-quiz-home, .nex-quiz-home > .nex-quiz-language-hero { position:relative!important; transform-origin:center top; }
+.nex-quiz-language-hero { margin-top:0!important; scroll-margin-top:12px; }
+@media(max-height:740px) { .nex-quiz-view > main { padding-top:8px!important; } .nex-quiz-view.is-speaking > main { padding-top:5px!important; } }
+@media(prefers-reduced-motion:reduce) { .nex-quiz-view *, .nex-quiz-view *:before, .nex-quiz-view *:after { scroll-behavior:auto!important; } }
