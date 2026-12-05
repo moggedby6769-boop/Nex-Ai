@@ -7791,3 +7791,15 @@ html, body, #root {
   height: 100% !important;
   max-height: 100% !important;
 }
+
+
+/* Stable 20px content offset without adding padding to the fixed-height app shell.
+   The shared dock remains anchored to the physical safe-area baseline. */
+.nex-app-shell { padding-top:0!important; }
+.nex-app-shell > .relative.z-10.flex-1 { padding-top:20px!important;box-sizing:border-box!important; }
+.nex-app-shell > .relative.z-10.flex-1:has(.nex-quiz-view) { padding-top:0!important; }
+.nex-app-shell .nex-quiz-view {
+  top:calc(var(--nex-safe-top,env(safe-area-inset-top,0px)) + 20px)!important;
+  height:calc(var(--nex-stable-app-height,100svh) - var(--nex-safe-top,env(safe-area-inset-top,0px)) - 20px)!important;
+  padding-top:0!important;
+}

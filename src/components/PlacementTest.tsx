@@ -84,7 +84,7 @@ export function PlacementTest({onClose,onStartLevel,language='en'}:{onClose:()=>
   };
   const restart = () => { localStorage.removeItem(storageKey); setStarted(true); setIndex(0); setAnswers([]); setSelected(null); setResult(null); };
 
-  return <div className="nex-placement-overlay fixed inset-0 z-[140] overflow-y-auto bg-[#0b1220] text-white">
+  return <div data-learning-language={language} className="nex-placement-overlay fixed inset-0 z-[140] overflow-y-auto bg-[#0b1220] text-white">
     <div className="mx-auto min-h-full w-full max-w-2xl px-4 pb-10 pt-[max(18px,env(safe-area-inset-top))]">
       <header className="flex items-center justify-between gap-3">
         <button onClick={onClose} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-semibold text-white/65"><ArrowLeft size={15}/> Назад</button>

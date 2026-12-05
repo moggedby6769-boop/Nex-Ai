@@ -384,3 +384,88 @@
 @keyframes nexHandoffContent { 0%,12%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}55%{opacity:.78;transform:translateY(-4px) scale(.99);filter:blur(1px)}100%{opacity:0;transform:translateY(-18px) scale(.975);filter:blur(8px)} }
 @keyframes nexQuizHomeUnderlay { 0%{opacity:.08;transform:translateY(18px) scale(.99);filter:blur(7px)}48%{opacity:.58;transform:translateY(5px) scale(.997);filter:blur(2px)}78%{opacity:.94;transform:none;filter:blur(0)}100%{opacity:1;transform:none;filter:none} }
 @media(prefers-reduced-motion:reduce) { .nex-quiz-language-hero,.nex-language-intro.is-entering .nex-language-intro-content,.nex-language-intro.is-leaving .nex-language-intro-content,.nex-quiz-home-enter,.nex-onboarding-handoff,.nex-onboarding-handoff-content { animation-duration:.01ms!important;transition-duration:.01ms!important; } }
+
+
+/* Complete language-aware Quiz system: lessons, levels, tests, dictionary and progress screens. */
+.nex-quiz-view[data-learning-language="en"] { --quiz-accent:#8eb7ff; --quiz-accent-rgb:142,183,255; --quiz-accent-wash:rgba(74,132,255,.13); --quiz-accent-line:rgba(142,183,255,.27); --quiz-accent-strong:#c2d8ff; }
+.nex-quiz-view[data-learning-language="ja"] { --quiz-accent:#ff9fbd; --quiz-accent-rgb:255,159,189; --quiz-accent-wash:rgba(244,91,137,.13); --quiz-accent-line:rgba(255,159,189,.28); --quiz-accent-strong:#ffd0df; }
+.nex-quiz-view[data-learning-language="ko"] { --quiz-accent:#76dce8; --quiz-accent-rgb:118,220,232; --quiz-accent-wash:rgba(45,190,210,.13); --quiz-accent-line:rgba(118,220,232,.28); --quiz-accent-strong:#c4f8fc; }
+
+/* Screen changes use one shared motion system, with a distinct movement per course. */
+.nex-quiz-view .nex-quiz-screen { animation:nexQuizScreenIn .46s cubic-bezier(.2,.78,.2,1) both!important; transform-origin:50% 12%; }
+.nex-quiz-view[data-learning-language="ja"] .nex-quiz-screen { animation-name:nexQuizScreenJapanese!important; }
+.nex-quiz-view[data-learning-language="ko"] .nex-quiz-screen { animation-name:nexQuizScreenKorean!important; }
+@keyframes nexQuizScreenIn { from{opacity:0;transform:translate3d(0,14px,0) scale(.988);filter:blur(4px)}to{opacity:1;transform:none;filter:blur(0)} }
+@keyframes nexQuizScreenJapanese { from{opacity:0;transform:translate3d(12px,5px,0) scale(.985);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)} }
+@keyframes nexQuizScreenKorean { from{opacity:0;transform:translate3d(0,10px,0) scale(.975);filter:blur(3px)}to{opacity:1;transform:none;filter:blur(0)} }
+
+/* Cards across every tab inherit the current language identity without recoloring answer feedback. */
+.nex-quiz-view main .rounded-2xl.border,
+.nex-quiz-view main .rounded-\[24px\].border,
+.nex-quiz-view main .rounded-\[26px\].border,
+.nex-quiz-view main .rounded-\[28px\].border {
+  border-color:var(--quiz-accent-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+}
+.nex-quiz-view main h1,
+.nex-quiz-view main h2 { text-wrap:balance; }
+.nex-quiz-view main .text-cyan-200,
+.nex-quiz-view main .text-cyan-100,
+.nex-quiz-view main .text-violet-200,
+.nex-quiz-view main .text-violet-100 { color:var(--quiz-accent-strong)!important; }
+.nex-quiz-view main .bg-cyan-300\/\[0\.07\],
+.nex-quiz-view main .bg-cyan-200\/\[0\.06\],
+.nex-quiz-view main .bg-violet-300\/10,
+.nex-quiz-view main .bg-violet-500\/10 { background:var(--quiz-accent-wash)!important; }
+.nex-quiz-view main button:not(:disabled) { -webkit-tap-highlight-color:transparent; transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s ease,background-color .2s ease,box-shadow .2s ease,color .2s ease; }
+.nex-quiz-view main button:active:not(:disabled) { transform:scale(.975); }
+.nex-quiz-view main button:focus-visible { outline:2px solid var(--quiz-accent);outline-offset:3px; }
+.nex-quiz-view main button:not(:disabled):hover { border-color:var(--quiz-accent-line); }
+.nex-quiz-view main .rounded-2xl.bg-white\/\[0\.04\],
+.nex-quiz-view main .rounded-2xl.bg-white\/\[0\.045\],
+.nex-quiz-view main .rounded-2xl.bg-white\/\[0\.05\] { background:linear-gradient(145deg,var(--quiz-accent-wash),rgba(255,255,255,.025))!important; }
+
+/* Learning path and topic cards. */
+.nex-quiz-view main .nex-quiz-level-card,
+.nex-quiz-view main [class*="level-card"] { border-color:var(--quiz-accent-line)!important; }
+.nex-quiz-view main .nex-quiz-level-card:active { box-shadow:0 0 26px var(--quiz-accent-wash); }
+.nex-quiz-view main .nex-quiz-screen .h-2.overflow-hidden.rounded-full { background:rgba(255,255,255,.09); }
+.nex-quiz-view main .nex-quiz-screen .h-2.overflow-hidden.rounded-full > div { background:linear-gradient(90deg,var(--quiz-accent),rgba(255,255,255,.92))!important;box-shadow:0 0 16px var(--quiz-accent-wash); }
+
+/* Lesson question flow: premium glass question surface and clear selection states. */
+.nex-quiz-view main .nex-quiz-screen .rounded-\[26px\].border.bg-white\/\[0\.045\] {
+  background:radial-gradient(ellipse at 100% 0%,var(--quiz-accent-wash),transparent 58%),rgba(255,255,255,.035)!important;
+  border-color:var(--quiz-accent-line)!important;
+  box-shadow:0 18px 46px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.nex-quiz-view main .nex-quiz-screen .rounded-xl.border:has(> span:first-child),
+.nex-quiz-view main .nex-quiz-screen button.flex.w-full.items-center.gap-3.rounded-xl.border {
+  border-color:rgba(var(--quiz-accent-rgb),.22);
+}
+.nex-quiz-view main .nex-quiz-screen button.flex.w-full.items-center.gap-3.rounded-xl.border:active:not(:disabled) {
+  box-shadow:0 0 0 1px var(--quiz-accent-line),0 8px 26px var(--quiz-accent-wash);
+}
+
+/* Placement test gets the exact same language palette and a layered entrance. */
+.nex-placement-overlay[data-learning-language="en"] { --test-accent:#8eb7ff;--test-wash:rgba(74,132,255,.14);--test-line:rgba(142,183,255,.3); }
+.nex-placement-overlay[data-learning-language="ja"] { --test-accent:#ff9fbd;--test-wash:rgba(244,91,137,.14);--test-line:rgba(255,159,189,.32); }
+.nex-placement-overlay[data-learning-language="ko"] { --test-accent:#76dce8;--test-wash:rgba(45,190,210,.14);--test-line:rgba(118,220,232,.32); }
+.nex-placement-overlay { background:radial-gradient(ellipse at 50% -10%,var(--test-wash),transparent 55%),#08090d!important;animation:nexPlacementIn .42s cubic-bezier(.2,.8,.2,1) both; }
+.nex-placement-overlay header { position:sticky;top:0;z-index:5;padding:8px 0 12px;background:linear-gradient(#08090d 75%,transparent); }
+.nex-placement-overlay header > div { color:var(--test-accent)!important; }
+.nex-placement-overlay section > .rounded-\[28px\],
+.nex-placement-overlay section > .rounded-\[26px\] { border-color:var(--test-line)!important;background:radial-gradient(ellipse at 100% 0%,var(--test-wash),transparent 58%),linear-gradient(145deg,#141720,#0d0e13)!important;box-shadow:0 20px 60px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.06); }
+.nex-placement-overlay button:not(:disabled) { transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.nex-placement-overlay button:active:not(:disabled) { transform:scale(.975); }
+.nex-placement-overlay button:focus-visible { outline-color:var(--test-accent)!important; }
+.nex-placement-overlay .bg-gradient-to-r.from-cyan-500.to-violet-500 { background:linear-gradient(105deg,#fff,var(--test-accent))!important;color:#090a0d!important;box-shadow:0 12px 32px var(--test-wash); }
+.nex-placement-overlay .text-cyan-200,
+.nex-placement-overlay .text-cyan-100 { color:var(--test-accent)!important; }
+.nex-placement-overlay .border-cyan-200\/10,
+.nex-placement-overlay .border-cyan-200\/15 { border-color:var(--test-line)!important; }
+.nex-placement-overlay .bg-cyan-300\/10,
+.nex-placement-overlay .bg-cyan-200\/\[0\.06\] { background:var(--test-wash)!important; }
+.nex-placement-overlay .nex-placement-answer-selected { border-color:var(--test-accent)!important;box-shadow:0 0 0 1px var(--test-line),0 8px 24px var(--test-wash); }
+@media(prefers-reduced-motion:reduce) {
+ .nex-quiz-view .nex-quiz-screen,.nex-placement-overlay,.nex-placement-overlay * { animation-duration:.01ms!important;transition-duration:.01ms!important; }
+}
