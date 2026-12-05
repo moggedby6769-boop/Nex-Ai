@@ -56,7 +56,6 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [analysis, setAnalysis] = useState<SpeakingAnalysis | null>(null);
-  const [teacherReviewConsent, setTeacherReviewConsent] = useState(false);
   const [error, setError] = useState('');
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -127,7 +126,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       if (audioBase64.length > 1700000) throw new Error('Запись слишком большая. Попробуй ответить короче — до 30–40 секунд.');
       const response = await apiFetch('/api/quiz/speaking', {
         method: 'POST',
-        body: JSON.stringify({ language, level, question: question.prompt, mimeType: audioBlob.type || 'audio/webm', audioBase64, durationSeconds: seconds, shareWithTeacher: teacherReviewConsent })
+        body: JSON.stringify({ language, level, question: question.prompt, mimeType: audioBlob.type || 'audio/webm', audioBase64, durationSeconds: seconds })
       });
       setAnalysis(response.analysis as SpeakingAnalysis);
     } catch (err: any) {
@@ -136,7 +135,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   };
   const nextQuestion = () => {
     setQuestionIndex(current => (current + 1) % QUESTION_BANK[language].length);
-    setAnalysis(null); setAudioBlob(null); setError(''); setSeconds(0); setTeacherReviewConsent(false);
+    setAnalysis(null); setAudioBlob(null); setError(''); setSeconds(0);
   };
   const scores = analysis ? Object.values(analysis.scores || {}).filter(value => typeof value === 'number') : [];
   const average = scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0;
@@ -150,8 +149,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       <button type="button" className="nex-speaking-next-question" onClick={nextQuestion} disabled={recording || analysing}><RefreshCw size={13}/> Другой вопрос</button>
     </article>
     {!analysis && <div className="nex-speaking-recorder">
-      <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Готово к проверке' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Запись останется только для этой проверки' : 'Лучше ответить полными предложениями'}</small></div>
-      {audioBlob && !analysing && <div className="nex-speaking-share-consent"><button type="button" onClick={()=>setTeacherReviewConsent(value=>{if(value)return false;return window.confirm('Разрешить администратору NEX прослушать эту запись? Это не связано с доступом к микрофону.')})}>{teacherReviewConsent?'✓ Запись доступна преподавателю':'Разрешить преподавателю прослушать'}</button><small>По умолчанию запись не сохраняется для преподавателя.</small></div>}
+      <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Готово к проверке' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Запись готова к отправке в Gemini' : 'Лучше ответить полными предложениями'}</small></div>
       <div className={'nex-speaking-mic-wrap' + (recording ? ' is-recording' : '')}><span className="nex-speaking-mic-ring ring-one"/><span className="nex-speaking-mic-ring ring-two"/>
         <button type="button" className="nex-speaking-mic-button" onClick={recording ? stopRecording : audioBlob ? analyseRecording : startRecording} disabled={analysing} aria-label={recording ? 'Остановить запись' : audioBlob ? 'Проанализировать ответ' : 'Начать запись'}>
           {recording ? <Square size={26} fill="currentColor"/> : audioBlob ? analysing ? <AudioLines size={29}/> : <Sparkles size={28}/> : <Mic size={31}/>}
@@ -173,6 +171,6 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
       <p className="nex-speaking-disclaimer">Оценка ориентировочная, не является официальным результатом IELTS, JLPT или TOPIK. Акцент сам по себе не считается ошибкой — важна понятность речи.</p>
     </div>}
     {error && <div role="alert" className="nex-speaking-error"><AlertCircle size={16}/>{error}</div>}
-    {!analysis && <p className="nex-speaking-privacy">Запись отправляется в Gemini для проверки. Для преподавателя она сохраняется только после отдельного подтверждения.</p>}
+    {!analysis && <p className="nex-speaking-privacy">Аудио отправляется в Gemini для анализа ответа. После проверки аудиофайл не сохраняется в NEX.</p>}
   </section>;
 }
