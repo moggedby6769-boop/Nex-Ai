@@ -143,7 +143,22 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   const renderTranscript = () => {
     const source = analysis?.transcript || '';
     if (!source) return null;
-    const escapePattern = (value: string) => value.replace(/[.*+?^${}()|[\\]\\]/g, '\\  return <section className={'nex-speaking-view tone-' + meta.accent}>');
+    const lower = source.toLocaleLowerCase();
+    const nodes: React.ReactNode[] = [];
+    let cursor = 0;
+    (analysis?.issues || []).forEach((issue, issueIndex) => {
+      const target = String(issue.heard || '').trim();
+      if (!target) return;
+      const found = lower.indexOf(target.toLocaleLowerCase(), cursor);
+      if (found < 0) return;
+      if (found > cursor) nodes.push(source.slice(cursor, found));
+      nodes.push(<mark className="nex-speaking-error-mark" key={issueIndex}>{source.slice(found, found + target.length)}</mark>);
+      cursor = found + target.length;
+    });
+    if (cursor < source.length) nodes.push(source.slice(cursor));
+    return nodes.length ? nodes : source;
+  };
+  return <section className={'nex-speaking-view tone-' + meta.accent}>');
     let fragments: React.ReactNode[] = [source];
     (analysis?.issues || []).forEach((issue, issueIndex) => {
       const target = String(issue.heard || '').trim();
