@@ -281,7 +281,6 @@ export function createPostgresQuizRouter(pool: Pool) {
     const language=req.body?.language==='ja'||req.body?.language==='ko'?req.body.language:'en';
     const level=String(req.body?.level||'Beginner').slice(0,40);
     const question=String(req.body?.question||'').trim().slice(0,500);
-    const shareWithTeacher=req.body?.shareWithTeacher===true;
     const durationSeconds=Math.max(0,Math.min(45,Math.floor(Number(req.body?.durationSeconds)||0)));
     const mimeType=String(req.body?.mimeType||'audio/webm').split(';')[0].toLowerCase();
     const audioBase64=String(req.body?.audioBase64||'').replace(/^data:[^,]+,/,'');
@@ -302,22 +301,23 @@ export function createPostgresQuizRouter(pool: Pool) {
       if(!apiKey) return res.status(503).json({error:'AI-анализ голоса сейчас недоступен: серверный Gemini API key не настроен.'});
       const languageName=language==='ja'?'Japanese':language==='ko'?'Korean':'English';
       const prompt=[
-        'You are NEX Speaking examiner and a careful pronunciation coach. Listen to the attached learner audio; do not infer pronunciation from text alone.',
-        'Target language: '+languageName+'. Learner level: '+level+'. Exam question: '+question,
-        'Reply in Russian. Assess the actual audio: target-language match, pronunciation and sound clarity, fluency/pauses, grammar, vocabulary and comprehensibility.',
-        'Do not penalize a non-native accent when speech is understandable. Identify a specific pronunciation error only when clearly audible; never invent phoneme mistakes. If audio is noisy, too short or unclear, lower audioConfidence and explain the limitation rather than guessing.',
-        'If the learner uses another language or mixes languages, identify that accurately and give a kind, specific correction. Preserve Japanese kana/kanji and Korean Hangul in examples.',
-        'Return ONLY valid JSON with this schema: {"overall":"short Russian summary","detectedLanguage":"language name in Russian","languageMatch":true,"transcript":"what was actually heard","scores":{"pronunciation":0,"fluency":0,"grammar":0,"vocabulary":0,"clarity":0},"strengths":["..."],"issues":[{"category":"произношение/грамматика/лексика/язык","heard":"exact short fragment or sound issue","better":"better target-language form","reason":"Russian explanation"}],"improvedAnswer":"a natural improved answer in the target language","estimatedLevel":"careful approximate level or insufficient data","nextPractice":"one practical next exercise in Russian","audioConfidence":"high|medium|low"}.',
-        'Scores are 0-100 and reflect this short sample only, not an official IELTS/JLPT/TOPIK result. Use at most 5 real issues and 3 strengths. If the sample is too short for reliable scoring, say so in overall and estimatedLevel. Never fabricate a transcript or claim certainty about inaudible details.'
+        'You are NEX Speaking examiner and a supportive multilingual language tutor. Listen carefully to the attached audio. First identify the language the learner actually speaks; never assume it matches the course language.',
+        'Target language: '+languageName+'. Learner level: '+level+'. Practice question in the target language: '+question,
+        'Always reply in Russian. The learner is allowed to answer in Russian while studying Japanese or Korean, especially at beginner level. If the learner answers in Russian, transcribe the Russian speech accurately, understand the intended meaning, briefly explain it in Russian, and provide a natural answer expressing the same meaning in the target language. Do not reject the answer or call the audio unclear merely because it is Russian. For Japanese include kana/kanji and romaji; for Korean use Hangul and a simple pronunciation guide.',
+        'If the learner answers in the target language, assess the actual spoken language, pronunciation, clarity, fluency, grammar and vocabulary. If they answer in another language, assess intelligibility and fluency of what they actually said, but do not invent target-language pronunciation or grammar errors. Explain one or two useful ways to express their idea in the target language.',
+        'Do not penalize a non-native accent when speech is understandable. Identify a specific pronunciation error only when clearly audible; never invent errors. If audio is genuinely noisy, too short or unclear, lower audioConfidence and explain the limitation rather than guessing.',
+        'Set languageMatch true only when the learner actually speaks the target language. detectedLanguage must name the language heard. transcript must preserve the actual words spoken, including Russian. improvedAnswer must be a natural target-language answer; when the learner spoke Russian, translate their meaning into the target language and add pronunciation/reading help plus Russian meaning.',
+        'Return ONLY valid JSON with this schema: {"overall":"short Russian summary and explain if Russian answer was understood","detectedLanguage":"language name in Russian","languageMatch":true,"transcript":"what was actually heard","scores":{"pronunciation":0,"fluency":0,"grammar":0,"vocabulary":0,"clarity":0},"strengths":["..."],"issues":[{"category":"произношение/грамматика/лексика/язык","heard":"exact short fragment or sound issue","better":"better target-language form","reason":"Russian explanation"}],"improvedAnswer":"target-language version with reading help and Russian meaning where useful","estimatedLevel":"careful approximate level or insufficient data","nextPractice":"one practical next exercise in Russian","audioConfidence":"high|medium|low"}.',
+        'Scores are 0-100 and reflect this short sample only, not an official IELTS/JLPT/TOPIK result. If the answer is in Russian, do not grade Japanese/Korean grammar or pronunciation as if the learner attempted it; score only audible speech clarity and fluency, and state this in overall. Use at most 5 real issues and 3 strengths. Never fabricate a transcript or claim certainty about inaudible details.'
       ].join('\n\n');
       const ai=new GoogleGenAI({apiKey});
       let generated:any;
       try {
-        generated=await ai.models.generateContent({model:'gemini-2.5-flash',config:{responseMimeType:'application/json'},contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType,data:audioBase64}}]}]});
+        generated=await ai.models.generateContent({model:'gemini-3.8-flash',config:{responseMimeType:'application/json'},contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType,data:audioBase64}}]}]});
       } catch(primaryError:any) {
         const status=Number(primaryError?.status||primaryError?.code||0);
         if(![400,404,429].includes(status)&&!String(primaryError?.message||'').includes('RESOURCE_EXHAUSTED')) throw primaryError;
-        generated=await ai.models.generateContent({model:'gemini-2.5-flash-lite',config:{responseMimeType:'application/json'},contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType,data:audioBase64}}]}]});
+        generated=await ai.models.generateContent({model:'gemini-3.5-flash-lite',config:{responseMimeType:'application/json'},contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType,data:audioBase64}}]}]});
       }
       const raw=String(generated.text||'').trim();
       const match=raw.match(/\{[\s\S]*\}/);
@@ -337,17 +337,20 @@ export function createPostgresQuizRouter(pool: Pool) {
         nextPractice:String(parsed.nextPractice||'Повтори ответ ещё раз, стараясь говорить полными предложениями.').slice(0,400),
         audioConfidence:['high','medium','low'].includes(parsed.audioConfidence)?parsed.audioConfidence:'medium',
       };
-      if(shareWithTeacher){
-        await pool.query("DELETE FROM quiz_speaking_submissions WHERE created_at::timestamptz < NOW()-INTERVAL '30 days'");
-        await pool.query("INSERT INTO quiz_speaking_submissions (user_id,language,level_name,question,mime_type,audio_blob,duration_seconds,analysis_json,teacher_review_consent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1)",[userId,language,level,question,mimeType,audioBytes,durationSeconds,JSON.stringify(analysis)]);
-      }
+      await pool.query("DELETE FROM quiz_speaking_submissions WHERE created_at::timestamptz < NOW()-INTERVAL '30 days'");
+      await pool.query("INSERT INTO quiz_speaking_submissions (user_id,language,level_name,question,mime_type,audio_blob,duration_seconds,analysis_json,teacher_review_consent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1)",[userId,language,level,question,mimeType,audioBytes,durationSeconds,JSON.stringify(analysis)]);
       await pool.query("INSERT INTO quiz_events (user_id,session_id,event_type,level_name,topic,question,selected_answer,detail) VALUES ($1,NULL,'speaking_submit',$2,$3,$4,$5,$6)",[userId,level,language,question,analysis.transcript.slice(0,500),JSON.stringify(analysis).slice(0,1200)]);
       const usedNow=await pool.query("SELECT COUNT(*)::int AS count FROM quiz_events WHERE user_id=$1 AND event_type='speaking_submit' AND created_at::timestamptz::date=CURRENT_DATE",[userId]);
       return res.json({analysis,live:true,remainingFreeChecks:premium?null:Math.max(0,2-Number(usedNow.rows[0]?.count||0))});
     } catch(error:any) {
       const status=Number(error?.status||error?.code||0);
-      if(status===429||String(error?.message||'').includes('RESOURCE_EXHAUSTED')) return res.status(429).json({error:'Дневной лимит Gemini исчерпан. Попробуй позже.'});
-      return res.status(503).json({error:'Не удалось проанализировать голос. Попробуй позже.'});
+      const message=String(error?.message||'');
+      console.warn('[quiz/speaking] Gemini or audio persistence failed:',status||'no-status',message.slice(0,400));
+      if(status===429||message.includes('RESOURCE_EXHAUSTED')) return res.status(429).json({error:'Gemini временно исчерпал лимит запросов. Попробуй позже.'});
+      if(status===401||status===403||message.includes('API_KEY_INVALID')||message.includes('PERMISSION_DENIED')) return res.status(503).json({error:'Gemini отклонил API-ключ. Проверь GEMINI_API_KEY в Railway.'});
+      if(status===404||message.includes('MODEL_NOT_FOUND')) return res.status(503).json({error:'Gemini не нашёл модель анализа речи. Проверь доступность Gemini 3.8 Flash для этого ключа.'});
+      if(status===400) return res.status(400).json({error:'Gemini не принял аудиофайл. Попробуй записать ответ ещё раз.'});
+      return res.status(503).json({error:'Speaking не завершил обработку. Подробная причина записана в лог сервера Railway.'});
     }
   });
 
