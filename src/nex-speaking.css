@@ -70,8 +70,8 @@
 
 /* NEX Speaking — compact, fixed-screen practice and report layout */
 .nex-speaking-view{
-  height:100%;
-  max-height:calc(100dvh - 184px);
+  height:calc(100dvh - var(--nex-app-chrome-height, 184px));
+  max-height:calc(100dvh - var(--nex-app-chrome-height, 184px));
   min-height:0;
   overflow:hidden;
   padding:2px 0 4px;
@@ -110,6 +110,7 @@
 .nex-speaking-analyse-button{max-width:290px;margin:5px 0 0;padding:10px 14px;border-radius:13px;font-size:11px}
 .nex-speaking-thinking{margin-top:5px;font-size:11px}
 .nex-speaking-results{
+  flex:1;
   min-height:0;
   overflow:hidden;
   display:grid;
