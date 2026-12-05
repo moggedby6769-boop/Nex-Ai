@@ -682,6 +682,8 @@ export function initDatabase() {
   ensureColumn('users', 'last_login_at', `TEXT`);
   ensureColumn('users', 'suspended_until', `TEXT`);
   ensureColumn('users', 'suspension_reason', `TEXT NOT NULL DEFAULT ''`);
+  ensureColumn('users', 'learning_language', `TEXT NOT NULL DEFAULT 'en'`);
+  ensureColumn('users', 'quiz_onboarding_version', `INTEGER NOT NULL DEFAULT 0`);
   ensureColumn('messages', 'client_msg_id', `TEXT`);
   ensureColumn('chat_members', 'chat_theme_json', `TEXT NOT NULL DEFAULT '{}'`);
   ensureColumn('stories', 'settings_json', `TEXT NOT NULL DEFAULT '{}'`);

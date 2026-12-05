@@ -306,7 +306,7 @@ export function createPostgresAdminRouter(pool: Pool) {
     if(!['en','ja','ko'].includes(language))return res.status(400).json({error:'Choose English, Japanese or Korean.'});
     try {
       const updated=await pool.query(
-        "UPDATE users SET learning_language=$1,quiz_onboarding_version=COALESCE(quiz_onboarding_version,0)+1,updated_at=NOW()::text WHERE id=$2 AND role='user' AND status='approved' RETURNING id,learning_language,quiz_onboarding_version",
+        "UPDATE users SET learning_language=$1,quiz_onboarding_version=COALESCE(quiz_onboarding_version,0)+1,updated_at=NOW()::text WHERE id=$2 AND status='approved' RETURNING id,role,learning_language,quiz_onboarding_version",
         [language,studentId],
       );
       if(!updated.rows[0])return res.status(404).json({error:'Student not found.'});

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { createPortal } from 'react-dom';
 import { formatNexDateTime } from '../lib/dateFormat';
 import { apiFetch } from '../lib/api';
 import { PlacementTest } from './PlacementTest';
@@ -177,6 +178,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
   const [isAdmin, setIsAdmin] = useState(false);
   const [showOwnLanguagePicker, setShowOwnLanguagePicker] = useState(false);
   const [ownLanguageSaving, setOwnLanguageSaving] = useState(false);
+  const [ownLanguageError, setOwnLanguageError] = useState('');
   const [premiumPlans, setPremiumPlans] = useState<any[]>([]);
   const [premiumReason, setPremiumReason] = useState('');
   const [premiumBusy, setPremiumBusy] = useState(false);
@@ -215,6 +217,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
   const changeOwnLearningLanguage = async (language: LearningLanguage) => {
     if (!isAdmin || ownLanguageSaving || language === learningLanguage) return;
     setOwnLanguageSaving(true);
+    setOwnLanguageError('');
     try {
       await apiFetch('/api/admin/quiz/students/' + userId + '/language', { method: 'PATCH', body: JSON.stringify({ language }) });
       setLearningLanguage(language);
@@ -223,7 +226,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
       setIntroStage('welcome');
       setShowOwnLanguagePicker(false);
     } catch (error: any) {
-      console.error('Could not change own Quiz language', error);
+      setOwnLanguageError(error?.message || 'Не удалось изменить язык. Проверь подключение и попробуй ещё раз.');
     } finally {
       setOwnLanguageSaving(false);
     }
@@ -479,8 +482,8 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
     const topics=courseLevels[Math.min(data.unlocked,courseLevels.length-1)].categories.slice(0,4);
     const unread = teacherMessages.filter(m => !m.is_read).length;
     return <div className={'nex-quiz-home space-y-4 pb-5 ' + (onboardingTransition === 'in' ? 'nex-quiz-home-enter' : '')}>
-      {isAdmin && <button type="button" onClick={() => setShowOwnLanguagePicker(true)} className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-white/[0.045] px-4 py-3 text-left transition-colors active:bg-white/10"><span className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-lg">🌐</span><span><span className="block text-xs font-bold text-white">Мой язык обучения</span><span className="mt-0.5 block text-[10px] text-white/45">Сейчас: {learningLanguage==='ja'?'🇯🇵 Японский':learningLanguage==='ko'?'🇰🇷 Корейский':'🇬🇧 Английский'}</span></span></span><span className="text-xs font-semibold text-white/70">Изменить</span></button>}
-      {showOwnLanguagePicker && isAdmin && <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/80 px-5 backdrop-blur-md" onClick={() => !ownLanguageSaving && setShowOwnLanguagePicker(false)}><section role="dialog" aria-modal="true" aria-label="Выбор языка обучения" onClick={(e)=>e.stopPropagation()} className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#101010] p-5 text-white shadow-2xl"><div className="mb-4 flex items-center justify-between"><div><h3 className="text-base font-bold">Мой язык обучения</h3><p className="mt-1 text-xs text-white/50">Выбери курс для своего аккаунта</p></div><button type="button" onClick={()=>setShowOwnLanguagePicker(false)} disabled={ownLanguageSaving} className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/70">×</button></div><div className="space-y-2">{[{value:'en' as LearningLanguage,label:'🇬🇧 Английский'},{value:'ja' as LearningLanguage,label:'🇯🇵 Японский'},{value:'ko' as LearningLanguage,label:'🇰🇷 Корейский'}].map(item=><button key={item.value} type="button" disabled={ownLanguageSaving} onClick={()=>changeOwnLearningLanguage(item.value)} className={`flex min-h-12 w-full items-center justify-between rounded-xl border px-4 text-sm font-semibold transition-colors disabled:opacity-50 ${learningLanguage===item.value?'border-white bg-white/10':'border-white/10 bg-white/[0.03]'}`}><span>{item.label}</span><span>{ownLanguageSaving?'…':learningLanguage===item.value?'✓':''}</span></button>)}</div><p className="mt-4 text-[10px] leading-relaxed text-white/40">Курс обновится для твоего аккаунта, а приветственная анимация запустится заново. Пояснения останутся на русском.</p></section></div>}
+      {isAdmin && <button type="button" onClick={() => { setOwnLanguageError(''); setShowOwnLanguagePicker(true); }} className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-white/[0.045] px-4 py-3 text-left transition-colors active:bg-white/10"><span className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-lg">🌐</span><span><span className="block text-xs font-bold text-white">Мой язык обучения</span><span className="mt-0.5 block text-[10px] text-white/45">Сейчас: {learningLanguage==='ja'?'🇯🇵 Японский':learningLanguage==='ko'?'🇰🇷 Корейский':'🇬🇧 Английский'}</span></span></span><span className="text-xs font-semibold text-white/70">Изменить</span></button>}
+      {showOwnLanguagePicker && isAdmin && createPortal(<div className="nex-own-language-overlay" onClick={() => !ownLanguageSaving && setShowOwnLanguagePicker(false)}><section role="dialog" aria-modal="true" aria-label="Выбор языка обучения" onClick={(e)=>e.stopPropagation()} className="nex-own-language-dialog"><div className="mb-5 flex items-center justify-between"><div className="text-center"><h3 className="text-lg font-black tracking-tight">Мой язык обучения</h3><p className="mt-1 text-xs text-white/50">Выбери курс для своего аккаунта</p></div><button type="button" aria-label="Закрыть" onClick={()=>setShowOwnLanguagePicker(false)} disabled={ownLanguageSaving} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-xl text-white/70 transition-transform active:scale-90">×</button></div><div className="space-y-3">{[{value:'en' as LearningLanguage,label:'🇬🇧 Английский',detail:'Английский · IELTS'},{value:'ja' as LearningLanguage,label:'🇯🇵 Японский',detail:'Хирагана · Кандзи · JLPT'},{value:'ko' as LearningLanguage,label:'🇰🇷 Корейский',detail:'Хангыль · TOPIK'}].map(item=><button key={item.value} type="button" disabled={ownLanguageSaving} onClick={()=>changeOwnLearningLanguage(item.value)} className={`nex-own-language-option ${learningLanguage===item.value?'is-selected':''}`}><span className="text-left"><span className="block text-sm font-bold">{item.label}</span><span className="mt-1 block text-[10px] text-white/45">{item.detail}</span></span><span className="text-base">{ownLanguageSaving?'…':learningLanguage===item.value?'✓':''}</span></button>)}</div>{ownLanguageError && <p role="alert" className="mt-4 rounded-xl border border-red-400/20 bg-red-400/10 p-3 text-center text-xs text-red-200">{ownLanguageError}</p>}<p className="mt-4 text-center text-[10px] leading-relaxed text-white/40">Курс обновится для твоего аккаунта, а приветственная анимация запустится заново. Пояснения останутся на русском.</p></section></div>,document.body)}
       <section className="flex items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.045] p-4">
         <div className="min-w-0"><div className="text-[10px] font-bold tracking-[.2em] text-white/45">NEX QUIZ</div><h1 className="mt-1 text-2xl font-black">Приветствуем!</h1><p className="mt-1 text-xs text-white/55">{courseLevels[Math.min(data.unlocked,courseLevels.length-1)].name} · твой учебный маршрут</p></div>
         <div className="shrink-0 rounded-2xl border border-white/20 bg-white/[0.07] px-4 py-3 text-center"><Flame size={22} className="mx-auto text-white"/><div className="mt-1 text-xl font-black tabular-nums">{data.streak}</div><div className="text-[9px] text-white/45">дней подряд</div></div>
