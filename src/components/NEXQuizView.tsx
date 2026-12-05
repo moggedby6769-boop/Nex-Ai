@@ -18,7 +18,7 @@ const renderLanguageText = (value: string, language: LearningLanguage) => {
     ja: ['Japanese', 'JLPT', 'N5', 'N1', 'хирагана', 'катакана', 'кандзи', 'ромадзи', 'Kana', 'Kanji'],
     ko: ['Korean', 'TOPIK', 'хангыль', 'слогов', 'произношение', 'грамматика', '한국어']
   };
-  const pattern = new RegExp('(' + terms[language].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\type Question = { prompt: string; promptRu?: string; options: string[]; answer: number; note: string; word?: string; translation?: string };')).join('|') + ')', 'gi');
+  const pattern = new RegExp('(' + terms[language].slice().sort((a,b)=>b.length-a.length).join('|') + ')', 'gi');
   return value.split(pattern).map((part,index) => terms[language].some(term=>term.toLowerCase()===part.toLowerCase())
     ? <strong className="nex-intro-highlight" key={index}>{part}</strong>
     : <React.Fragment key={index}>{part}</React.Fragment>);

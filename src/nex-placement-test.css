@@ -1,7 +1,0 @@
-.nex-placement-overlay{font-family:inherit;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;animation:nexPlacementIn .24s ease-out both}
-.nex-placement-overlay button{touch-action:manipulation}
-.nex-placement-overlay button:focus-visible{outline:2px solid rgba(103,232,249,.8);outline-offset:3px}
-.nex-placement-overlay button:disabled{cursor:not-allowed}
-@keyframes nexPlacementIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.nex-placement-overlay{animation:none!important}.nex-placement-overlay *{transition:none!important}}
-@media(prefers-reduced-transparency:reduce){.nex-placement-overlay{backdrop-filter:none!important}}

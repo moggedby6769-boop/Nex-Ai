@@ -1,6 +1,0 @@
-{
-  "name": "NEX",
-  "description": "NEX — Secure, fast, and customizable messaging, stories, voice and video calls, gifts, and community platform.",
-  "requestFramePermissions": ["camera", "microphone"],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
