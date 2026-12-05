@@ -264,7 +264,23 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
   }, [data, syncReady, tab, levelIndex, category, qIndex]);
   useEffect(() => {
     const timer = window.setInterval(() => {
-      apiFetch('/api/quiz/progress').then((result) => { setTeacherMessages(result.messages || []); if ((result.messages || []).some((m: any) => !m.is_read)) setShowTeacherInbox(true); }).catch(() => {});
+      apiFetch('/api/quiz/progress').then((result) => {
+        setTeacherMessages(result.messages || []);
+        const assignedLanguage: LearningLanguage = result.learningLanguage === 'ja' || result.learningLanguage === 'ko' ? result.learningLanguage : 'en';
+        setLearningLanguage(assignedLanguage);
+        try {
+          const remoteVersion = String(result.onboardingVersion ?? 0);
+          const localVersion = localStorage.getItem(onboardingVersionKey);
+          if (localVersion === null) localStorage.setItem(onboardingVersionKey, remoteVersion);
+          else if (localVersion !== remoteVersion) {
+            localStorage.removeItem(onboardingKey);
+            localStorage.setItem(onboardingVersionKey, remoteVersion);
+            setIntroStage('welcome');
+          }
+          localStorage.setItem(languageKey, assignedLanguage);
+        } catch {}
+        if ((result.messages || []).some((m: any) => !m.is_read)) setShowTeacherInbox(true);
+      }).catch(() => {});
     }, 2500);
     return () => window.clearInterval(timer);
   }, []);
