@@ -309,6 +309,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [recordSec, setRecordSec] = useState(0);
   const [recordedVideoPreview, setRecordedVideoPreview] = useState<{ blob: Blob; url: string; duration: number } | null>(null);
   const [actionError, setActionError] = useState('');
+  const [unavailableVideoNotes, setUnavailableVideoNotes] = useState<Record<number, boolean>>({});
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordChunksRef = useRef<BlobPart[]>([]);
@@ -1165,13 +1166,26 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       </div>
                     ) : msg.type === 'video_note' ? (
                       <div className="flex flex-col items-center gap-1">
-                        <video
-                          src={msg.media_url}
-                          controls
-                          playsInline
-                          className="w-44 h-44 rounded-full object-cover border-2 border-white/20 bg-black"
-                        />
-                        <span className="text-[10px] font-mono-nums opacity-75">{msg.media_duration}s video note</span>
+                        {msg.media_url && !unavailableVideoNotes[msg.id] ? (
+                          <video
+                            src={msg.media_url}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            onError={() => setUnavailableVideoNotes((prev) => ({ ...prev, [msg.id]: true }))}
+                            className="w-44 h-44 rounded-full object-cover border-2 border-white/20 bg-black"
+                          />
+                        ) : (
+                          <div
+                            role="img"
+                            aria-label="Video note unavailable"
+                            className="w-44 h-44 rounded-full flex flex-col items-center justify-center gap-2 border border-white/15 bg-white/[0.06] text-white/65"
+                          >
+                            <span className="text-3xl" aria-hidden="true">🎥</span>
+                            <span className="text-[11px] font-medium">Video unavailable</span>
+                          </div>
+                        )}
+                        <span className="text-[10px] font-mono-nums opacity-75">{msg.media_duration || 0}s video note</span>
                       </div>
                     ) : msg.type === 'voice' || msg.type === 'audio' ? (
                       <VoiceMessagePlayer url={msg.media_url} durationSec={msg.media_duration} isOwn={isOwn} />

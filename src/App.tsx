@@ -56,6 +56,12 @@ import type {
 
 type MainTab = 'contacts' | 'chats' | 'dep' | 'profile' | 'admin';
 
+const isUnavailablePrivateChat = (chat: ChatSummary) =>
+  chat.type === 'private' &&
+  (!chat.peer ||
+    chat.peer.status !== 'approved' ||
+    String(chat.title || chat.peer.full_name || '').trim().toLowerCase() === 'deleted account');
+
 export default function App() {
   const isOnline = useOnlineStatus();
   // Use the CSS dynamic viewport as the single height source. visualViewport
@@ -678,6 +684,7 @@ export default function App() {
 
   const filteredChats = useMemo(() => {
     return chats.filter((c) => {
+      if (isUnavailablePrivateChat(c)) return false;
       if (chatFilter === 'archived') return c.is_archived;
       if (c.is_archived) return false;
       if (chatFilter === 'unread') return c.unread_count > 0;
@@ -687,7 +694,16 @@ export default function App() {
     });
   }, [chats, chatFilter]);
 
-  const selectedChat = useMemo(() => chats.find((c) => c.id === selectedChatId) || null, [chats, selectedChatId]);
+  const selectedChat = useMemo(
+    () => chats.find((c) => c.id === selectedChatId && !isUnavailablePrivateChat(c)) || null,
+    [chats, selectedChatId]
+  );
+
+  useEffect(() => {
+    if (selectedChatId === null) return;
+    const selected = chats.find((c) => c.id === selectedChatId);
+    if (selected && isUnavailablePrivateChat(selected)) setSelectedChatId(null);
+  }, [chats, selectedChatId]);
   const totalUnreadChats = chats.filter((c) => !c.is_archived && c.unread_count > 0).length;
   const unreadNotificationCount = notifications.filter((item) => !Boolean(item.is_read)).length;
   const visibleNotifications = notifications
@@ -1284,7 +1300,7 @@ export default function App() {
               >
                 <span className="nex-bottom-nav-icon">
                   {item.id === 'profile' ? (
-                    <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" />
+                    <Avatar name={currentUser.full_name} src={currentUser.avatar_url} size="xs" className="nex-bottom-nav-avatar" />
                   ) : (
                     <Icon className="w-[21px] h-[21px]" />
                   )}

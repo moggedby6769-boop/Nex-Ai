@@ -7346,3 +7346,92 @@ body > .nex-bottom-nav-dock .nex-bottom-nav-item:active {
   animation: none !important;
   transition: none !important;
 }
+
+
+/* Bottom-dock profile avatar: constrain the actual circle, not only its wrapper. */
+.nex-bottom-nav-icon > .nex-bottom-nav-avatar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  overflow: hidden !important;
+  border-radius: 50% !important;
+  line-height: 1 !important;
+}
+.nex-bottom-nav-icon > .nex-bottom-nav-avatar > img,
+.nex-bottom-nav-icon > .nex-bottom-nav-avatar > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  min-height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+  box-sizing: border-box !important;
+  flex: 0 0 22px !important;
+  border-radius: 50% !important;
+  font-size: 9px !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  overflow: hidden !important;
+}
+
+
+/* Chat viewport: shell reserves the notch once; inner flex stages consume only remaining height. */
+.nex-app-shell.has-active-chat > .relative.z-10.flex-1 {
+  flex: 1 1 0% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.nex-app-shell.has-active-chat > .relative.z-10.flex-1 > main.nex-screen-transition {
+  display: flex !important;
+  flex: 1 1 0% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: hidden !important;
+  transform: none !important;
+  translate: none !important;
+  filter: none !important;
+  perspective: none !important;
+  will-change: auto !important;
+}
+.nex-app-shell.has-active-chat .nex-chat-screen {
+  flex: 1 1 0% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+.nex-app-shell.has-active-chat .nex-chat-screen > .nex-chat-header {
+  flex: 0 0 58px !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  max-height: 58px !important;
+  padding-top: 0 !important;
+}
+.nex-app-shell.has-active-chat .nex-chat-screen > .nex-chat-message-list {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+.nex-app-shell.has-active-chat .nex-chat-screen > .nex-chat-composer {
+  flex: 0 0 auto !important;
+  margin-top: auto !important;
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  background: #08080a !important;
+  box-sizing: border-box !important;
+}
+/* A dock sits at the safe-area boundary, not safe-area plus another 10px. */
+body > nav.nex-bottom-nav-dock,
+body > .nex-bottom-nav-dock {
+  bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+}
