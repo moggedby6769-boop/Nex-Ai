@@ -357,7 +357,7 @@ export function createPostgresAdminRouter(pool: Pool) {
     try {
       const result=await pool.query("SELECT id,mime_type,audio_blob FROM quiz_speaking_submissions WHERE id=$1 AND user_id=$2",[submissionId,studentId]);
       const row=result.rows[0];
-      if(!row)return res.status(404).json({error:'Recording not found or not shared by the student.'});
+      if(!row)return res.status(404).json({error:'Recording not found.'});
       await audit(pool,Number((req as any).authUser.id),'quiz_speaking_audio_play','user',studentId,{submissionId},String(req.ip||''));
       return res.json({id:Number(row.id),mimeType:row.mime_type,audioBase64:Buffer.from(row.audio_blob).toString('base64')});
     } catch { return res.status(503).json({error:'Speaking recording could not be loaded.'}); }
