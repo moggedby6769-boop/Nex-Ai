@@ -426,8 +426,16 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
     const usedToday = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
     if (usedToday >= 2) return res.status(402).json({ error: 'Бесплатный лимит — 2 Speaking-проверки в день. NEX Premium открывает больше AI-проверок.' });
   }
+  db.prepare("DELETE FROM quiz_speaking_submissions WHERE created_at < datetime('now', '-30 days')").run();
+  const savedRecording = db.prepare(`INSERT INTO quiz_speaking_submissions
+    (user_id, language, level_name, question, mime_type, audio_blob, duration_seconds, analysis_json, teacher_review_consent)
+    VALUES (?, ?, ?, ?, ?, ?, ?, '{}', 1)`).run(
+      userId, language, level, question, mimeType, audioBytes,
+      Math.max(0, Math.min(45, Math.floor(Number(req.body?.durationSeconds) || 0)))
+    );
+  const submissionId = Number(savedRecording.lastInsertRowid);
   const apiKey = getGeminiApiKey();
-  if (!apiKey) return res.status(503).json({ error: 'AI-анализ голоса сейчас недоступен: серверный Gemini API key не настроен.' });
+  if (!apiKey) return res.status(503).json({ error: 'Запись сохранена в NEX, но Gemini API key не настроен.' });
   const languageName = language === 'ja' ? 'Japanese' : language === 'ko' ? 'Korean' : 'English';
   const prompt = [
     'You are NEX Speaking examiner and a supportive multilingual language tutor. Listen carefully to the attached audio. First identify the language the learner actually speaks; never assume it matches the course language.',
@@ -467,12 +475,11 @@ quizRouter.post('/speaking', async (req: AuthenticatedRequest, res) => {
       nextPractice: String(parsed.nextPractice || 'Повтори ответ ещё раз, стараясь говорить полными предложениями.').slice(0, 400),
       audioConfidence: ['high','medium','low'].includes(parsed.audioConfidence) ? parsed.audioConfidence : 'medium',
     };
-    db.prepare("DELETE FROM quiz_speaking_submissions WHERE created_at < datetime('now', '-30 days')").run();
-    db.prepare(`INSERT INTO quiz_speaking_submissions
-      (user_id, language, level_name, question, mime_type, audio_blob, duration_seconds, analysis_json, teacher_review_consent)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`).run(
-        userId, language, level, question, mimeType, audioBytes, Math.max(0, Math.min(45, Math.floor(Number(req.body?.durationSeconds) || 0))), JSON.stringify(analysis)
-      );
+    try {
+      db.prepare("UPDATE quiz_speaking_submissions SET analysis_json = ? WHERE id = ? AND user_id = ?").run(JSON.stringify(analysis), submissionId, userId);
+    } catch (updateError: any) {
+      console.warn('[quiz/speaking] Audio was saved but AI analysis metadata could not be attached:', String(updateError?.message || '').slice(0, 300));
+    }
     db.prepare("INSERT INTO quiz_events (user_id, session_id, event_type, level_name, topic, question, selected_answer, detail) VALUES (?, NULL, 'speaking_submit', ?, ?, ?, ?, ?)").run(userId, level, language, question, analysis.transcript.slice(0, 500), JSON.stringify(analysis).slice(0, 1200));
     const usedNow = (db.prepare("SELECT COUNT(*) as count FROM quiz_events WHERE user_id = ? AND event_type = 'speaking_submit' AND date(created_at) = date('now')").get(userId) as any).count || 0;
     return res.json({ analysis, live: true, remainingFreeChecks: isPremium ? null : Math.max(0, 2 - usedNow) });
