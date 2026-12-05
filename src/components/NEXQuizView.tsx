@@ -455,15 +455,34 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
     
 ;
     if (introStage) {
-      const slides = {
-        welcome: { eyebrow:'ТВОЙ NEX · '+(learningLanguage==='ja'?'ЯПОНСКИЙ':'АНГЛИЙСКИЙ / КОРЕЙСКИЙ'),title:learningLanguage==='ja'?'Открой мир японского':learningLanguage==='ko'?'Начни путь в корейском':'Твой путь к английскому',body:learningLanguage==='ja'?'Начнём с хираганы, затем добавим кандзи, слова и первые фразы.':learningLanguage==='ko'?'Сначала освоим хангыль, затем слова, грамматику и живые фразы.':'Постепенно прокачаем словарь, грамматику, чтение и уверенное общение.',icon:learningLanguage==='ja'?'あ':learningLanguage==='ko'?'한':'✦' },
-        level:{eyebrow:'ТВОЙ МАРШРУТ',title:learningLanguage==='ja'?'От первых знаков до N1':learningLanguage==='ko'?'От хангыля до TOPIK II':'От первых слов до IELTS',body:learningLanguage==='ja'?'Сначала хирагана и простые кандзи. Все объяснения и подсказки — на русском.':learningLanguage==='ko'?'Сначала алфавит хангыль, затем уровни TOPIK I и TOPIK II. Объяснения — на русском.':'Начнём с подходящего уровня и будем двигаться шаг за шагом. Объяснения — на русском.',icon:'◎'},
-        features: { eyebrow:'ВСЁ ДЛЯ ПРОГРЕССА',title:'Каждый ответ приближает к цели',body:'После ответа ты увидишь правильный вариант и короткое объяснение. Слова сохраняются в словарь, а прогресс и достижения — в твоём профиле.',icon:'✧' }
-      }[introStage];
+      const languageSlides = {
+        en: {
+          welcome: { eyebrow: 'NEX ENGLISH · START HERE', title: 'Английский, который открывает возможности', body: 'Построй уверенную базу, научись свободно выражать мысли и постепенно подготовься к IELTS.', glyph: 'A', tag: 'ENGLISH PATH', points: ['Слова и выражения', 'Грамматика без зубрёжки', 'Чтение и аудирование'] },
+          language: { eyebrow: 'ТВОЙ ФОРМАТ ОБУЧЕНИЯ', title: 'Понимай каждую тему', body: 'На начальных уровнях будут русские подсказки и объяснения. По мере роста уровня английского станет больше.', glyph: 'Aa', tag: 'LEARN SMARTER', points: ['Простое объяснение на русском', 'Примеры из реальных ситуаций', 'Постепенный переход на English'] },
+          level: { eyebrow: 'ТВОЯ ДОРОЖНАЯ КАРТА', title: 'От Beginner до IELTS', body: 'Начни с подходящего уровня. Открывай следующий этап по мере практики, а не просто листай закрытый список.', glyph: '7', tag: '7 STAGES', points: ['Beginner → Elementary', 'Pre-Intermediate → Intermediate', 'Pre-IELTS → IELTS'] },
+          features: { eyebrow: 'КАЖДЫЙ ДЕНЬ — ПРОГРЕСС', title: 'Учись в своём ритме', body: 'После каждого ответа увидишь результат и объяснение. Полезные слова попадут в словарь, а занятия сохранят твой прогресс.', glyph: '✦', tag: 'YOUR PROGRESS', points: ['XP и ежедневная серия', 'Личный словарь и повторение', 'Результаты и достижения'] }
+        },
+        ja: {
+          welcome: { eyebrow: 'NEX 日本語 · はじめよう', title: 'Открой для себя японский язык', body: 'Начни с японской письменности, научись читать первые слова и постепенно переходи к настоящим диалогам.', glyph: 'あ', tag: 'JAPANESE PATH', points: ['Хирагана и катакана', 'Первые кандзи', 'Слова и повседневные фразы'] },
+          language: { eyebrow: 'ПОНЯТНЫЕ ОБЪЯСНЕНИЯ', title: 'Японский — шаг за шагом', body: 'Все новые знаки сопровождаются чтением и переводом. Грамматика объясняется на русском, а японские примеры помогают привыкнуть к языку.', glyph: '日本', tag: 'START WITH BASICS', points: ['Знак → чтение → значение', 'Ромадзи для первых шагов', 'Примеры с переводом'] },
+          level: { eyebrow: 'ТВОЯ ДОРОЖНАЯ КАРТА', title: 'От JLPT N5 до N1', body: 'Сначала освоишь хирагану и базовые конструкции, затем будешь расширять словарь и читать более сложные тексты.', glyph: 'N5', tag: '5 JLPT LEVELS', points: ['N5 · основы и хирагана', 'N4–N3 · уверенная база', 'N2–N1 · продвинутый японский'] },
+          features: { eyebrow: 'ПРАКТИКА КАЖДЫЙ ДЕНЬ', title: 'Запоминай через практику', body: 'Тренируй чтение, кандзи, грамматику и полезные фразы. Сохраняй новые слова и возвращайся к ним для повторения.', glyph: '漢', tag: 'DAILY PRACTICE', points: ['Kana и Kanji тренировки', 'Словарь с переводом', 'XP, серия и прогресс'] }
+        },
+        ko: {
+          welcome: { eyebrow: 'NEX 한국어 · 시작해요', title: 'Твой первый шаг в корейском', body: 'Познакомься с хангылем, научись читать слоги и собирать первые фразы для повседневного общения.', glyph: '한', tag: 'KOREAN PATH', points: ['Хангыль и чтение слогов', 'Базовая грамматика', 'Полезные фразы'] },
+          language: { eyebrow: 'ОБУЧЕНИЕ БЕЗ ПУТАНИЦЫ', title: 'Разбирай корейский понятно', body: 'Каждая тема сопровождается русским объяснением, произношением и короткими примерами. Новые окончания изучаются постепенно.', glyph: '가', tag: 'HANGUL FIRST', points: ['Буквы и составление слогов', 'Произношение и перевод', 'Примеры с объяснениями'] },
+          level: { eyebrow: 'ТВОЯ ДОРОЖНАЯ КАРТА', title: 'От TOPIK I к TOPIK II', body: 'Пройдёшь путь от простых приветствий до понимания связных диалогов и текстов на корейском.', glyph: '1급', tag: 'TOPIK TRACK', points: ['1–2급 · начальный уровень', '3–4급 · средний уровень', '5–6급 · продвинутый уровень'] },
+          features: { eyebrow: 'ПРАКТИКА КАЖДЫЙ ДЕНЬ', title: 'Закрепляй то, что выучил', body: 'Тренируй слова, окончания и чтение. Сохраняй полезные выражения в личный словарь и следи за своим прогрессом.', glyph: '한국', tag: 'DAILY PRACTICE', points: ['Слова и грамматические формы', 'Фразы для реальных ситуаций', 'XP, серия и достижения'] }
+        }
+      }[learningLanguage];
+      const stages = ['welcome', 'language', 'level', 'features'] as const;
+      const slideIndex = stages.indexOf(introStage as typeof stages[number]);
+      const slides = languageSlides[introStage as keyof typeof languageSlides] || languageSlides.welcome;
+      const slide = slides;
       const next = () => {
         if (onboardingTransition === 'out') return;
-        if (introStage === 'welcome') setIntroStage('level');
-        else if (introStage === 'level') setIntroStage('features');
+        const nextStage = stages[slideIndex + 1];
+        if (nextStage) setIntroStage(nextStage);
         else {
           setOnboardingTransition('out');
           window.setTimeout(() => {
@@ -471,12 +490,27 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
             setIntroStage(null);
             setOnboardingTransition('in');
             window.setTimeout(() => setOnboardingTransition('idle'), 720);
-          }, 420);
+          }, 460);
         }
       };
-      return <button type="button" onClick={next} disabled={onboardingTransition === 'out'} className={'nex-quiz-onboarding min-h-[calc(100dvh-90px)] w-full flex flex-col items-center justify-center px-6 text-center bg-black ' + (onboardingTransition === 'out' ? 'nex-quiz-onboarding-exit' : '')}>
-        <div className="nex-quiz-onboarding-card mx-auto flex w-full max-w-md flex-col items-center justify-center text-center"><div className="mx-auto grid h-24 w-24 place-items-center rounded-[30px] border border-white/20 bg-white/[0.055] text-5xl shadow-[0_0_65px_rgba(255,255,255,.08)]">{slides.icon}</div><p className="mt-8 text-[10px] font-black tracking-[.28em] text-white/45">{slides.eyebrow}</p><h1 className="mt-4 text-3xl font-black leading-tight">{slides.title}</h1><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-white/60">{slides.body}</p><div className="mt-10 flex items-center justify-center gap-2"><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'welcome' ? 'bg-white' : 'bg-white/20')}/><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'level' ? 'bg-white' : 'bg-white/20')}/><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'features' ? 'bg-white' : 'bg-white/20')}/></div><p className="mt-7 text-[11px] font-semibold tracking-[.16em] text-white/45">КОСНИСЬ ЭКРАНА</p></div>
-      </button>;
+      const previous = () => {
+        if (slideIndex > 0) setIntroStage(stages[slideIndex - 1]);
+      };
+      return <section key={learningLanguage + '-' + introStage} className={'nex-language-intro ' + (onboardingTransition === 'out' ? 'is-leaving' : 'is-entering')} aria-label="Знакомство с курсом">
+        <div className="nex-language-intro-orbit nex-language-intro-orbit-one" aria-hidden="true"/>
+        <div className="nex-language-intro-orbit nex-language-intro-orbit-two" aria-hidden="true"/>
+        <div className="nex-language-intro-content">
+          <div className="nex-language-intro-top"><span>NEX <i>LEARNING</i></span><span>{String(slideIndex + 1).padStart(2, '0')} / 04</span></div>
+          <div className={'nex-language-intro-art lang-' + learningLanguage}><div className="nex-language-intro-art-glow"/><span>{slide.glyph}</span><i>{slide.tag}</i></div>
+          <p className="nex-language-intro-eyebrow">{slide.eyebrow}</p>
+          <h1>{slide.title}</h1>
+          <p className="nex-language-intro-body">{slide.body}</p>
+          <div className="nex-language-intro-points">{slide.points.map((point,index)=><div key={point} style={{animationDelay:(index*75)+'ms'}}><span>{String(index+1).padStart(2,'0')}</span>{point}<Check size={15}/></div>)}</div>
+          <div className="nex-language-intro-progress">{stages.map((stage,index)=><span key={stage} className={index===slideIndex?'active':index<slideIndex?'passed':''}/>)}</div>
+          <div className="nex-language-intro-actions">{slideIndex>0&&<button type="button" className="nex-language-intro-back" onClick={previous}>Назад</button>}<button type="button" className="nex-language-intro-next" onClick={next}>{slideIndex===3?'Начать обучение':'Продолжить'} <ChevronRight size={18}/></button></div>
+          <p className="nex-language-intro-hint">МОЖНО ВЕРНУТЬСЯ К ЭТИМ ТЕМАМ В ПРОФИЛЕ</p>
+        </div>
+      </section>;
     }
     const topics=courseLevels[Math.min(data.unlocked,courseLevels.length-1)].categories.slice(0,4);
     const unread = teacherMessages.filter(m => !m.is_read).length;
