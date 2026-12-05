@@ -133,7 +133,7 @@ body {
   padding: 0;
   box-sizing: border-box;
 }
-.nex-app-shell .nex-bottom-nav-positioner {
+.nex-floating-dock {
   position: fixed;
   z-index: 60;
   left: var(--TAB_BAR_SIDE_MARGIN);
@@ -145,6 +145,10 @@ body {
   pointer-events: none;
   display: block;
   box-sizing: border-box;
+}
+.nex-floating-dock-content {
+  width: 100%;
+  pointer-events: auto;
 }
 .nex-app-shell .nex-bottom-nav-dock {
   width: 100%;
@@ -183,7 +187,7 @@ body {
   scroll-padding-bottom: var(--nex-tab-bar-reserve);
   box-sizing: border-box;
 }
-.nex-quiz-bottom-nav-positioner {
+.nex-floating-dock {
   position: fixed;
   z-index: 60;
   left: var(--TAB_BAR_SIDE_MARGIN);
