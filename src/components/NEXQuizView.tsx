@@ -229,7 +229,9 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
       try {
         const remoteVersion = String(result.onboardingVersion ?? 0);
         const localVersion = localStorage.getItem(onboardingVersionKey);
-        if (localVersion !== remoteVersion) {
+        if (localVersion === null) {
+          localStorage.setItem(onboardingVersionKey, remoteVersion);
+        } else if (localVersion !== remoteVersion) {
           localStorage.removeItem(onboardingKey);
           localStorage.setItem(onboardingVersionKey, remoteVersion);
           setIntroStage('welcome');
