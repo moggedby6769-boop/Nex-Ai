@@ -479,22 +479,31 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
       const slideIndex = stages.indexOf(introStage as typeof stages[number]);
       const slides = languageSlides[introStage as keyof typeof languageSlides] || languageSlides.welcome;
       const slide = slides;
+      const transitionTo = (stage: typeof stages[number]) => {
+        if (onboardingTransition === 'out') return;
+        setOnboardingTransition('out');
+        window.setTimeout(() => {
+          setIntroStage(stage);
+          setOnboardingTransition('in');
+          window.setTimeout(() => setOnboardingTransition('idle'), 820);
+        }, 360);
+      };
       const next = () => {
         if (onboardingTransition === 'out') return;
         const nextStage = stages[slideIndex + 1];
-        if (nextStage) setIntroStage(nextStage);
+        if (nextStage) transitionTo(nextStage);
         else {
           setOnboardingTransition('out');
           window.setTimeout(() => {
             try { localStorage.setItem(onboardingKey, 'done'); } catch {}
             setIntroStage(null);
             setOnboardingTransition('in');
-            window.setTimeout(() => setOnboardingTransition('idle'), 720);
-          }, 460);
+            window.setTimeout(() => setOnboardingTransition('idle'), 900);
+          }, 1120);
         }
       };
       const previous = () => {
-        if (slideIndex > 0) setIntroStage(stages[slideIndex - 1]);
+        if (slideIndex > 0) transitionTo(stages[slideIndex - 1]);
       };
       return <section key={learningLanguage + '-' + introStage} className={'nex-language-intro ' + (onboardingTransition === 'out' ? 'is-leaving' : 'is-entering')} aria-label="Знакомство с курсом">
         <div className="nex-language-intro-orbit nex-language-intro-orbit-one" aria-hidden="true"/>
