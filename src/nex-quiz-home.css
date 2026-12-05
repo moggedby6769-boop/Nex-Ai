@@ -469,3 +469,20 @@
 @media(prefers-reduced-motion:reduce) {
  .nex-quiz-view .nex-quiz-screen,.nex-placement-overlay,.nex-placement-overlay * { animation-duration:.01ms!important;transition-duration:.01ms!important; }
 }
+
+
+
+/* Keep the Quiz top controls anchored to the actual top safe-area edge. */
+.nex-quiz-view.nex-quiz-shell { padding-top: max(0px, env(safe-area-inset-top, 0px)) !important; }
+.nex-quiz-view > .nex-quiz-header {
+  position:relative!important;top:auto!important;inset:auto!important;z-index:50!important;
+  flex:0 0 58px!important;min-height:58px!important;height:58px!important;
+  margin:0!important;padding:5px 14px 5px!important;box-sizing:border-box!important;
+  display:grid!important;align-items:center!important;
+  transform:none!important;translate:none!important;
+}
+.nex-quiz-view > .nex-quiz-header > div { align-self:center!important;min-height:42px!important; }
+.nex-quiz-view .nex-streak-counter { align-self:center!important;justify-self:end!important;position:relative!important;top:0!important;transform:none!important;margin:0!important;min-height:38px!important; }
+.nex-quiz-view > main { min-height:0!important; }
+.nex-quiz-view { overscroll-behavior-y:none!important; }
+.nex-quiz-view > main { overscroll-behavior-y:contain!important; }
