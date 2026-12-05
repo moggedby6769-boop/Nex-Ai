@@ -289,6 +289,7 @@ export function createPostgresAdminRouter(pool: Pool) {
       const result=await pool.query(
         "SELECT u.id,u.full_name,u.username,u.avatar_url,u.status,u.last_seen_at,"+
         "qp.xp,qp.completed,qp.streak,qp.unlocked_level,qp.correct,qp.total,qp.activity_json,"+
+        "u.learning_language,u.quiz_onboarding_version,"+
         "qp.updated_at AS quiz_updated_at,qp.last_activity_at,"+
         "COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id=u.id),0)::bigint AS study_seconds,"+
         "(SELECT COUNT(*)::int FROM quiz_messages qm WHERE qm.user_id=u.id AND qm.is_read=0) AS unread_messages "+
@@ -296,6 +297,26 @@ export function createPostgresAdminRouter(pool: Pool) {
         "WHERE u.status='approved' AND u.role='user' ORDER BY COALESCE(qp.updated_at,u.last_seen_at) DESC LIMIT 300");
       return res.json({students:result.rows.map(row=>{let activity:any={};try{activity=JSON.parse(row.activity_json||'{}')}catch{};const t=Date.parse(String(row.last_activity_at||''));return {...row,id:Number(row.id),xp:Number(row.xp||0),completed:Number(row.completed||0),streak:Number(row.streak||0),unlocked_level:Number(row.unlocked_level||0),correct:Number(row.correct||0),total:Number(row.total||0),study_seconds:Number(row.study_seconds||0),unread_messages:Number(row.unread_messages||0),activity,quiz_active:Number.isFinite(t)&&Date.now()-t<45000,online:Number.isFinite(t)&&Date.now()-t<45000};})});
     } catch { return res.status(503).json({error:'Student activity is temporarily unavailable.'}); }
+  });
+
+  router.patch('/quiz/students/:id/language', async (req: AdminReq,res: Response) => {
+    const studentId=Number(req.params.id);
+    const language=String(req.body?.language||'');
+    if(!Number.isInteger(studentId)||studentId<=0)return res.status(400).json({error:'Invalid student.'});
+    if(!['en','ja','ko'].includes(language))return res.status(400).json({error:'Choose English, Japanese or Korean.'});
+    try {
+      const updated=await pool.query(
+        "UPDATE users SET learning_language=$1,quiz_onboarding_version=COALESCE(quiz_onboarding_version,0)+1,updated_at=NOW()::text WHERE id=$2 AND role='user' AND status='approved' RETURNING id,learning_language,quiz_onboarding_version",
+        [language,studentId],
+      );
+      if(!updated.rows[0])return res.status(404).json({error:'Student not found.'});
+      await pool.query(
+        "INSERT INTO admin_audit_logs (admin_id,action,target_type,target_id,details_json,ip_address) VALUES ($1,'quiz_language_changed','user',$2,$3,$4)",
+        [Number((req as any).authUser.id),String(studentId),JSON.stringify({language}),String(req.ip||'')],
+      );
+      sendPostgresToUser(studentId,'quiz:language_changed',{language,version:Number(updated.rows[0].quiz_onboarding_version)});
+      return res.json({ok:true,student:updated.rows[0]});
+    } catch { return res.status(503).json({error:'Could not update the student course.'}); }
   });
 
   router.get('/quiz/students/:id/activity', async (req: AdminReq,res: Response) => {

@@ -158,6 +158,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
   const [touchStart, setTouchStart] = useState<{ x: number; y: number } | null>(null);
   
   const [syncReady, setSyncReady] = useState(false);
+  const onboardingVersionKey = 'nex-quiz-onboarding-version-v1:' + userId;
   const [teacherMessages, setTeacherMessages] = useState<any[]>([]);
   const [showTeacherInbox, setShowTeacherInbox] = useState(false);
   const [customQuestions, setCustomQuestions] = useState<Question[] | null>(null);
@@ -223,6 +224,18 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
     let active = true;
     apiFetch('/api/quiz/progress').then((result) => {
       if (!active) return;
+      const assignedLanguage: LearningLanguage = result.learningLanguage === 'ja' || result.learningLanguage === 'ko' ? result.learningLanguage : 'en';
+      setLearningLanguage(assignedLanguage);
+      try {
+        const remoteVersion = String(result.onboardingVersion ?? 0);
+        const localVersion = localStorage.getItem(onboardingVersionKey);
+        if (localVersion !== remoteVersion) {
+          localStorage.removeItem(onboardingKey);
+          localStorage.setItem(onboardingVersionKey, remoteVersion);
+          setIntroStage('welcome');
+        }
+        localStorage.setItem(languageKey, assignedLanguage);
+      } catch {}
       if (result.progress) {
         const p = result.progress;
         setData((local) => ({
@@ -250,7 +263,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
   useEffect(() => {
     const timer = window.setInterval(() => {
       apiFetch('/api/quiz/progress').then((result) => { setTeacherMessages(result.messages || []); if ((result.messages || []).some((m: any) => !m.is_read)) setShowTeacherInbox(true); }).catch(() => {});
-    }, 12000);
+    }, 2500);
     return () => window.clearInterval(timer);
   }, []);
   // A streak is recorded only after a lesson is completed.
@@ -338,7 +351,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
     window.setTimeout(() => {
       if (qIndex + 1 >= currentQuestions.length) finishRound(next, currentQuestions.length, category);
       else { setQIndex(i => i + 1); setPicked(null); trackEvent('question_view', { question: currentQuestions[qIndex + 1]?.prompt || '' }); }
-    }, 2400);
+    }, correct ? 1250 : 1750);
   };
   const submitHomework = async () => {
     const submission = homeworkText.trim();
@@ -401,9 +414,9 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
 ;
     if (introStage) {
       const slides = {
-        welcome: { eyebrow:'ДОБРО ПОЖАЛОВАТЬ',title:'Твой путь начинается здесь',body:'NEX подготовит персональный маршрут обучения. Уроки, слова и задания будут доступны с первого занятия.',icon:'✦' },
-        level:{eyebrow:'ТВОЙ МАРШРУТ',title:'Учись в своём темпе',body:learningLanguage==='ja'?'Начни с хираганы, слов и грамматики. Постепенно перейдём от N5 к N1.':learningLanguage==='ko'?'Начни с хангыля, слов и грамматики. Постепенно перейдём от TOPIK 1 к продвинутому уровню.':'Начни с базовых слов и грамматики. Постепенно перейдём к свободному общению и IELTS.',icon:'◎'},
-        features: { eyebrow: 'ВСЁ ДЛЯ ПРОГРЕССА', title: 'Учись и отслеживай результат', body: 'Сохраняй серию занятий 🔥, собирай слова в словарь, выполняй домашние задания и получай сообщения от учителя на учебной доске.', icon: '✧' }
+        welcome: { eyebrow:'ТВОЙ NEX · '+(learningLanguage==='ja'?'ЯПОНСКИЙ':'АНГЛИЙСКИЙ / КОРЕЙСКИЙ'),title:learningLanguage==='ja'?'Открой мир японского':learningLanguage==='ko'?'Начни путь в корейском':'Твой путь к английскому',body:learningLanguage==='ja'?'Начнём с хираганы, затем добавим кандзи, слова и первые фразы.':learningLanguage==='ko'?'Сначала освоим хангыль, затем слова, грамматику и живые фразы.':'Постепенно прокачаем словарь, грамматику, чтение и уверенное общение.',icon:learningLanguage==='ja'?'あ':learningLanguage==='ko'?'한':'✦' },
+        level:{eyebrow:'ТВОЙ МАРШРУТ',title:learningLanguage==='ja'?'От первых знаков до N1':learningLanguage==='ko'?'От хангыля до TOPIK II':'От первых слов до IELTS',body:learningLanguage==='ja'?'Сначала хирагана и простые кандзи. Все объяснения и подсказки — на русском.':learningLanguage==='ko'?'Сначала алфавит хангыль, затем уровни TOPIK I и TOPIK II. Объяснения — на русском.':'Начнём с подходящего уровня и будем двигаться шаг за шагом. Объяснения — на русском.',icon:'◎'},
+        features: { eyebrow:'ВСЁ ДЛЯ ПРОГРЕССА',title:'Каждый ответ приближает к цели',body:'После ответа ты увидишь правильный вариант и короткое объяснение. Слова сохраняются в словарь, а прогресс и достижения — в твоём профиле.',icon:'✧' }
       }[introStage];
       const next = () => {
         if (onboardingTransition === 'out') return;
@@ -419,8 +432,8 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
           }, 420);
         }
       };
-      return <button type="button" onClick={next} disabled={onboardingTransition === 'out'} className={'nex-quiz-onboarding min-h-[calc(100dvh-130px)] w-full flex flex-col items-center justify-center px-6 text-center ' + (onboardingTransition === 'out' ? 'nex-quiz-onboarding-exit' : '')}>
-        <div className="nex-quiz-onboarding-card w-full max-w-md"><div className="mx-auto grid h-24 w-24 place-items-center rounded-[30px] border border-white/20 bg-white/[0.055] text-5xl shadow-[0_0_65px_rgba(255,255,255,.08)]">{slides.icon}</div><p className="mt-8 text-[10px] font-black tracking-[.28em] text-white/45">{slides.eyebrow}</p><h1 className="mt-4 text-3xl font-black leading-tight">{slides.title}</h1><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-white/60">{slides.body}</p><div className="mt-10 flex items-center justify-center gap-2"><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'welcome' ? 'bg-white' : 'bg-white/20')}/><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'level' ? 'bg-white' : 'bg-white/20')}/><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'features' ? 'bg-white' : 'bg-white/20')}/></div><p className="mt-6 text-[11px] font-semibold tracking-wide text-white/35">{introStage === 'features' ? 'Коснись экрана, чтобы начать' : 'Коснись экрана, чтобы продолжить'}</p>{introStage === 'features' && <p className="mt-3 text-[10px] text-white/35">Твой учебный маршрут уже готов</p>}</div>
+      return <button type="button" onClick={next} disabled={onboardingTransition === 'out'} className={'nex-quiz-onboarding min-h-[calc(100dvh-90px)] w-full flex flex-col items-center justify-center px-6 text-center bg-black ' + (onboardingTransition === 'out' ? 'nex-quiz-onboarding-exit' : '')}>
+        <div className="nex-quiz-onboarding-card mx-auto flex w-full max-w-md flex-col items-center justify-center text-center"><div className="mx-auto grid h-24 w-24 place-items-center rounded-[30px] border border-white/20 bg-white/[0.055] text-5xl shadow-[0_0_65px_rgba(255,255,255,.08)]">{slides.icon}</div><p className="mt-8 text-[10px] font-black tracking-[.28em] text-white/45">{slides.eyebrow}</p><h1 className="mt-4 text-3xl font-black leading-tight">{slides.title}</h1><p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-white/60">{slides.body}</p><div className="mt-10 flex items-center justify-center gap-2"><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'welcome' ? 'bg-white' : 'bg-white/20')}/><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'level' ? 'bg-white' : 'bg-white/20')}/><span className={'h-1.5 w-6 rounded-full ' + (introStage === 'features' ? 'bg-white' : 'bg-white/20')}/></div><p className="mt-7 text-[11px] font-semibold tracking-[.16em] text-white/45">КОСНИСЬ ЭКРАНА</p></div>
       </button>;
     }
     const topics=courseLevels[Math.min(data.unlocked,courseLevels.length-1)].categories.slice(0,4);

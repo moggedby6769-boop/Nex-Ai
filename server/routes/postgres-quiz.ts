@@ -132,9 +132,10 @@ export function createPostgresQuizRouter(pool: Pool) {
   router.get('/progress', async (req: Request, res: Response) => {
     const userId = Number((req as any).authUser.id);
     try {
-      const [progress, messages] = await Promise.all([
+      const [progress, messages, settings] = await Promise.all([
         pool.query('SELECT * FROM quiz_progress WHERE user_id = $1 LIMIT 1',[userId]),
         pool.query('SELECT id,title,body,is_read,created_at FROM quiz_messages WHERE user_id = $1 ORDER BY id DESC LIMIT 30',[userId]),
+        pool.query('SELECT learning_language,quiz_onboarding_version FROM users WHERE id=$1 LIMIT 1',[userId]),
       ]);
       const row = progress.rows[0];
       const activity = row ? parseJson(row.activity_json,{}) : {};
@@ -145,6 +146,8 @@ export function createPostgresQuizRouter(pool: Pool) {
         [userId,JSON.stringify({screen:'Quiz',status:'Active'})],
       );
       return res.json({
+        learningLanguage: settings.rows[0]?.learning_language || 'en',
+        onboardingVersion: Number(settings.rows[0]?.quiz_onboarding_version || 0),
         progress: row ? {
           xp:Number(row.xp),completed:Number(row.completed),streak:Number(row.streak),unlocked:Number(row.unlocked_level),
           correct:Number(row.correct),total:Number(row.total),words:parseJson(row.words_json,[]),

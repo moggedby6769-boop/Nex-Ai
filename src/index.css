@@ -7754,3 +7754,14 @@ body > .nex-bottom-nav-dock {
 .nex-quiz-view {
   box-sizing: border-box !important;
 }
+
+/* Prevent first-paint viewport jump on iOS: use a stable visual viewport baseline. */
+html, body, #root { height: 100% !important; min-height: 100% !important; }
+#root { height: 100dvh !important; min-height: 100dvh !important; }
+.nex-app-shell { height: 100dvh !important; min-height: 100dvh !important; max-height: 100dvh !important; }
+.nex-app-shell > .relative.z-10.flex-1 { min-height: 0 !important; }
+.nex-quiz-view { height: calc(100dvh - var(--nex-safe-top, 0px)) !important; min-height: 0 !important; }
+.nex-quiz-onboarding-main { display:flex !important; align-items:center !important; justify-content:center !important; min-height:0 !important; padding-top: max(18px, env(safe-area-inset-top,0px)) !important; padding-bottom: calc(82px + env(safe-area-inset-bottom,0px)) !important; background:#000 !important; }
+.nex-quiz-onboarding { min-height:100% !important; background:#000 !important; }
+.nex-quiz-onboarding-card { animation:nexOnboardingCardIn .75s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes nexOnboardingCardIn { from { opacity:0; transform:translate3d(0,18px,0) scale(.975); filter:blur(6px) } to { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0) } }

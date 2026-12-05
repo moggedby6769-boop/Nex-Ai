@@ -66,7 +66,9 @@ export async function initializePostgresSchema(pool: Pool): Promise<void> {
         ADD COLUMN IF NOT EXISTS send_by_enter BIGINT NOT NULL DEFAULT 1,
         ADD COLUMN IF NOT EXISTS last_login_at TEXT,
         ADD COLUMN IF NOT EXISTS suspended_until TEXT,
-        ADD COLUMN IF NOT EXISTS suspension_reason TEXT NOT NULL DEFAULT ''
+        ADD COLUMN IF NOT EXISTS suspension_reason TEXT NOT NULL DEFAULT '',
+        ADD COLUMN IF NOT EXISTS learning_language TEXT NOT NULL DEFAULT 'en',
+        ADD COLUMN IF NOT EXISTS quiz_onboarding_version BIGINT NOT NULL DEFAULT 0
     `);
   });
 }
