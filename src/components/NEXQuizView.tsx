@@ -21,7 +21,7 @@ const LEVELS: Level[] = [
   { name: 'IELTS', short: 'Exam', band: 'Band 4–9', description: 'Практикуй экзаменационные задания и навыки IELTS.', focus: 'Academic vocabulary и четыре экзаменационных навыка.', categories: ['Listening', 'Reading', 'Writing Task 1', 'Writing Task 2', 'Speaking'] },
 ];
 const COURSE_LEVELS:Record<'ja'|'ko',Level[]>={ja:[
-{name:'Japanese N5',short:'N5',band:'Beginner',description:'Освой хирагану, катакану и первые фразы.',focus:'Базовые слова, частицы и простые предложения.',categories:['Vocabulary','Grammar','Everyday phrases']},
+{name:'Japanese N5',short:'N5',band:'Beginner',description:'Начни с хираганы (ひらがな) и первых японских слов.',focus:'Чтение хираганы, базовые слова, частицы и простые предложения.',categories:['Hiragana','Vocabulary','Grammar','Everyday phrases']},
 {name:'Japanese N4',short:'N4',band:'Elementary',description:'Строй простые фразы и понимай знакомые темы.',focus:'Частицы, формы глаголов и повседневная лексика.',categories:['Vocabulary','Grammar','Everyday phrases']},
 {name:'Japanese N3',short:'N3',band:'Intermediate',description:'Понимай связную речь и тексты.',focus:'Грамматика среднего уровня и чтение.',categories:['Vocabulary','Grammar','Reading']},
 {name:'Japanese N2',short:'N2',band:'Upper',description:'Работай со сложными текстами.',focus:'Продвинутая лексика и грамматика.',categories:['Vocabulary','Grammar','Reading']},
@@ -34,6 +34,12 @@ ko:[
 {name:'Korean TOPIK 5–6',short:'5–6급',band:'Advanced',description:'Работай с продвинутыми текстами.',focus:'Продвинутая грамматика и чтение.',categories:['Vocabulary','Grammar','Reading']} ]};
 const COURSE_QUESTIONS:Record<'ja'|'ko',Record<string,Question[]>>={
 ja:{
+Hiragana:[
+{prompt:'Какая хирагана обозначает звук «а»?',options:['あ','い','う','え'],answer:0,note:'あ — первый знак хираганы.'},
+{prompt:'Выбери знак «ki».',options:['さ','き','ち','に'],answer:1,note:'き читается как «ки».'},
+{prompt:'Как читается знак 「ね」?',options:['na','ne','no','ni'],answer:1,note:'ね читается как «ne».'},
+{prompt:'Найди знак 「す」.',options:['す','む','る','ろ'],answer:0,note:'す читается как «su».'},
+{prompt:'Какой знак завершает ряд あ・い・う・え・…?',options:['お','か','き','く'],answer:0,note:'После え идёт お.'}],
 Vocabulary:[
 {prompt:'Что означает 「ねこ」?',options:['Собака','Кошка','Птица','Рыба'],answer:1,note:'ねこ (neko) — кошка.',word:'ねこ',translation:'кошка'},
 {prompt:'Выбери перевод 「みず」.',options:['Вода','Огонь','Дом','Книга'],answer:0,note:'みず (mizu) — вода.',word:'みず',translation:'вода'},
@@ -61,7 +67,7 @@ Grammar:[
 {prompt:'Что означает 「감사합니다」?',options:['Спасибо','Извините','Пока','Доброе утро'],answer:0,note:'감사합니다 — спасибо.',word:'감사합니다',translation:'спасибо'},
 {prompt:'Как сказать «Извините»?',options:['괜찮아요','죄송합니다','반갑습니다','잘 자요'],answer:1,note:'죄송합니다 — извините.'}],
 Reading:[{prompt:'Прочитай: 저는 학생입니다. Кто говорит?',options:['Учитель','Ученик / студент','Врач','Друг'],answer:1,note:'학생 — ученик / студент.'}] }};
-const TOPIC_ICONS: Record<string, React.ComponentType<any>> = { Grammar: Brain, Vocabulary: BookOpen, 'Everyday phrases': MessageSquare, Reading: BookOpenText, Writing: PenLine, Listening: Headphones, 'Phrasal verbs': Zap, Collocations: Link2, 'Advanced vocabulary': Sparkles, 'IELTS vocabulary': GraduationCap, 'Reading skills': BookOpenText, 'Listening skills': Headphones, 'Writing Task 1': PenLine, 'Writing Task 2': PenLine, Speaking: MessageSquare };
+const TOPIC_ICONS: Record<string, React.ComponentType<any>> = { Hiragana: Languages, Grammar: Brain, Vocabulary: BookOpen, 'Everyday phrases': MessageSquare, Reading: BookOpenText, Writing: PenLine, Listening: Headphones, 'Phrasal verbs': Zap, Collocations: Link2, 'Advanced vocabulary': Sparkles, 'IELTS vocabulary': GraduationCap, 'Reading skills': BookOpenText, 'Listening skills': Headphones, 'Writing Task 1': PenLine, 'Writing Task 2': PenLine, Speaking: MessageSquare };
 const QUESTIONS: Record<string, Question[]> = {
   'First words': [
     { prompt: 'What does “hello” mean?', promptRu: 'Что означает слово «hello»?', options: ['Пока', 'Привет', 'Спасибо', 'Пожалуйста'], answer: 1, note: 'Hello — универсальное приветствие.', word: 'hello', translation: 'привет' },
@@ -396,7 +402,7 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
     if (introStage) {
       const slides = {
         welcome: { eyebrow:'ДОБРО ПОЖАЛОВАТЬ',title:'Твой путь начинается здесь',body:'Выбери язык, который хочешь изучать. NEX подготовит программу и поможет определить стартовый уровень.',icon:'✦' },
-        level:{eyebrow:'ТВОЙ МАРШРУТ',title:'Учись в своём темпе',body:learningLanguage==='ja'?'Начни с азбук, слов и грамматики. Постепенно перейдём от N5 к N1.':learningLanguage==='ko'?'Начни с хангыля, слов и грамматики. Постепенно перейдём от TOPIK 1 к продвинутому уровню.':'Начни с базовых слов и грамматики. Постепенно перейдём к свободному общению и IELTS.',icon:'◎'},
+        level:{eyebrow:'ТВОЙ МАРШРУТ',title:'Учись в своём темпе',body:learningLanguage==='ja'?'Начни с хираганы, слов и грамматики. Постепенно перейдём от N5 к N1.':learningLanguage==='ko'?'Начни с хангыля, слов и грамматики. Постепенно перейдём от TOPIK 1 к продвинутому уровню.':'Начни с базовых слов и грамматики. Постепенно перейдём к свободному общению и IELTS.',icon:'◎'},
         features: { eyebrow: 'ВСЁ ДЛЯ ПРОГРЕССА', title: 'Учись и отслеживай результат', body: 'Сохраняй серию занятий 🔥, собирай слова в словарь, выполняй домашние задания и получай сообщения от учителя на учебной доске.', icon: '✧' }
       }[introStage];
       const next = () => {
