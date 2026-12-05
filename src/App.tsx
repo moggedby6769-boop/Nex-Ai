@@ -117,6 +117,68 @@ export default function App() {
   const isAuthorizedAdmin =
     currentUser?.role === 'moderator' || currentUser?.role === 'admin' || currentUser?.role === 'super_admin';
 
+  // Temporary viewport diagnostics. Add ?nexLayoutDebug=1 to show the live measurements.
+  useEffect(() => {
+    let frame = 0;
+    let panel: HTMLPreElement | null = null;
+    const showPanel = new URLSearchParams(window.location.search).get('nexLayoutDebug') === '1';
+    if (showPanel) {
+      panel = document.createElement('pre');
+      panel.id = 'nex-layout-debug';
+      panel.style.cssText = 'position:fixed;z-index:2147483647;top:8px;left:8px;right:8px;max-height:45vh;overflow:auto;margin:0;padding:10px;border:1px solid #65c8ff;border-radius:10px;background:rgba(0,0,0,.92);color:#d8f3ff;font:10px/1.35 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;';
+      document.body.appendChild(panel);
+    }
+    const measure = () => {
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top, 0px);padding-bottom:env(safe-area-inset-bottom, 0px);';
+      document.body.appendChild(probe);
+      const safeTop = getComputedStyle(probe).paddingTop;
+      const safeBottom = getComputedStyle(probe).paddingBottom;
+      probe.remove();
+
+      const root = document.getElementById('root');
+      const app = document.querySelector('.nex-app-shell');
+      const rect = (element: Element | null) => {
+        if (!element) return null;
+        const r = element.getBoundingClientRect();
+        return { top: Number(r.top.toFixed(2)), bottom: Number(r.bottom.toFixed(2)), height: Number(r.height.toFixed(2)), left: Number(r.left.toFixed(2)), right: Number(r.right.toFixed(2)) };
+      };
+      const vv = window.visualViewport;
+      const snapshot = {
+        innerHeight: window.innerHeight,
+        outerHeight: window.outerHeight,
+        screenHeight: window.screen.height,
+        screenAvailHeight: window.screen.availHeight,
+        devicePixelRatio: window.devicePixelRatio,
+        visualViewport: vv ? { height: Number(vv.height.toFixed(2)), offsetTop: Number(vv.offsetTop.toFixed(2)), pageTop: Number(vv.pageTop.toFixed(2)), scale: vv.scale } : null,
+        scrollY: window.scrollY,
+        safeArea: { top: safeTop, bottom: safeBottom },
+        root: rect(root),
+        app: rect(app)
+      };
+      (window as any).__NEX_LAYOUT_DEBUG__ = snapshot;
+      console.info('[NEX layout debug]', snapshot);
+      if (panel) panel.textContent = '[NEX layout debug]\\n' + JSON.stringify(snapshot, null, 2);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    };
+    schedule();
+    window.addEventListener('resize', schedule);
+    window.addEventListener('orientationchange', schedule);
+    window.visualViewport?.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('scroll', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('orientationchange', schedule);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('scroll', schedule);
+      panel?.remove();
+    };
+  }, []);
+
   // Sync theme & accent attributes on <html>
   useEffect(() => {
     const root = document.documentElement;
