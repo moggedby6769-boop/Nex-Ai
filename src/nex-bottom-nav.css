@@ -87,7 +87,7 @@ html, body, #root { width:100%; min-width:0; height:100%; min-height:100%; margi
 html, body { overflow:hidden; background:var(--nex-ui-bg, #000); }
 .nex-app-shell {
   position:fixed !important; inset:0; width:100%; height:100vh; height:100dvh;
-  min-height:0 !important; box-sizing:border-box; padding-top:env(safe-area-inset-top, 0px);
+  min-height:0 !important; box-sizing:border-box; padding-top:0;
   padding-bottom:0; overflow:hidden; background:var(--nex-ui-bg, #000);
 }
 .nex-app-shell > .nex-bottom-nav-positioner {
@@ -99,7 +99,10 @@ html, body { overflow:hidden; background:var(--nex-ui-bg, #000); }
   width:100%; max-width:none; margin:0; box-sizing:border-box; transform:none;
   flex-shrink:0; overflow:hidden; border-right:0;
 }
-.nex-app-shell > .relative.z-10.flex-1 { min-height:0; flex:1 1 auto; padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
+.nex-app-shell > .relative.z-10.flex-1 { min-height:0; flex:1 1 auto; padding-top:env(safe-area-inset-top, 0px); padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
+.nex-app-shell > .relative.z-10.flex-1 > aside { padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
+.nex-app-shell .nex-quiz-shell > header { padding-top:12px !important; }
+.nex-app-shell .nex-quiz-shell > main { padding-bottom:var(--nex-tab-bar-reserve); box-sizing:border-box; }
 .nex-app-shell main { min-height:0; min-width:0; box-sizing:border-box; }
 .nex-app-shell .nex-quiz-shell { padding-top:0; }
 @media (max-height:700px) { :root { --nex-tab-bar-height:64px; } }
