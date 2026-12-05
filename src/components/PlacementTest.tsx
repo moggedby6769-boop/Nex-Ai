@@ -52,7 +52,7 @@ const KO_QUESTIONS:PlacementQuestion[]=[
 const STORAGE_KEY = 'nex-placement-result-v1';
 
 export function PlacementTest({onClose,onStartLevel,language='en'}:{onClose:()=>void;onStartLevel:(level:PlacementBand)=>void;language?:'en'|'ja'|'ko'}) {
- const questions=language==='ja'?JA_QUESTIONS:language==='ko'?KO_QUESTIONS:QUESTIONS;const bands=language==='ja'?JA_bands:language==='ko'?KO_bands:EN_bands;const storageKey=STORAGE_KEY+'-'+language;
+ const questions=language==='ja'?JA_QUESTIONS:language==='ko'?KO_QUESTIONS:QUESTIONS;const bands=language==='ja'?JA_BANDS:language==='ko'?KO_BANDS:EN_BANDS;const storageKey=STORAGE_KEY+'-'+language;
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
