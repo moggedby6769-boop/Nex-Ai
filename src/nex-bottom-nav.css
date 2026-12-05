@@ -187,17 +187,6 @@ body {
   scroll-padding-bottom: var(--nex-tab-bar-reserve);
   box-sizing: border-box;
 }
-.nex-floating-dock {
-  position: fixed;
-  z-index: 60;
-  left: var(--TAB_BAR_SIDE_MARGIN);
-  right: var(--TAB_BAR_SIDE_MARGIN);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--TAB_BAR_BOTTOM_GAP));
-  width: auto;
-  box-sizing: border-box;
-  border: 1px solid rgba(255,255,255,.10);
-  border-radius: 24px;
-}
 .nex-screen-safe-top {
   padding-top: calc(env(safe-area-inset-top, 0px) + var(--nex-safe-top-gap));
 }
