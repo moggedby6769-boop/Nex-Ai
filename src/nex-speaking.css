@@ -290,3 +290,124 @@
 .nex-quiz-view:not(.is-speaking) > main { padding-top:16px!important; scroll-padding-top:16px!important; }
 .nex-quiz-view:not(.is-speaking) .nex-quiz-home { padding-top:2px!important; }
 .nex-quiz-view:not(.is-speaking) .nex-quiz-language-hero { margin-top:0!important; transform:translateY(0)!important; }
+
+
+/* Screenshot-driven repair: keep the practice screen in normal document flow.
+   Earlier compact/fixed-height rules were fighting the later practice overrides,
+   allowing phrase chips and recorder copy to paint over one another. */
+.nex-quiz-view.is-speaking {
+  box-sizing: border-box !important;
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+.nex-quiz-view.is-speaking > header.nex-quiz-header {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  min-height: 58px !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+.nex-quiz-view.is-speaking > main {
+  min-height: 0 !important;
+  flex: 1 1 0% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding-top: 12px !important;
+  padding-bottom: max(20px, env(safe-area-inset-bottom, 0px)) !important;
+}
+.nex-quiz-view.is-speaking .nex-quiz-screen {
+  display: block !important;
+  width: 100% !important;
+  min-height: 0 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 2px 0 20px !important;
+  transform: none !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-view:not(:has(.nex-speaking-results)) > * {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  transform: none !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-question-card {
+  overflow: visible !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-question-card h2 {
+  overflow-wrap: anywhere !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-useful {
+  display: block !important;
+  position: relative !important;
+  overflow: visible !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 12px !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-useful-list {
+  display: flex !important;
+  position: relative !important;
+  flex-wrap: wrap !important;
+  align-items: flex-start !important;
+  gap: 7px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-phrase {
+  position: relative !important;
+  display: inline-flex !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  white-space: normal !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder {
+  position: relative !important;
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 2px 0 12px !important;
+  transform: none !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder-copy,
+.nex-quiz-view.is-speaking .nex-speaking-mic-wrap,
+.nex-quiz-view.is-speaking .nex-speaking-recorder-status,
+.nex-quiz-view.is-speaking .nex-speaking-analyse-button {
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  transform: none !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-mic-wrap {
+  width: 132px !important;
+  height: 132px !important;
+  margin: 4px 0 0 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-mic-button {
+  width: 82px !important;
+  height: 82px !important;
+}
