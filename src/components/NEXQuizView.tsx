@@ -234,7 +234,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     if (!syncReady) return;
     apiFetch('/api/quiz/progress', {
       method: 'PUT',
-      body: JSON.stringify({ ...data, activity: { screen: tab, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0, lastDay: data.lastDay || null } }),
+      body: JSON.stringify({ ...data, activity: { screen: tab, language: learningLanguage, level: activeLevel.name, topic: category, status: tab === 'lesson' ? 'Completing a lesson' : 'Studying', question: tab === 'lesson' ? question?.prompt : '' , questionIndex: tab === 'lesson' ? qIndex + 1 : 0, lastDay: data.lastDay || null } }),
     }).catch(() => {});
   }, [data, syncReady, tab, levelIndex, category, qIndex]);
   useEffect(() => {
@@ -335,7 +335,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     if (submission.length < 8 || homeworkBusy) return;
     setHomeworkBusy(true); setHomeworkError(''); setHomeworkResult('');
     try {
-      const result = await apiFetch('/api/quiz/homework', { method: 'POST', body: JSON.stringify({ level: activeLevel.name, topic: 'Домашнее задание', submission }) });
+      const result = await apiFetch('/api/quiz/homework', { method: 'POST', body: JSON.stringify({ level: activeLevel.name, topic: 'Домашнее задание', language: learningLanguage, submission }) });
       setHomeworkResult(result.analysis || 'Проверка завершена.');
       setHomeworkText('');
     } catch (error: any) {
