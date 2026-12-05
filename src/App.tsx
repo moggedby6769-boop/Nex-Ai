@@ -138,6 +138,10 @@ export default function App() {
 
       const root = document.getElementById('root');
       const app = document.querySelector('.nex-app-shell');
+      const header = document.querySelector('.nex-app-shell header');
+      const scrollArea = document.querySelector('.nex-app-shell .nex-settings-screen, .nex-app-shell .nex-screen-transition .overflow-y-auto, .nex-quiz-shell > main');
+      const dock = document.querySelector('.nex-bottom-nav-dock, .nex-quiz-bottom-nav-positioner');
+      const composer = document.querySelector('.nex-chat-screen footer');
       const rect = (element: Element | null) => {
         if (!element) return null;
         const r = element.getBoundingClientRect();
@@ -154,7 +158,11 @@ export default function App() {
         scrollY: window.scrollY,
         safeArea: { top: safeTop, bottom: safeBottom },
         root: rect(root),
-        app: rect(app)
+        app: rect(app),
+        header: rect(header),
+        scrollArea: rect(scrollArea),
+        bottomDock: rect(dock),
+        chatComposer: rect(composer)
       };
       (window as any).__NEX_LAYOUT_DEBUG__ = snapshot;
       console.info('[NEX layout debug]', snapshot);
@@ -724,7 +732,7 @@ export default function App() {
   }
 
   return (
-    <div className="nex-app-shell relative w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden">
+    <div className={`nex-app-shell relative w-full flex flex-col bg-[#F2F2F7] dark:bg-[#000000] text-slate-900 dark:text-white overflow-hidden ${!hideMobileBottomNav ? 'has-main-dock' : ''}`}>
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
           <WifiOff className="w-3.5 h-3.5" />
@@ -748,7 +756,7 @@ export default function App() {
             } w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
           >
             {/* Top iOS Header */}
-            <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+            <div className="nex-screen-safe-top px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
