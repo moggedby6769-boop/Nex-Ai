@@ -7902,3 +7902,6 @@ body{background-image:none!important}
  box-sizing:border-box!important;
 }
 .nex-app-shell>.nex-bottom-nav-dock{display:grid!important}
+
+.nex-settings-screen:is(.overflow-y-auto,.overflow-auto){padding-bottom:var(--nex-dock-reserve)!important;scroll-padding-bottom:var(--nex-dock-reserve)!important;box-sizing:border-box!important}
+.nex-settings-screen>.nex-profile-hero{padding-top:calc(env(safe-area-inset-top,0px) + 16px)!important}
