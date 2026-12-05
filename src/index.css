@@ -7502,7 +7502,7 @@ body {
 body > nav.nex-bottom-nav-dock,
 body > .nex-bottom-nav-dock {
   position: fixed !important;
-  inset: auto max(8px, env(safe-area-inset-right, 0px)) max(9px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
+  inset: auto max(8px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px)) !important;
   display: grid !important;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   width: auto !important;
@@ -7521,6 +7521,7 @@ body > .nex-bottom-nav-dock {
   box-shadow: 0 12px 34px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.10) !important;
   -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
   backdrop-filter: blur(28px) saturate(165%) !important;
+  transition: bottom 220ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1) !important;
   transform: none !important;
   translate: none !important;
   animation: none !important;
