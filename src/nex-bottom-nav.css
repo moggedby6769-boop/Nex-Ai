@@ -76,22 +76,29 @@
 }
 
 
-/* One viewport owner: #root is fixed to the WebView viewport; the app fills it. */
+
+/* Single source of truth for the iOS edge-to-edge viewport and floating docks. */
 :root {
   --TAB_BAR_SIDE_MARGIN: 16px;
-  --TAB_BAR_BOTTOM_GAP: 12px;
+  --TAB_BAR_BOTTOM_GAP: 8px;
+  --nex-safe-top-gap: 6px;
   --nex-tab-bar-height: 68px;
   --nex-tab-bar-reserve: calc(var(--nex-tab-bar-height) + var(--TAB_BAR_BOTTOM_GAP) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 html, body {
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   margin: 0;
   padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--nex-ui-bg, #000);
+  background: #000;
+}
+body {
+  position: static;
+  inset: auto;
 }
 #root {
   position: fixed;
@@ -100,8 +107,11 @@ html, body {
   height: auto;
   min-width: 0;
   min-height: 0;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   isolation: isolate;
+  background: #000;
 }
 .nex-app-shell {
   position: absolute !important;
@@ -110,12 +120,20 @@ html, body {
   height: auto;
   min-height: 0 !important;
   max-height: none;
+  margin: 0;
+  padding: 0 !important;
   box-sizing: border-box;
-  padding: 0;
   overflow: hidden;
   background: var(--nex-ui-bg, #000);
+  touch-action: pan-x pan-y;
 }
-.nex-app-shell > .nex-bottom-nav-positioner {
+.nex-app-shell > .relative.z-10.flex-1 {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 0;
+  box-sizing: border-box;
+}
+.nex-app-shell .nex-bottom-nav-positioner {
   position: fixed;
   z-index: 60;
   left: var(--TAB_BAR_SIDE_MARGIN);
@@ -138,17 +156,17 @@ html, body {
   overflow: hidden;
   border-right: 0;
 }
-/* The messenger workspace receives the top inset once; individual screen
-   headers keep their existing internal spacing. */
-.nex-app-shell > .relative.z-10.flex-1 {
-  min-height: 0;
-  flex: 1 1 auto;
-  padding-top: env(safe-area-inset-top, 0px);
+/* Reserve dock space only inside actual scrolling content, never on the
+   workspace itself (which was lifting chat composers and shortening pages). */
+.nex-app-shell.has-main-dock .nex-settings-screen,
+.nex-app-shell.has-main-dock .nex-dep-screen {
   padding-bottom: var(--nex-tab-bar-reserve);
   box-sizing: border-box;
 }
-.nex-app-shell > .relative.z-10.flex-1 > aside {
-  padding-bottom: var(--nex-tab-bar-reserve);
+.nex-app-shell.has-main-dock aside :where(.overflow-y-auto, .overflow-auto),
+.nex-app-shell.has-main-dock .nex-screen-transition :where(.overflow-y-auto, .overflow-auto) {
+  padding-bottom: max(var(--nex-tab-bar-reserve), 7rem);
+  scroll-padding-bottom: var(--nex-tab-bar-reserve);
   box-sizing: border-box;
 }
 .nex-app-shell main {
@@ -156,19 +174,15 @@ html, body {
   min-width: 0;
   box-sizing: border-box;
 }
-/* Quiz is itself a full-screen overlay. Its header owns the top safe-area
-   inset and its scroll region reserves space above the floating dock. */
+/* Quiz is a full-screen overlay with its own independently safe header. */
 .nex-app-shell .nex-quiz-shell {
   padding: 0 !important;
 }
 .nex-app-shell .nex-quiz-shell > main {
   padding-bottom: var(--nex-tab-bar-reserve);
+  scroll-padding-bottom: var(--nex-tab-bar-reserve);
   box-sizing: border-box;
 }
-@media (max-height: 700px) {
-  :root { --nex-tab-bar-height: 64px; }
-}
-/* Quiz's four-tab mode shares the exact same viewport anchors as the main dock. */
 .nex-quiz-bottom-nav-positioner {
   position: fixed;
   z-index: 60;
@@ -179,4 +193,10 @@ html, body {
   box-sizing: border-box;
   border: 1px solid rgba(255,255,255,.10);
   border-radius: 24px;
+}
+.nex-screen-safe-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--nex-safe-top-gap));
+}
+@media (max-height: 700px) {
+  :root { --nex-tab-bar-height: 64px; }
 }
