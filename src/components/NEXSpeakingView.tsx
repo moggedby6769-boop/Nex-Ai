@@ -136,7 +136,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
   };
   const nextQuestion = () => {
     setQuestionIndex(current => (current + 1) % QUESTION_BANK[language].length);
-    setAnalysis(null); setAudioBlob(null); setError(''); setSeconds(0);
+    setAnalysis(null); setAudioBlob(null); setError(''); setSeconds(0); setTeacherReviewConsent(false);
   };
   const scores = analysis ? Object.values(analysis.scores || {}).filter(value => typeof value === 'number') : [];
   const average = scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0;
@@ -151,7 +151,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
     </article>
     {!analysis && <div className="nex-speaking-recorder">
       <div className="nex-speaking-recorder-copy"><span>{recording ? 'ИДЁТ ЗАПИСЬ' : audioBlob ? 'ОТВЕТ ЗАПИСАН' : 'ТВОЙ ОТВЕТ'}</span><strong>{recording ? 'Говори спокойно и естественно' : audioBlob ? 'Готово к проверке' : 'Нажми на микрофон и ответь'}</strong><small>{recording ? 'Нажми квадрат, чтобы закончить запись' : audioBlob ? 'Запись останется только для этой проверки' : 'Лучше ответить полными предложениями'}</small></div>
-      <label className="nex-speaking-teacher-consent"><input type="checkbox" checked={teacherReviewConsent} onChange={event=>setTeacherReviewConsent(event.target.checked)} disabled={recording || analysing}/><span><strong>Разрешаю преподавателю NEX прослушать эту запись</strong><small>Необязательно. Без галочки запись не сохраняется. При согласии доступна только администратору и хранится до 30 дней.</small></span></label>
+      <label className="nex-speaking-teacher-consent"><input type="checkbox" checked={teacherReviewConsent} onChange={event=>setTeacherReviewConsent(event.target.checked)} disabled={recording || analysing}/><span><strong>Разрешаю администратору NEX прослушать эту запись</strong><small>Необязательно. Без галочки запись не сохраняется. При согласии доступна только администратору и хранится до 30 дней.</small></span></label>
       <div className={'nex-speaking-mic-wrap' + (recording ? ' is-recording' : '')}><span className="nex-speaking-mic-ring ring-one"/><span className="nex-speaking-mic-ring ring-two"/>
         <button type="button" className="nex-speaking-mic-button" onClick={recording ? stopRecording : audioBlob ? analyseRecording : startRecording} disabled={analysing} aria-label={recording ? 'Остановить запись' : audioBlob ? 'Проанализировать ответ' : 'Начать запись'}>
           {recording ? <Square size={26} fill="currentColor"/> : audioBlob ? analysing ? <AudioLines size={29}/> : <Sparkles size={28}/> : <Mic size={31}/>}
