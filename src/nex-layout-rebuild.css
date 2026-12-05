@@ -181,3 +181,82 @@ body {
     background: rgba(8,8,10,.94) !important;
   }
 }
+
+/* Follow-up alignment: target the actual DOM nodes used by the current screens. */
+.nex-app-shell .nex-chat-screen > .relative.z-10.flex-1.overflow-y-auto {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: auto !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: 12px;
+  scroll-padding-bottom: 12px;
+}
+.nex-app-shell .nex-chat-screen > header,
+.nex-app-shell .nex-chat-screen > .nex-chat-header {
+  flex: 0 0 auto;
+  padding-top: var(--nex-safe-top) !important;
+}
+.nex-app-shell .nex-contacts-screen {
+  flex: 1 1 0%;
+  min-height: 0 !important;
+  height: 100%;
+  overflow: hidden;
+}
+.nex-app-shell .nex-contacts-screen > :where(.overflow-y-auto, .overflow-auto),
+.nex-app-shell .nex-settings-screen :where(.overflow-y-auto, .overflow-auto) {
+  min-height: 0;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-bottom: var(--nex-dock-reserve);
+}
+.nex-app-shell .nex-settings-screen {
+  flex: 1 1 0%;
+  min-height: 0 !important;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding-bottom: var(--nex-dock-reserve) !important;
+  box-sizing: border-box;
+}
+.nex-quiz-shell {
+  background: #000 !important;
+}
+.nex-quiz-shell > .pointer-events-none.fixed.inset-0 {
+  background-color: #000 !important;
+  background-image:
+    radial-gradient(1px 1px at 7% 13%, rgba(255,255,255,.95) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 19% 73%, rgba(255,255,255,.8) 50%, transparent 100%),
+    radial-gradient(1px 1px at 31% 29%, rgba(255,255,255,.72) 50%, transparent 100%),
+    radial-gradient(1.4px 1.4px at 48% 84%, rgba(255,255,255,.9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 64% 17%, rgba(255,255,255,.82) 50%, transparent 100%),
+    radial-gradient(1.2px 1.2px at 78% 58%, rgba(255,255,255,.9) 50%, transparent 100%),
+    radial-gradient(1px 1px at 92% 34%, rgba(255,255,255,.75) 50%, transparent 100%) !important;
+  background-size: 223px 197px, 281px 239px, 317px 283px, 359px 311px, 251px 269px, 337px 293px, 293px 257px !important;
+}
+.nex-quiz-shell > .pointer-events-none.fixed.inset-0 > div { display: none !important; }
+.nex-quiz-shell > header {
+  background: rgba(0,0,0,.62) !important;
+  border-color: rgba(255,255,255,.13) !important;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+}
+.nex-quiz-shell > main { background: transparent !important; }
+.nex-app-shell .nex-bottom-nav-dock,
+.nex-quiz-shell .nex-bottom-nav-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.nex-app-shell .nex-bottom-nav-item,
+.nex-quiz-shell .nex-bottom-nav-item {
+  min-height: 54px;
+  gap: 3px;
+  color: rgba(255,255,255,.72) !important;
+  font-size: 10px;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active,
+.nex-quiz-shell .nex-bottom-nav-item.is-active {
+  color: #fff !important;
+  background: rgba(255,255,255,.14) !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active :where(svg),
+.nex-quiz-shell .nex-bottom-nav-item.is-active :where(svg) { color: #fff !important; }
