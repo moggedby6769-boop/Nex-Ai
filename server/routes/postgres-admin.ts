@@ -292,10 +292,14 @@ export function createPostgresAdminRouter(pool: Pool) {
         "u.learning_language,u.quiz_onboarding_version,"+
         "qp.updated_at AS quiz_updated_at,qp.last_activity_at,"+
         "COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id=u.id),0)::bigint AS study_seconds,"+
+        "COALESCE((SELECT SUM(qs.seconds_active) FROM quiz_sessions qs WHERE qs.user_id=u.id AND (qs.started_at::timestamptz AT TIME ZONE 'Asia/Tashkent')::date=(NOW() AT TIME ZONE 'Asia/Tashkent')::date),0)::bigint AS study_seconds_today,"+
+        "(SELECT COUNT(*)::int FROM quiz_events qe WHERE qe.user_id=u.id AND qe.event_type='answer' AND (qe.created_at::timestamptz AT TIME ZONE 'Asia/Tashkent')::date=(NOW() AT TIME ZONE 'Asia/Tashkent')::date) AS answers_today,"+
         "(SELECT COUNT(*)::int FROM quiz_messages qm WHERE qm.user_id=u.id AND qm.is_read=0) AS unread_messages "+
         "FROM users u LEFT JOIN quiz_progress qp ON qp.user_id=u.id "+
         "WHERE u.status='approved' AND u.role='user' ORDER BY COALESCE(qp.updated_at,u.last_seen_at) DESC LIMIT 300");
-      return res.json({students:result.rows.map(row=>{let activity:any={};try{activity=JSON.parse(row.activity_json||'{}')}catch{};const t=Date.parse(String(row.last_activity_at||''));return {...row,id:Number(row.id),xp:Number(row.xp||0),completed:Number(row.completed||0),streak:Number(row.streak||0),unlocked_level:Number(row.unlocked_level||0),correct:Number(row.correct||0),total:Number(row.total||0),study_seconds:Number(row.study_seconds||0),unread_messages:Number(row.unread_messages||0),activity,quiz_active:Number.isFinite(t)&&Date.now()-t<45000,online:Number.isFinite(t)&&Date.now()-t<45000};})});
+      const today=await pool.query("SELECT COUNT(DISTINCT user_id)::int AS students,COALESCE(SUM(seconds_active),0)::bigint AS seconds,COUNT(*)::int AS sessions FROM quiz_sessions WHERE (started_at::timestamptz AT TIME ZONE 'Asia/Tashkent')::date=(NOW() AT TIME ZONE 'Asia/Tashkent')::date");
+      const todayAnswers=await pool.query("SELECT COUNT(*)::int AS count FROM quiz_events WHERE event_type='answer' AND (created_at::timestamptz AT TIME ZONE 'Asia/Tashkent')::date=(NOW() AT TIME ZONE 'Asia/Tashkent')::date");
+      return res.json({today:{students:Number(today.rows[0]?.students||0),minutes:Math.round(Number(today.rows[0]?.seconds||0)/60),sessions:Number(today.rows[0]?.sessions||0),answers:Number(todayAnswers.rows[0]?.count||0)},students:result.rows.map(row=>{let activity:any={};try{activity=JSON.parse(row.activity_json||'{}')}catch{};const t=Date.parse(String(row.last_activity_at||''));return {...row,id:Number(row.id),xp:Number(row.xp||0),completed:Number(row.completed||0),streak:Number(row.streak||0),unlocked_level:Number(row.unlocked_level||0),correct:Number(row.correct||0),total:Number(row.total||0),study_seconds:Number(row.study_seconds||0),study_seconds_today:Number(row.study_seconds_today||0),answers_today:Number(row.answers_today||0),unread_messages:Number(row.unread_messages||0),activity,quiz_active:Number.isFinite(t)&&Date.now()-t<45000,online:Number.isFinite(t)&&Date.now()-t<45000};})});
     } catch { return res.status(503).json({error:'Student activity is temporarily unavailable.'}); }
   });
 
@@ -334,6 +338,29 @@ export function createPostgresAdminRouter(pool: Pool) {
       const total=totals.rows[0], sec=Number(seconds.rows[0].seconds||0);
       return res.json({student:student.rows[0],sessions:sessions.rows,events:events.rows,totals:{...total,seconds:sec,minutes:Math.round(sec/60)}});
     } catch { return res.status(503).json({error:'Student activity is temporarily unavailable.'}); }
+  });
+
+  router.get('/quiz/students/:id/speaking', async (req: AdminReq,res: Response) => {
+    const studentId=Number(req.params.id);
+    if(!Number.isInteger(studentId)||studentId<=0)return res.status(400).json({error:'Invalid student.'});
+    try {
+      const student=await pool.query("SELECT id FROM users WHERE id=$1 AND role='user'",[studentId]);
+      if(!student.rows[0])return res.status(404).json({error:'Student not found.'});
+      const result=await pool.query("SELECT id,language,level_name,question,mime_type,duration_seconds,analysis_json,created_at FROM quiz_speaking_submissions WHERE user_id=$1 ORDER BY id DESC LIMIT 30",[studentId]);
+      return res.json({submissions:result.rows.map(row=>({...row,id:Number(row.id),duration_seconds:Number(row.duration_seconds||0)}))});
+    } catch { return res.status(503).json({error:'Speaking recordings are temporarily unavailable.'}); }
+  });
+
+  router.get('/quiz/students/:id/speaking/:submissionId', async (req: AdminReq,res: Response) => {
+    const studentId=Number(req.params.id),submissionId=Number(req.params.submissionId);
+    if(!Number.isInteger(studentId)||studentId<=0||!Number.isInteger(submissionId)||submissionId<=0)return res.status(400).json({error:'Invalid speaking recording.'});
+    try {
+      const result=await pool.query("SELECT id,mime_type,audio_blob FROM quiz_speaking_submissions WHERE id=$1 AND user_id=$2",[submissionId,studentId]);
+      const row=result.rows[0];
+      if(!row)return res.status(404).json({error:'Recording not found or not shared by the student.'});
+      await audit(pool,Number((req as any).authUser.id),'quiz_speaking_audio_play','user',studentId,{submissionId},String(req.ip||''));
+      return res.json({id:Number(row.id),mimeType:row.mime_type,audioBase64:Buffer.from(row.audio_blob).toString('base64')});
+    } catch { return res.status(503).json({error:'Speaking recording could not be loaded.'}); }
   });
 
   router.post('/quiz/students/:id/message', async (req: AdminReq,res: Response) => {

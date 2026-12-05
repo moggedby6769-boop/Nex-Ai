@@ -281,6 +281,8 @@ export function createPostgresQuizRouter(pool: Pool) {
     const language=req.body?.language==='ja'||req.body?.language==='ko'?req.body.language:'en';
     const level=String(req.body?.level||'Beginner').slice(0,40);
     const question=String(req.body?.question||'').trim().slice(0,500);
+    const shareWithTeacher=req.body?.shareWithTeacher===true;
+    const durationSeconds=Math.max(0,Math.min(45,Math.floor(Number(req.body?.durationSeconds)||0)));
     const mimeType=String(req.body?.mimeType||'audio/webm').split(';')[0].toLowerCase();
     const audioBase64=String(req.body?.audioBase64||'').replace(/^data:[^,]+,/,'');
     const allowedMime=['audio/webm','audio/mp4','audio/ogg','audio/wav','audio/mpeg','audio/aac'];
@@ -335,6 +337,10 @@ export function createPostgresQuizRouter(pool: Pool) {
         nextPractice:String(parsed.nextPractice||'Повтори ответ ещё раз, стараясь говорить полными предложениями.').slice(0,400),
         audioConfidence:['high','medium','low'].includes(parsed.audioConfidence)?parsed.audioConfidence:'medium',
       };
+      if(shareWithTeacher){
+        await pool.query("DELETE FROM quiz_speaking_submissions WHERE created_at::timestamptz < NOW()-INTERVAL '30 days'");
+        await pool.query("INSERT INTO quiz_speaking_submissions (user_id,language,level_name,question,mime_type,audio_blob,duration_seconds,analysis_json,teacher_review_consent) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1)",[userId,language,level,question,mimeType,audioBytes,durationSeconds,JSON.stringify(analysis)]);
+      }
       await pool.query("INSERT INTO quiz_events (user_id,session_id,event_type,level_name,topic,question,selected_answer,detail) VALUES ($1,NULL,'speaking_submit',$2,$3,$4,$5,$6)",[userId,level,language,question,analysis.transcript.slice(0,500),JSON.stringify(analysis).slice(0,1200)]);
       const usedNow=await pool.query("SELECT COUNT(*)::int AS count FROM quiz_events WHERE user_id=$1 AND event_type='speaking_submit' AND created_at::timestamptz::date=CURRENT_DATE",[userId]);
       return res.json({analysis,live:true,remainingFreeChecks:premium?null:Math.max(0,2-Number(usedNow.rows[0]?.count||0))});
