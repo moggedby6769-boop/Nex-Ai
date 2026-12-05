@@ -11,6 +11,19 @@ import { ArrowLeft, BookOpen, BookOpenText, Brain, Check, ChevronRight, Crown, F
 type LearningLanguage='en'|'ja'|'ko';
 type Level = { name: string; short: string; band: string; description: string; focus: string; categories: string[] };
 type Question = { prompt: string; promptRu?: string; options: string[]; answer: number; note: string; word?: string; translation?: string };
+
+const renderLanguageText = (value: string, language: LearningLanguage) => {
+  const terms: Record<LearningLanguage, string[]> = {
+    en: ['English', 'IELTS', 'Beginner', 'Elementary', 'Pre-Intermediate', 'Intermediate', 'XP', 'English'],
+    ja: ['Japanese', 'JLPT', 'N5', 'N1', 'хирагана', 'катакана', 'кандзи', 'ромадзи', 'Kana', 'Kanji'],
+    ko: ['Korean', 'TOPIK', 'хангыль', 'слогов', 'произношение', 'грамматика', '한국어']
+  };
+  const pattern = new RegExp('(' + terms[language].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\type Question = { prompt: string; promptRu?: string; options: string[]; answer: number; note: string; word?: string; translation?: string };')).join('|') + ')', 'gi');
+  return value.split(pattern).map((part,index) => terms[language].some(term=>term.toLowerCase()===part.toLowerCase())
+    ? <strong className="nex-intro-highlight" key={index}>{part}</strong>
+    : <React.Fragment key={index}>{part}</React.Fragment>);
+};
+
 const LEVELS: Level[] = [
   { name: 'Beginner', short: 'A0', band: 'Starter', description: 'Первые фразы и уверенная база.', focus: 'Простая грамматика, базовые слова и короткие тексты.', categories: ['Grammar', 'Vocabulary', 'Everyday phrases', 'Reading'] },
   { name: 'Elementary', short: 'A1', band: 'Basic', description: 'Общение в повседневных ситуациях.', focus: 'Вопросы, времена, полезные выражения и короткое письмо.', categories: ['Grammar', 'Vocabulary', 'Everyday phrases', 'Reading', 'Writing'] },
@@ -146,6 +159,8 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
   const [tab, setTab] = useState<Tab>('home');
   const [showPlacementTest, setShowPlacementTest] = useState(false);
   const [onboardingTransition, setOnboardingTransition] = useState<'idle' | 'out' | 'in'>('idle');
+  const [onboardingHandoff, setOnboardingHandoff] = useState(false);
+  const [handoffSlide, setHandoffSlide] = useState<any>(null);
   const [introStage, setIntroStage] = useState<'welcome'|'language'|'level'|'features'|null>(()=> {
     try {
       return localStorage.getItem(onboardingKey) === 'done' ? null : 'welcome';
@@ -493,28 +508,32 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
         const nextStage = stages[slideIndex + 1];
         if (nextStage) transitionTo(nextStage);
         else {
-          setOnboardingTransition('out');
+          // Keep the final slide above the already-mounted Quiz home, then dissolve it away.
+          try { localStorage.setItem(onboardingKey, 'done'); } catch {}
+          setHandoffSlide(slide);
+          setOnboardingHandoff(true);
+          setIntroStage(null);
+          setOnboardingTransition('in');
           window.setTimeout(() => {
-            try { localStorage.setItem(onboardingKey, 'done'); } catch {}
-            setIntroStage(null);
-            setOnboardingTransition('in');
-            window.setTimeout(() => setOnboardingTransition('idle'), 900);
-          }, 1120);
+            setOnboardingHandoff(false);
+            setHandoffSlide(null);
+            setOnboardingTransition('idle');
+          }, 1050);
         }
       };
       const previous = () => {
         if (slideIndex > 0) transitionTo(stages[slideIndex - 1]);
       };
-      return <section key={learningLanguage + '-' + introStage} className={'nex-language-intro ' + (onboardingTransition === 'out' ? 'is-leaving' : 'is-entering')} aria-label="Знакомство с курсом">
+      return <section key={learningLanguage + '-' + introStage} className={'nex-language-intro lang-' + learningLanguage + ' stage-' + introStage + ' ' + (onboardingTransition === 'out' ? 'is-leaving' : 'is-entering')} aria-label="Знакомство с курсом">
         <div className="nex-language-intro-orbit nex-language-intro-orbit-one" aria-hidden="true"/>
         <div className="nex-language-intro-orbit nex-language-intro-orbit-two" aria-hidden="true"/>
         <div className="nex-language-intro-content">
           <div className="nex-language-intro-top"><span>NEX <i>LEARNING</i></span><span>{String(slideIndex + 1).padStart(2, '0')} / 04</span></div>
           <div className={'nex-language-intro-art lang-' + learningLanguage}><div className="nex-language-intro-art-glow"/><span>{slide.glyph}</span><i>{slide.tag}</i></div>
           <p className="nex-language-intro-eyebrow">{slide.eyebrow}</p>
-          <h1>{slide.title}</h1>
-          <p className="nex-language-intro-body">{slide.body}</p>
-          <div className="nex-language-intro-points">{slide.points.map((point,index)=><div key={point} style={{animationDelay:(index*75)+'ms'}}><span>{String(index+1).padStart(2,'0')}</span>{point}<Check size={15}/></div>)}</div>
+          <h1>{renderLanguageText(slide.title, learningLanguage)}</h1>
+          <p className="nex-language-intro-body">{renderLanguageText(slide.body, learningLanguage)}</p>
+          <div className="nex-language-intro-points">{slide.points.map((point,index)=><div key={point} style={{animationDelay:(index*75)+'ms'}}><span>{String(index+1).padStart(2,'0')}</span><span className="nex-language-intro-point-copy">{renderLanguageText(point, learningLanguage)}</span><Check size={15}/></div>)}</div>
           <div className="nex-language-intro-progress">{stages.map((stage,index)=><span key={stage} className={index===slideIndex?'active':index<slideIndex?'passed':''}/>)}</div>
           <div className="nex-language-intro-actions">{slideIndex>0&&<button type="button" className="nex-language-intro-back" onClick={previous}>Назад</button>}<button type="button" className="nex-language-intro-next" onClick={next}>{slideIndex===3?'Начать обучение':'Продолжить'} <ChevronRight size={18}/></button></div>
           <p className="nex-language-intro-hint">МОЖНО ВЕРНУТЬСЯ К ЭТИМ ТЕМАМ В ПРОФИЛЕ</p>
@@ -524,6 +543,15 @@ export function NEXQuizView({ onExit, userId }: { onExit: () => void; userId: nu
     const topics=courseLevels[Math.min(data.unlocked,courseLevels.length-1)].categories.slice(0,4);
     const unread = teacherMessages.filter(m => !m.is_read).length;
     return <div className={'nex-quiz-home space-y-4 pb-5 ' + (onboardingTransition === 'in' ? 'nex-quiz-home-enter' : '')}>
+      {onboardingHandoff && handoffSlide && <div className={'nex-onboarding-handoff lang-' + learningLanguage} aria-hidden="true">
+        <div className="nex-onboarding-handoff-wash"/>
+        <div className="nex-onboarding-handoff-content">
+          <span className="nex-onboarding-handoff-glyph">{handoffSlide.glyph}</span>
+          <small>{handoffSlide.eyebrow}</small>
+          <strong>{renderLanguageText(handoffSlide.title, learningLanguage)}</strong>
+          <p>{renderLanguageText(handoffSlide.body, learningLanguage)}</p>
+        </div>
+      </div>}
       {isAdmin && <button type="button" onClick={() => { setOwnLanguageError(''); setShowOwnLanguagePicker(true); }} className="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-white/[0.045] px-4 py-3 text-left transition-colors active:bg-white/10"><span className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-lg">🌐</span><span><span className="block text-xs font-bold text-white">Мой язык обучения</span><span className="mt-0.5 block text-[10px] text-white/45">Сейчас: {learningLanguage==='ja'?'🇯🇵 Японский':learningLanguage==='ko'?'🇰🇷 Корейский':'🇬🇧 Английский'}</span></span></span><span className="text-xs font-semibold text-white/70">Изменить</span></button>}
       {showOwnLanguagePicker && isAdmin && createPortal(<div className="nex-own-language-overlay" onClick={() => !ownLanguageSaving && setShowOwnLanguagePicker(false)}><section role="dialog" aria-modal="true" aria-label="Выбор языка обучения" onClick={(e)=>e.stopPropagation()} className="nex-own-language-dialog"><button type="button" aria-label="Закрыть" onClick={()=>setShowOwnLanguagePicker(false)} disabled={ownLanguageSaving} className="nex-own-language-close">×</button><div className="nex-own-language-heading"><div className="nex-own-language-kicker"><Sparkles size={13}/> PERSONAL LEARNING PATH</div><h3>Выбери свой язык</h3><p>Для каждого языка — отдельная программа, уровни и упражнения</p></div><div className="nex-own-language-options">{[{value:'en' as LearningLanguage,flag:'🇬🇧',glyph:'Aa',label:'Английский',detail:'От первых слов до IELTS',meta:'7 уровней · Grammar · Vocabulary',tone:'english'},{value:'ja' as LearningLanguage,flag:'🇯🇵',glyph:'あ',label:'Японский',detail:'Хирагана, кандзи и JLPT',meta:'N5 → N1 · Kana · Kanji',tone:'japanese'},{value:'ko' as LearningLanguage,flag:'🇰🇷',glyph:'한',label:'Корейский',detail:'Хангыль и подготовка к TOPIK',meta:'1급 → 6급 · Hangul · Grammar',tone:'korean'}].map(item=><button key={item.value} type="button" disabled={ownLanguageSaving} onClick={()=>changeOwnLearningLanguage(item.value)} className={`nex-own-language-option tone-${item.tone} ${learningLanguage===item.value?'is-selected':''}`}><span className="nex-own-language-glyph"><span>{item.glyph}</span><i>{item.flag}</i></span><span className="nex-own-language-copy"><strong>{item.label}</strong><small>{item.detail}</small><em>{item.meta}</em></span><span className="nex-own-language-check">{ownLanguageSaving?'…':learningLanguage===item.value?'✓':<ChevronRight size={18}/>}</span></button>)}</div>{ownLanguageError && <p role="alert" className="nex-own-language-error">{ownLanguageError}</p>}<p className="nex-own-language-footnote">После выбора откроется отдельная презентация выбранного курса. Объяснения — на русском.</p></section></div>,document.body)}
       <section className="flex items-center justify-between gap-3 rounded-[24px] border border-white/15 bg-white/[0.045] p-4">
