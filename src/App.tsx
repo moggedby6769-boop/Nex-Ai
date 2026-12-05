@@ -1156,11 +1156,11 @@ export default function App() {
 
       {/* Telegram iOS Floating Capsule Bottom Navigation Dock (IMG_5919 & IMG_5920) */}
       {!hideMobileBottomNav && (
-        <div className="relative z-30 px-4 pt-1 pb-[max(0.65rem,env(safe-area-inset-bottom))] pointer-events-none shrink-0">
+        <div className="nex-bottom-nav-positioner pointer-events-none">
           <nav
             aria-label="Primary Navigation"
-            className={`nex-bottom-nav-dock pointer-events-auto mx-auto max-w-[360px] w-full grid ${
-              isAuthorizedAdmin ? 'grid-cols-5 max-w-[460px]' : 'grid-cols-4'
+            className={`nex-bottom-nav-dock pointer-events-auto w-full grid ${
+              isAuthorizedAdmin ? 'grid-cols-5' : 'grid-cols-4'
             } p-1 rounded-full tg-pill-dock`}
           >
             {navItems.map((item) => {
