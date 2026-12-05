@@ -242,7 +242,6 @@ body {
   backdrop-filter: blur(24px);
 }
 .nex-quiz-shell > main { background: transparent !important; }
-.nex-app-shell .nex-bottom-nav-dock,
 .nex-quiz-shell .nex-bottom-nav-dock {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
