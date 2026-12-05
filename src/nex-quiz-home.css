@@ -186,3 +186,30 @@
 @keyframes nexIntroOrbit { to { rotate:360deg; } }
 @media(max-height:740px) { .nex-language-intro { padding-top:14px; padding-bottom:max(16px,env(safe-area-inset-bottom)); } .nex-language-intro-art { width:112px; height:112px; margin:14px auto 18px; border-radius:34px; } .nex-language-intro-art>span { font-size:46px; } .nex-language-intro-points { margin-top:14px; gap:6px; } .nex-language-intro-points>div { min-height:37px; } .nex-language-intro-progress { margin-top:16px; } .nex-language-intro-actions { margin-top:14px; } }
 @media(prefers-reduced-motion:reduce) { .nex-language-intro *, .nex-language-intro *::before, .nex-language-intro *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }
+
+/* Premium language selector cards */
+.nex-own-language-dialog { position:relative; width:min(100%,430px); max-height:min(88svh,720px); padding:30px 20px 22px; border-radius:30px; }
+.nex-own-language-close { position:absolute; top:15px; right:15px; display:grid; width:36px; height:36px; place-items:center; border:1px solid rgba(255,255,255,.1); border-radius:50%; color:rgba(255,255,255,.7); background:rgba(255,255,255,.06); font-size:23px; transition:transform .2s ease,background .2s ease; }
+.nex-own-language-close:active { transform:scale(.9) rotate(90deg); }
+.nex-own-language-heading { max-width:330px; margin:0 auto 22px; text-align:center; }
+.nex-own-language-kicker { display:flex; align-items:center; justify-content:center; gap:7px; color:#aaa2ff; font-size:8px; font-weight:900; letter-spacing:.2em; }
+.nex-own-language-heading h3 { margin-top:12px; color:#fff; font-size:25px; font-weight:950; letter-spacing:-.04em; }
+.nex-own-language-heading p { margin-top:7px; color:rgba(255,255,255,.48); font-size:11px; line-height:1.6; }
+.nex-own-language-options { display:grid; gap:11px; }
+.nex-own-language-option { min-height:90px; justify-content:flex-start; gap:13px; padding:12px; text-align:left; }
+.nex-own-language-option.tone-english { background:linear-gradient(110deg,rgba(104,117,255,.13),rgba(255,255,255,.025)); }
+.nex-own-language-option.tone-japanese { background:linear-gradient(110deg,rgba(244,114,182,.13),rgba(255,255,255,.025)); }
+.nex-own-language-option.tone-korean { background:linear-gradient(110deg,rgba(56,189,248,.13),rgba(255,255,255,.025)); }
+.nex-own-language-option.is-selected { border-color:rgba(190,183,255,.75); box-shadow:0 0 24px rgba(139,128,255,.12),inset 0 0 0 1px rgba(190,183,255,.12); }
+.nex-own-language-glyph { position:relative; flex:0 0 58px; width:58px; height:58px; display:grid; place-items:center; border:1px solid rgba(255,255,255,.14); border-radius:18px; background:rgba(0,0,0,.28); color:#fff; font-size:25px; font-weight:900; }
+.nex-own-language-glyph i { position:absolute; right:-5px; bottom:-5px; display:grid; width:22px; height:22px; place-items:center; border:2px solid #11111a; border-radius:50%; background:#242435; font-size:12px; font-style:normal; }
+.nex-own-language-copy { display:flex; min-width:0; flex:1; flex-direction:column; gap:4px; }
+.nex-own-language-copy strong { color:#fff; font-size:14px; font-weight:900; }
+.nex-own-language-copy small { color:rgba(255,255,255,.65); font-size:10px; }
+.nex-own-language-copy em { color:rgba(255,255,255,.36); font-size:9px; font-style:normal; }
+.nex-own-language-check { display:grid; width:28px; height:28px; flex:0 0 28px; place-items:center; border-radius:50%; color:rgba(255,255,255,.42); background:rgba(255,255,255,.06); }
+.nex-own-language-option.is-selected .nex-own-language-check { color:#11101b; background:#c5bdff; }
+.nex-own-language-error { margin-top:14px; border:1px solid rgba(248,113,113,.2); border-radius:13px; padding:11px; background:rgba(248,113,113,.09); color:#fecaca; text-align:center; font-size:11px; }
+.nex-own-language-footnote { margin-top:17px; color:rgba(255,255,255,.32); text-align:center; font-size:9px; line-height:1.6; }
+.nex-language-intro { box-sizing:border-box; }
+@media(prefers-reduced-motion:reduce) { .nex-own-language-close { transition:none; } }
