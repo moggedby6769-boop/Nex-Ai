@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { formatNexDate, formatNexDateTime } from '../lib/dateFormat';
 import {
   User,
@@ -1415,19 +1416,27 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
   title,
   onClose,
   children,
-}) => (
-  <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4" onClick={onClose}>
+}) => createPortal(
+  <div
+    className="nex-settings-modal fixed inset-0 z-[1000002] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+    onClick={onClose}
+  >
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 space-y-4 shadow-2xl nex-pop-animate"
+      className="w-full max-w-md max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-32px)] overflow-y-auto overscroll-contain rounded-[24px] bg-[#17181b] text-white border border-white/15 p-5 space-y-4 shadow-2xl nex-pop-animate"
+      style={{ WebkitOverflowScrolling: 'touch' }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <h3 className="text-[17px] font-semibold">{title}</h3>
-        <button onClick={onClose} className="w-8 h-8 rounded-full bg-[#F2F2F7] dark:bg-[#2C2C2E] flex items-center justify-center">
+        <button type="button" onClick={onClose} aria-label="Close" className="w-9 h-9 shrink-0 rounded-full bg-white/10 flex items-center justify-center">
           <X className="w-4 h-4" />
         </button>
       </div>
       {children}
     </div>
-  </div>
+  </div>,
+  document.body
 );
