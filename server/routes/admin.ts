@@ -80,6 +80,20 @@ adminRouter.get('/quiz/students/:id/speaking/:submissionId', (req: Authenticated
   res.json({ id: row.id, mimeType: row.mime_type, audioBase64: Buffer.from(row.audio_blob).toString('base64') });
 });
 
+adminRouter.patch('/quiz/students/:id/language', (req: AuthenticatedRequest, res) => {
+  const studentId = Number(req.params.id);
+  const language = String(req.body?.language || '');
+  if (!Number.isInteger(studentId) || studentId <= 0) return res.status(400).json({ error: 'Invalid student.' });
+  if (!['en', 'ja', 'ko'].includes(language)) return res.status(400).json({ error: 'Choose English, Japanese or Korean.' });
+  const student = db.prepare(`UPDATE users SET learning_language = ?, quiz_onboarding_version = COALESCE(quiz_onboarding_version, 0) + 1,
+    updated_at = datetime('now') WHERE id = ? AND status = 'approved' AND role = 'user'
+    RETURNING id, role, learning_language, quiz_onboarding_version`).get(language, studentId) as any;
+  if (!student) return res.status(404).json({ error: 'Student not found.' });
+  logAdminAudit(req.authUser!.id, 'quiz_language_changed', 'user', studentId, { language }, req.ip || '');
+  sendToUser(studentId, 'quiz:language_changed', { language, version: Number(student.quiz_onboarding_version) });
+  return res.json({ ok: true, student });
+});
+
 adminRouter.post('/quiz/students/:id/message', (req: AuthenticatedRequest, res) => {
   const studentId = Number(req.params.id);
   const title = String(req.body?.title || 'Message from your teacher').trim().slice(0, 90);
