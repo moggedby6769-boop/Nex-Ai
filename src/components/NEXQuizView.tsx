@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { createPortal } from 'react-dom';
 import { formatNexDateTime } from '../lib/dateFormat';
 import { apiFetch } from '../lib/api';
 import { PlacementTest } from './PlacementTest';
