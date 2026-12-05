@@ -216,7 +216,7 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
     lessonStartedRef.current = false;
     setLevelIndex(idx); setCategory(cat); setQIndex(0); setPicked(null); setLessonAnswers([]); setCustomQuestions(null);
     trackEvent('lesson_start', { level: LEVELS[idx].name, topic: cat, detail: cat });
-    setLoadingLesson(false); setTab('lesson');
+    setLoadingLesson(true); setTab('lesson');
     try {
       const generated = await apiFetch('/api/quiz/practice', {
         method: 'POST',
@@ -237,7 +237,11 @@ export function NEXQuizView({ onExit }: { onExit: () => void }) {
       } else if (fallbackQuestions[0]) {
         trackEvent('question_view', { question: fallbackQuestions[0].prompt });
       }
-    } catch {}
+    } catch {
+      // Built-in question banks remain available when the practice API is offline.
+    } finally {
+      setLoadingLesson(false);
+    }
   };
   const finishRound = (answers: boolean[], total: number, label: string) => {
     const score = answers.filter(Boolean).length;

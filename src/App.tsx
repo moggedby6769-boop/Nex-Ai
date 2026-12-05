@@ -131,7 +131,8 @@ export default function App() {
       root.classList.remove('dark');
     }
     root.setAttribute('data-accent', currentUser?.accent_color || 'blue');
-  }, [currentUser?.theme_mode, currentUser?.accent_color]);
+    root.lang = currentUser?.language || 'en';
+  }, [currentUser?.theme_mode, currentUser?.accent_color, currentUser?.language]);
 
   // Safety guard: reset tab if non-admin
   useEffect(() => {
