@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import '../nex-auth-admin-polish.css';
 import {
   Upload,
   ArrowLeft,
