@@ -1,0 +1,258 @@
+/* NEX unified redesign — visual layer only.
+   Inspired by the supplied NEX product preview: obsidian surfaces,
+   warm ivory accents, restrained borders, deliberate typography and motion. */
+:root {
+  --nex-ui-bg: #080a0b;
+  --nex-ui-surface: #141515;
+  --nex-ui-surface-raised: #1b1c1b;
+  --nex-ui-surface-glass: rgba(20, 21, 21, .82);
+  --nex-ui-text: #f2efe8;
+  --nex-ui-muted: #a19d94;
+  --nex-ui-line: rgba(239, 232, 218, .12);
+  --nex-ui-accent: #e7dfd0;
+  --nex-ui-accent-soft: rgba(231, 223, 208, .12);
+  --nex-ui-success: #b8c5a8;
+  --nex-ui-danger: #d98e83;
+  --nex-ui-radius-sm: 12px;
+  --nex-ui-radius-md: 16px;
+  --nex-ui-radius-lg: 22px;
+  --nex-ui-radius-xl: 28px;
+  --nex-ui-shadow: 0 18px 54px rgba(0,0,0,.26);
+  --nex-ui-ease: cubic-bezier(.2,.8,.2,1);
+  --nex-premium-bg: #080a0b;
+  --nex-premium-panel: #141515;
+  --nex-premium-panel-2: #1b1c1b;
+  --nex-premium-line: rgba(239,232,218,.12);
+  --nex-premium-muted: #a19d94;
+  --nex-premium-blue: #e7dfd0;
+  --nex-premium-cyan: #d7d0c3;
+  color-scheme: dark;
+}
+html, body, #root { background: #080a0b; }
+.nex-app-shell {
+  background:
+    radial-gradient(ellipse at 70% -15%, rgba(231,223,208,.055), transparent 36%),
+    #080a0b !important;
+  color: var(--nex-ui-text) !important;
+  font-family: "DM Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: -.012em;
+}
+.nex-app-shell :where(h1,h2,h3,h4,.font-display) {
+  font-family: Manrope, "DM Sans", Inter, -apple-system, sans-serif;
+  letter-spacing: -.035em;
+}
+.nex-app-shell :where(button,a,[role="button"],input,textarea,select) {
+  -webkit-tap-highlight-color: transparent;
+}
+.nex-app-shell :where(button,a,[role="button"]) {
+  transition:
+    transform 200ms var(--nex-ui-ease),
+    color 180ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    opacity 180ms ease;
+}
+.nex-app-shell :where(button:not(:disabled),[role="button"]:not([aria-disabled="true"])):active {
+  transform: scale(.975);
+}
+.nex-app-shell :where(button,a,[role="button"],input,textarea,select):focus-visible {
+  outline: 2px solid rgba(231,223,208,.78);
+  outline-offset: 3px;
+}
+.nex-app-shell :where(input,textarea,select) {
+  accent-color: #e7dfd0;
+  border-color: var(--nex-ui-line);
+}
+.nex-app-shell :where(input,textarea)::placeholder { color: #858178 !important; }
+.nex-app-shell :where(input,textarea,select):focus {
+  border-color: rgba(231,223,208,.48) !important;
+  box-shadow: 0 0 0 3px rgba(231,223,208,.09) !important;
+}
+/* Shared app chrome */
+.nex-app-shell aside {
+  background: rgba(14,15,15,.97) !important;
+  border-color: var(--nex-ui-line) !important;
+}
+.nex-app-shell main {
+  background:
+    radial-gradient(ellipse at 78% 0%, rgba(231,223,208,.035), transparent 38%),
+    #080a0b !important;
+}
+.nex-app-shell .tg-pill-dock,
+.nex-app-shell .nex-bottom-nav-dock {
+  background: rgba(24,24,23,.84) !important;
+  border: 1px solid rgba(239,232,218,.18) !important;
+  box-shadow: 0 18px 50px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.07) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(145%);
+  backdrop-filter: blur(28px) saturate(145%);
+}
+.nex-app-shell .nex-bottom-nav-item {
+  color: #a19d94 !important;
+  border-radius: 18px !important;
+  min-height: 56px;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active {
+  color: #f2efe8 !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active::before {
+  background: rgba(231,223,208,.13) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+}
+.nex-app-shell .nex-bottom-nav-item.is-active > div:first-child {
+  filter: none !important;
+}
+/* Surface language: remove the previous blue/cyan cast from shared cards. */
+.nex-app-shell .tg-surface,
+.nex-app-shell .nex-glass-card,
+.nex-app-shell .nex-glass,
+.nex-app-shell .nex-glass-floating,
+.nex-app-shell [class*="dark:bg-[#1C1C1E]"],
+.nex-app-shell [class*="dark:bg-[#15151b]"] {
+  background: linear-gradient(145deg, rgba(27,28,27,.96), rgba(17,18,18,.98)) !important;
+  border-color: var(--nex-ui-line) !important;
+  box-shadow: 0 14px 38px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.nex-app-shell [class*="dark:bg-[#2C2C2E]"],
+.nex-app-shell [class*="dark:bg-[#252529]"] {
+  background: #242421 !important;
+  border-color: var(--nex-ui-line) !important;
+}
+.nex-app-shell [class*="text-[#007AFF]"],
+.nex-app-shell [class*="text-blue-"],
+.nex-app-shell [class*="text-cyan-"] {
+  color: #d8d0c2 !important;
+}
+.nex-app-shell [class*="bg-[#007AFF]"],
+.nex-app-shell [class*="bg-blue-"],
+.nex-app-shell [class*="bg-cyan-"] {
+  background: #d8d0c2 !important;
+  color: #171715 !important;
+}
+.nex-app-shell [class*="border-blue-"],
+.nex-app-shell [class*="border-cyan-"] {
+  border-color: rgba(231,223,208,.2) !important;
+}
+.nex-app-shell [class*="shadow-blue-"],
+.nex-app-shell [class*="shadow-cyan-"] { --tw-shadow: 0 0 #0000 !important; }
+/* Chat list, message bubbles and composer */
+.nex-app-shell .nex-chats-list-header {
+  background: rgba(20,21,21,.78);
+  border-color: var(--nex-ui-line);
+}
+.nex-app-shell .nex-chat-screen > header,
+.nex-app-shell .nex-chat-screen > form {
+  background: rgba(20,21,21,.88);
+  border-color: var(--nex-ui-line) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  backdrop-filter: blur(22px) saturate(140%);
+}
+.nex-app-shell .nex-chat-screen form input[type="text"] {
+  background: #1b1c1b !important;
+  border: 1px solid var(--nex-ui-line) !important;
+  border-radius: 16px !important;
+}
+.nex-app-shell .nex-chat-screen :where(button,label) { border-radius: 14px; }
+/* Quiz and DEP surfaces */
+.nex-quiz-shell, .nex-quiz-view, .nex-dep-screen {
+  color: var(--nex-ui-text);
+  --quiz-accent: #e7dfd0;
+}
+.nex-quiz-shell [class*="bg-blue-"],
+.nex-quiz-view [class*="bg-blue-"],
+.nex-dep-screen [class*="bg-blue-"],
+.nex-quiz-shell [class*="bg-violet-"],
+.nex-quiz-view [class*="bg-violet-"],
+.nex-dep-screen [class*="bg-violet-"],
+.nex-quiz-shell [class*="bg-cyan-"],
+.nex-quiz-view [class*="bg-cyan-"],
+.nex-dep-screen [class*="bg-cyan-"] {
+  background-color: rgba(231,223,208,.10) !important;
+}
+.nex-quiz-shell [class*="text-blue-"],
+.nex-quiz-view [class*="text-blue-"],
+.nex-dep-screen [class*="text-blue-"],
+.nex-quiz-shell [class*="text-violet-"],
+.nex-quiz-view [class*="text-violet-"],
+.nex-dep-screen [class*="text-violet-"],
+.nex-quiz-shell [class*="text-cyan-"],
+.nex-quiz-view [class*="text-cyan-"],
+.nex-dep-screen [class*="text-cyan-"] { color: #e0d8ca !important; }
+.nex-quiz-shell [class*="border-blue-"],
+.nex-quiz-view [class*="border-blue-"],
+.nex-dep-screen [class*="border-blue-"],
+.nex-quiz-shell [class*="border-violet-"],
+.nex-quiz-view [class*="border-violet-"],
+.nex-dep-screen [class*="border-violet-"],
+.nex-quiz-shell [class*="border-cyan-"],
+.nex-quiz-view [class*="border-cyan-"],
+.nex-dep-screen [class*="border-cyan-"] { border-color: var(--nex-ui-line) !important; }
+.nex-dep-feature {
+  border-color: var(--nex-ui-line) !important;
+  background: linear-gradient(145deg,#1b1c1b,#111313) !important;
+  box-shadow: 0 16px 38px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.04);
+}
+.nex-dep-feature [class*="blur-3xl"] { opacity: .08 !important; }
+/* Speaking: preserve language identity in glyph/text, unify the actual surfaces. */
+.nex-speaking-view {
+  --speak: #e7dfd0 !important;
+  --speak-rgb: 231,223,208 !important;
+  --speak-wash: rgba(231,223,208,.09) !important;
+  --speak-line: rgba(231,223,208,.19) !important;
+}
+.nex-speaking-view .nex-speaking-question-card,
+.nex-speaking-view .nex-speaking-recorder,
+.nex-speaking-view .nex-speaking-feedback-card,
+.nex-speaking-view .nex-speaking-result-hero {
+  background: linear-gradient(145deg,#1b1c1b,#111313) !important;
+  border-color: var(--nex-ui-line) !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.nex-speaking-view .nex-speaking-mic-button,
+.nex-speaking-view .nex-speaking-analyse-button {
+  background: #e7dfd0 !important;
+  color: #171715 !important;
+  box-shadow: 0 10px 28px rgba(0,0,0,.26) !important;
+}
+/* Profile, Settings and Admin use the same grouped, quiet surfaces. */
+.nex-app-shell .nex-settings-screen,
+.nex-app-shell .nex-admin-screen,
+.nex-app-shell .nex-profile-panel { color: var(--nex-ui-text); }
+.nex-app-shell .nex-settings-screen [class*="rounded-2xl"],
+.nex-app-shell .nex-settings-screen [class*="rounded-3xl"],
+.nex-app-shell .nex-admin-screen [class*="rounded-2xl"],
+.nex-app-shell .nex-admin-screen [class*="rounded-3xl"] {
+  border-color: var(--nex-ui-line);
+}
+.nex-app-shell .nex-settings-screen [class*="bg-blue-"],
+.nex-app-shell .nex-admin-screen [class*="bg-blue-"],
+.nex-app-shell .nex-settings-screen [class*="text-blue-"],
+.nex-app-shell .nex-admin-screen [class*="text-blue-"] {
+  color: #e0d8ca !important;
+}
+/* Consistent motion, but respect accessibility settings. */
+.nex-app-shell .nex-screen-transition,
+.nex-quiz-shell .nex-screen-transition {
+  animation: nexUnifiedEnter 260ms var(--nex-ui-ease) both;
+}
+@keyframes nexUnifiedEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nex-app-shell :where(button,a,[role="button"]) { touch-action: manipulation; }
+@media (prefers-reduced-motion: reduce) {
+  .nex-app-shell *, .nex-app-shell *::before, .nex-app-shell *::after,
+  .nex-quiz-shell *, .nex-quiz-shell *::before, .nex-quiz-shell *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nex-app-shell .nex-bottom-nav-dock,
+  .nex-app-shell .tg-pill-dock {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    background: #181817 !important;
+  }
+}
