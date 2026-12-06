@@ -14,6 +14,7 @@ import {
   Layers,
   Tag,
   ArrowUpDown,
+  Clock,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { Gift3DCanvas } from './Gift3DCanvas';
