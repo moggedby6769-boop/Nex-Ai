@@ -1,0 +1,41 @@
+/* NEX authentication — restrained monochrome cosmic system */
+.nex-auth-screen{background:#050505!important;color:#f7f7f7;min-height:100dvh;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.nex-auth-screen>div:first-child{background:radial-gradient(circle at 12% 15%,rgba(255,255,255,.09),transparent 38%),radial-gradient(circle at 88% 82%,rgba(255,255,255,.055),transparent 42%)!important}
+.nex-auth-screen .nex-glass-floating{background:rgba(17,17,17,.78)!important;border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 24px 70px rgba(0,0,0,.34)!important;backdrop-filter:blur(24px);border-radius:28px}
+.nex-auth-screen [class*="bg-violet-"],.nex-auth-screen [class*="bg-indigo-"]{background:#f4f4f4!important;color:#090909!important;box-shadow:none!important}
+.nex-auth-screen [class*="from-violet-"],.nex-auth-screen [class*="to-indigo-"],.nex-auth-screen [class*="to-cyan-"]{background-image:none!important}
+.nex-auth-screen [class*="text-violet-"],.nex-auth-screen [class*="text-cyan-"]{color:#e8e8e8!important}
+.nex-auth-screen [class*="border-violet-"],.nex-auth-screen [class*="border-cyan-"]{border-color:rgba(255,255,255,.24)!important}
+.nex-auth-screen input,.nex-auth-screen select{background:rgba(0,0,0,.42)!important;border-color:rgba(255,255,255,.14)!important;color:#fff!important;border-radius:14px!important;min-height:48px}
+.nex-auth-screen input:focus{border-color:rgba(255,255,255,.65)!important;box-shadow:0 0 0 3px rgba(255,255,255,.07)!important}
+.nex-auth-screen button{transition:background-color .18s ease,border-color .18s ease,transform .18s ease}
+.nex-auth-screen button:active{transform:scale(.985)}
+.nex-auth-screen header>div:last-child{background:rgba(255,255,255,.045)!important;border-color:rgba(255,255,255,.1)!important}
+.nex-auth-screen footer{color:#777!important}
+
+/* NEX Admin — one coherent, responsive dashboard surface */
+.nex-admin-screen{background:#050505!important;color:#f5f5f5!important;color-scheme:dark}
+.nex-admin-screen header{background:rgba(8,8,8,.92)!important;border-color:rgba(255,255,255,.1)!important}
+.nex-admin-screen .nex-admin-nav{scrollbar-width:none;gap:8px;padding:4px 2px 8px}
+.nex-admin-screen .nex-admin-nav::-webkit-scrollbar{display:none}
+.nex-admin-screen .nex-admin-nav button{min-height:40px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:rgba(255,255,255,.055)!important;color:#c9c9c9!important;box-shadow:none!important;padding-inline:14px}
+.nex-admin-screen .nex-admin-nav button[class*="bg-[#007AFF]"],.nex-admin-screen .nex-admin-nav button[class*="bg-[#5856D6]"]{background:#f3f3f3!important;color:#080808!important;border-color:#f3f3f3!important}
+.nex-admin-screen input,.nex-admin-screen select,.nex-admin-screen textarea{background:#111!important;color:#f4f4f4!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;min-height:40px}
+.nex-admin-screen input:focus,.nex-admin-screen select:focus,.nex-admin-screen textarea:focus{outline:none;border-color:rgba(255,255,255,.55)!important;box-shadow:0 0 0 3px rgba(255,255,255,.06)!important}
+.nex-admin-screen [class*="rounded-2xl"][class*="bg-white"],.nex-admin-screen [class*="rounded-xl"][class*="bg-white"]{border-color:rgba(255,255,255,.1)!important}
+.nex-admin-screen button{transition:background-color .16s ease,border-color .16s ease}
+.nex-admin-screen button:active{transform:scale(.99)}
+.nex-admin-screen .text-\[\#007AFF\],.nex-admin-screen .text-\[\#5856D6\],.nex-admin-screen .text-\[\#AF52DE\]{color:#e7e7e7!important}
+.nex-admin-screen .bg-\[\#007AFF\],.nex-admin-screen .bg-\[\#5856D6\],.nex-admin-screen .bg-\[\#AF52DE\]{background:#e8e8e8!important;color:#080808!important}
+@media(max-width:640px){.nex-admin-screen .nex-admin-nav{margin-inline:-4px;padding-inline:4px}.nex-admin-screen>div.flex-1.overflow-y-auto{padding:14px!important;padding-bottom:calc(112px + env(safe-area-inset-bottom))!important}.nex-admin-screen table{font-size:11px}}
+
+/* Store surfaces: keep the existing checkout and order flows, remove synthetic neon */
+.nex-store-header{background:#090909!important}
+.nex-store-shell{background:#050505!important;border-color:rgba(255,255,255,.12)!important}
+
+/* Admin dashboard light theme */
+html:not(.dark) .nex-admin-screen{background:#f5f5f4!important;color:#171717!important;color-scheme:light}
+html:not(.dark) .nex-admin-screen header{background:rgba(255,255,255,.94)!important;border-color:rgba(0,0,0,.09)!important}
+html:not(.dark) .nex-admin-screen .nex-admin-nav button{background:#eaeae8!important;color:#303030!important;border-color:rgba(0,0,0,.07)!important}
+html:not(.dark) .nex-admin-screen .nex-admin-nav button[class*="bg-[#007AFF]"],html:not(.dark) .nex-admin-screen .nex-admin-nav button[class*="bg-[#5856D6]"]{background:#171717!important;color:#fff!important;border-color:#171717!important}
+html:not(.dark) .nex-admin-screen input,html:not(.dark) .nex-admin-screen select,html:not(.dark) .nex-admin-screen textarea{background:#fff!important;color:#171717!important;border-color:rgba(0,0,0,.13)!important}

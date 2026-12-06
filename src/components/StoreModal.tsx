@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import '../nex-auth-admin-polish.css';
 import {
   X,
   Gift,
@@ -13,6 +14,7 @@ import {
   Layers,
   Tag,
   ArrowUpDown,
+  Clock,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { Gift3DCanvas } from './Gift3DCanvas';
@@ -1016,57 +1018,63 @@ export const StoreModal: React.FC<StoreModalProps> = ({
               </div>
             </div>
           ) : section === 'premium' ? (
-            <div className="space-y-4">
-              <div className="rounded-2xl bg-gradient-to-br from-violet-600/20 to-cyan-500/15 border border-violet-500/30 p-5">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-display text-lg font-bold">NEX Premium</h3>
-                    <p className="text-xs text-slate-300 mt-1">
+            <div className="nex-premium-offer space-y-6">
+              <section className="rounded-[28px] bg-[#101010] border border-white/10 p-5 sm:p-7 overflow-hidden">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-[11px] uppercase tracking-[0.22em] text-white/50 font-semibold">NEX membership</p>
+                    <h3 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-white">NEX Premium</h3>
+                    <p className="mt-2 max-w-lg text-sm leading-6 text-white/60">
                       {currentUser.is_premium
-                        ? `Active until ${currentUser.premium_expires_at ? new Date(currentUser.premium_expires_at + 'Z').toLocaleDateString() : 'Active'}`
-                        : 'Unlock exclusive profile badges, themes, 50 MB uploads, and 72h stories.'}
+                        ? `Подписка активна до ${currentUser.premium_expires_at ? new Date(currentUser.premium_expires_at + 'Z').toLocaleDateString() : 'отмены'}.`
+                        : 'Больше возможностей для общения и персонализации NEX.'}
                     </p>
                   </div>
-                  <Sparkles className="w-7 h-7 text-violet-400" />
+                  <div className="w-12 h-12 rounded-2xl bg-white text-black flex items-center justify-center shrink-0">
+                    <Sparkles className="w-5 h-5" />
+                  </div>
                 </div>
-              </div>
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="flex items-start gap-3">
+                    <span className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0"><Palette className="w-4 h-4 text-white" /></span>
+                    <div><p className="text-sm font-semibold text-white">Оформление профиля</p><p className="mt-1 text-xs leading-5 text-white/50">Эксклюзивные значки и темы</p></div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0"><Send className="w-4 h-4 text-white" /></span>
+                    <div><p className="text-sm font-semibold text-white">Загрузка файлов</p><p className="mt-1 text-xs leading-5 text-white/50">Размер файлов до 50 МБ</p></div>
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <span className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0"><Clock className="w-4 h-4 text-white" /></span>
+                    <div><p className="text-sm font-semibold text-white">Долгие истории</p><p className="mt-1 text-xs leading-5 text-white/50">Истории доступны до 72 часов</p></div>
+                  </div>
+                </div>
+              </section>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex items-end justify-between gap-3">
+                <div><h4 className="text-lg font-semibold text-white">Выберите тариф</h4><p className="mt-1 text-xs text-white/45">Оплата через доступные способы NEX.</p></div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {store.premiumPlans.map((plan: any) => (
-                  <div key={plan.id} className="rounded-2xl bg-[#161923]/90 border border-white/10 p-5 space-y-4 flex flex-col justify-between">
-                    <div className="space-y-2.5">
-                      <h4 className="font-display font-bold text-base">{plan.name}</h4>
-                      <div className="text-xs font-mono-nums text-slate-400">
-                        {plan.price_uzs.toLocaleString()} UZS · or {plan.price_stars} ★ Stars
-                      </div>
-                      <ul className="space-y-1.5 text-xs text-slate-300 pt-1">
-                        {plan.benefits.map((b: string, i: number) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <Check className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
-                            <span>{b}</span>
-                          </li>
+                  <section key={plan.id} className="rounded-2xl bg-[#101010] border border-white/12 p-4 sm:p-5 flex flex-col justify-between gap-5">
+                    <div>
+                      <h5 className="text-base font-semibold text-white">{plan.name}</h5>
+                      <p className="mt-2 text-xl font-semibold text-white tabular-nums">{plan.price_uzs.toLocaleString()} UZS</p>
+                      <p className="mt-1 text-xs text-white/45">{plan.price_stars.toLocaleString()} NEX Stars</p>
+                      <ul className="mt-4 space-y-2 text-xs text-white/65">
+                        {plan.benefits.map((benefit: string, index: number) => (
+                          <li key={index} className="flex items-start gap-2"><Check className="w-3.5 h-3.5 text-white shrink-0 mt-0.5" /><span>{benefit}</span></li>
                         ))}
                       </ul>
                     </div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleActivatePremiumStars(plan.id)}
-                        disabled={busy}
-                        className="flex-1 h-10 rounded-xl bg-violet-600 text-white text-xs font-semibold"
-                      >
-                        Use {plan.price_stars} ★
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" onClick={() => handleActivatePremiumStars(plan.id)} disabled={busy} className="min-h-11 rounded-xl bg-white text-black text-xs font-semibold disabled:opacity-50">
+                        {busy ? 'Подождите…' : `Оплатить · ${plan.price_stars} ★`}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleInitiateUzsPayment('premium_plan', plan.id)}
-                        disabled={busy}
-                        className="flex-1 h-10 rounded-xl bg-white/10 text-xs font-semibold"
-                      >
-                        Pay UZS
+                      <button type="button" onClick={() => handleInitiateUzsPayment('premium_plan', plan.id)} disabled={busy} className="min-h-11 rounded-xl border border-white/15 bg-white/[0.04] text-white text-xs font-semibold disabled:opacity-50">
+                        Оплатить UZS
                       </button>
                     </div>
-                  </div>
+                  </section>
                 ))}
               </div>
             </div>
