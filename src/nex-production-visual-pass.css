@@ -1,0 +1,195 @@
+/* NEX production visual pass — scoped to the real rendered app and Quiz classes.
+   Presentation only. Preserve all React state, handlers, routes, APIs and persistence. */
+:root {
+  --nex-ui-bg:#080909;
+  --nex-ui-surface:#141515;
+  --nex-ui-surface-raised:#1c1d1c;
+  --nex-ui-text:#f3f0e9;
+  --nex-ui-muted:#aaa69d;
+  --nex-ui-line:rgba(239,232,218,.14);
+  --nex-ui-accent:#e9e1d3;
+}
+
+/* Shared app frame */
+.nex-app-shell {
+  background:
+    radial-gradient(ellipse at 50% -18%,rgba(226,216,196,.09),transparent 42%),
+    #080909 !important;
+  color:var(--nex-ui-text) !important;
+}
+.nex-app-shell :where(h1,h2,h3) {
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+.nex-app-shell :where(button,a,[role="button"]) {
+  -webkit-tap-highlight-color:transparent;
+  transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s cubic-bezier(.2,.8,.2,1);
+}
+.nex-app-shell :where(button:not(:disabled),[role="button"]:not([aria-disabled="true"])):active {
+  transform:scale(.975);
+}
+.nex-app-shell :where(input,textarea,select) {
+  border-color:rgba(239,232,218,.18) !important;
+  background-color:rgba(255,255,255,.045) !important;
+  color:#f3f0e9 !important;
+}
+.nex-app-shell :where(input,textarea,select):focus {
+  border-color:rgba(239,232,218,.48) !important;
+  box-shadow:0 0 0 3px rgba(239,232,218,.08) !important;
+  outline:0 !important;
+}
+
+/* Actual portal navigation used by App.tsx */
+body > .nex-bottom-nav-dock,
+.nex-app-shell .nex-bottom-nav-dock,
+.nex-quiz-view .nex-bottom-nav-dock {
+  box-sizing:border-box !important;
+  min-height:68px !important;
+  padding:7px 8px max(7px,env(safe-area-inset-bottom,0px)) !important;
+  border:1px solid rgba(239,232,218,.19) !important;
+  border-radius:25px !important;
+  background:rgba(15,16,16,.88) !important;
+  background-image:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.012)) !important;
+  box-shadow:0 18px 48px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.10) !important;
+  -webkit-backdrop-filter:blur(28px) saturate(125%) !important;
+  backdrop-filter:blur(28px) saturate(125%) !important;
+}
+.nex-bottom-nav-item {
+  min-width:0 !important;
+  min-height:52px !important;
+  gap:4px !important;
+  border:1px solid transparent !important;
+  border-radius:18px !important;
+  color:rgba(243,240,233,.62) !important;
+}
+.nex-bottom-nav-icon {
+  display:grid !important;
+  place-items:center !important;
+  width:30px !important;
+  height:27px !important;
+}
+.nex-bottom-nav-icon svg {
+  width:23px !important;
+  height:23px !important;
+  stroke-width:1.85 !important;
+}
+.nex-bottom-nav-label {
+  max-width:100% !important;
+  font-size:10px !important;
+  line-height:1.15 !important;
+  font-weight:650 !important;
+  letter-spacing:.015em !important;
+}
+.nex-bottom-nav-item.is-active {
+  color:#fff !important;
+  border-color:rgba(239,232,218,.15) !important;
+  background:linear-gradient(145deg,rgba(239,232,218,.16),rgba(239,232,218,.055)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 16px rgba(0,0,0,.18) !important;
+}
+.nex-bottom-nav-item.is-active::before { display:none !important; }
+.nex-bottom-nav-avatar { width:24px !important;height:24px !important; }
+
+/* Quiz is a real .nex-quiz-view/.nex-quiz-home tree, not the old generic mock selectors. */
+.nex-quiz-view[data-learning-language] {
+  --quiz-accent:#e9e1d3 !important;
+  --quiz-accent-rgb:233,225,211 !important;
+  --quiz-accent-wash:rgba(233,225,211,.085) !important;
+  --quiz-accent-line:rgba(233,225,211,.20) !important;
+  --quiz-accent-strong:#f4eee3 !important;
+  background:
+    radial-gradient(ellipse at 50% -16%,rgba(233,225,211,.10),transparent 43%),
+    #080909 !important;
+}
+.nex-quiz-view > .nex-quiz-header {
+  background:rgba(8,9,9,.88) !important;
+  border-color:rgba(239,232,218,.13) !important;
+  -webkit-backdrop-filter:blur(22px) !important;
+  backdrop-filter:blur(22px) !important;
+}
+.nex-quiz-view > .nex-quiz-header > div:nth-child(2) > span {
+  color:#111 !important;
+  background:linear-gradient(145deg,#f3eee4,#bdb4a5) !important;
+  box-shadow:0 4px 14px rgba(233,225,211,.13) !important;
+}
+.nex-quiz-view .nex-quiz-language-hero {
+  min-height:158px !important;
+  padding:20px !important;
+  border:1px solid rgba(239,232,218,.22) !important;
+  border-radius:26px !important;
+  background:
+    radial-gradient(ellipse at 88% 0%,rgba(233,225,211,.14),transparent 52%),
+    linear-gradient(145deg,#20211f,#111211 72%) !important;
+  box-shadow:0 18px 46px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+.nex-quiz-view .nex-quiz-language-kicker {
+  color:rgba(243,240,233,.66) !important;
+  letter-spacing:.17em !important;
+  font-size:9px !important;
+  font-weight:800 !important;
+}
+.nex-quiz-view .nex-quiz-language-glyph {
+  color:#f3eee4 !important;
+  background:rgba(233,225,211,.12) !important;
+  border:1px solid rgba(233,225,211,.2) !important;
+  border-radius:12px !important;
+}
+.nex-quiz-view .nex-quiz-language-streak {
+  color:#f4eee3 !important;
+  border-color:rgba(233,225,211,.24) !important;
+  background:rgba(233,225,211,.08) !important;
+}
+.nex-quiz-view .nex-quiz-language-streak svg {
+  color:#e9e1d3 !important;
+  fill:rgba(233,225,211,.22) !important;
+  stroke:#e9e1d3 !important;
+}
+.nex-quiz-view .nex-quiz-language-primary,
+.nex-quiz-view .nex-quiz-start-lesson {
+  color:#111 !important;
+  background:linear-gradient(110deg,#f2eee5,#c9c0b1) !important;
+  border:1px solid rgba(255,255,255,.36) !important;
+  box-shadow:0 12px 30px rgba(233,225,211,.13),inset 0 1px 0 rgba(255,255,255,.7) !important;
+}
+.nex-quiz-view .nex-quiz-language-primary :where(strong,span,svg),
+.nex-quiz-view .nex-quiz-start-lesson :where(strong,span,svg) { color:#171715 !important; }
+.nex-quiz-view .nex-quiz-language-placement,
+.nex-quiz-view .nex-quiz-language-lessons,
+.nex-quiz-view .nex-quiz-language-tool,
+.nex-quiz-view .nex-quiz-language-topic {
+  border-color:rgba(239,232,218,.17) !important;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045) !important;
+}
+.nex-quiz-view .nex-quiz-language-tool :where(strong,span:first-child) { color:#f1ece2 !important; }
+.nex-quiz-view main :where(.text-cyan-100,.text-cyan-200,.text-violet-100,.text-violet-200,.text-blue-100,.text-blue-200) {
+  color:#e9e1d3 !important;
+}
+.nex-quiz-view main :where([class*="bg-cyan-"],[class*="bg-violet-"],[class*="bg-blue-"]) {
+  background-color:rgba(233,225,211,.075) !important;
+}
+.nex-quiz-view main :where([class*="border-cyan-"],[class*="border-violet-"],[class*="border-blue-"]) {
+  border-color:rgba(233,225,211,.20) !important;
+}
+/* Keep answer correctness colors intact. */
+.nex-quiz-view main :where(.text-emerald-100,.text-emerald-200,.text-green-100,.text-green-200,.text-rose-100,.text-rose-200,.text-red-100,.text-red-200) {
+  color:inherit;
+}
+.nex-quiz-view main :where(.bg-emerald-500,.bg-green-500,.bg-rose-500,.bg-red-500) {
+  background-color:revert !important;
+}
+.nex-quiz-view .nex-quiz-screen > :where(section,div) { min-width:0; }
+.nex-quiz-view main button:not(:disabled) {
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease !important;
+}
+.nex-quiz-view main button:active:not(:disabled) { transform:scale(.975) !important; }
+
+/* Make the quiz dock breathe on narrow phones. */
+.nex-quiz-view .nex-quiz-bottom-nav-dock .nex-bottom-nav-item { min-height:54px !important; }
+.nex-quiz-view .nex-quiz-bottom-nav-dock .nex-bottom-nav-label { font-size:9px !important;letter-spacing:0 !important; }
+
+@media (max-width:390px) {
+  .nex-bottom-nav-item { gap:3px !important;padding-inline:2px !important; }
+  .nex-bottom-nav-label { font-size:9px !important; }
+  .nex-quiz-view main { padding-inline:14px !important; }
+}
