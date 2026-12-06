@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import '../nex-auth-admin-polish.css';
 import {
   BarChart3,
   Clock,
