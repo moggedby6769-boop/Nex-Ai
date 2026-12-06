@@ -9,6 +9,7 @@ import './nex-bottom-nav.css';
 import './nex-quiz-home.css';
 import './nex-placement-test.css';
 import './nex-premium.css';
+import './nex-layout-rebuild.css';
 
 createRoot(document.getElementById('root')!).render(<App />);
 
