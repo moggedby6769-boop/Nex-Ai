@@ -375,3 +375,80 @@ body {
 .nex-floating-dock {
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--nex-dock-bottom-gap)) !important;
 }
+
+
+/* Actual shared navigation elements rendered by App.tsx and NEXQuizView.tsx.
+   The previous rebuild styled .nex-floating-dock, but these portals render
+   .nex-bottom-nav-dock directly into document.body. */
+body > #root ~ .nex-bottom-nav-dock,
+body > .nex-bottom-nav-dock,
+.nex-app-shell ~ .nex-bottom-nav-dock,
+.nex-bottom-nav-dock {
+  position: fixed !important;
+  z-index: 200 !important;
+  left: max(16px, env(safe-area-inset-left, 0px)) !important;
+  right: max(16px, env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  align-items: center !important;
+}
+.nex-app-shell,
+.nex-quiz-shell {
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-height: 100dvh !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  flex: 1 1 0% !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 > main.nex-screen-transition {
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.nex-app-shell .nex-chat-screen {
+  height: 100% !important;
+  min-height: 0 !important;
+  flex: 1 1 0% !important;
+  overflow: hidden !important;
+}
+.nex-app-shell .nex-chat-screen > .nex-chat-message-list {
+  flex: 1 1 0% !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding-bottom: 12px !important;
+}
+.nex-app-shell .nex-chat-screen > .nex-chat-composer,
+.nex-app-shell .nex-chat-screen > footer {
+  flex: 0 0 auto !important;
+  margin-top: 0 !important;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+}
+.nex-app-shell .nex-settings-screen {
+  flex: 1 1 0% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding-bottom: max(var(--nex-dock-reserve), 7rem) !important;
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  scroll-padding-bottom: var(--nex-dock-reserve);
+}
+.nex-quiz-shell > main {
+  flex: 1 1 0% !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  padding-bottom: max(var(--nex-dock-reserve), 7rem) !important;
+}
+.nex-quiz-shell .nex-bottom-nav-dock {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
