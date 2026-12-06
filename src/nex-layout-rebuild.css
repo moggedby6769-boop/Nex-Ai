@@ -259,3 +259,119 @@ body {
 }
 .nex-app-shell .nex-bottom-nav-item.is-active :where(svg),
 .nex-quiz-shell .nex-bottom-nav-item.is-active :where(svg) { color: #fff !important; }
+
+/* Global viewport correction: prevent the workspace <main> from becoming a
+   second scroll container. Each tab owns its own scroll region. This avoids
+   stale parent scroll offsets that made headers disappear after tab changes. */
+:root {
+  --nex-viewport-height: 100vh;
+}
+@supports (height: 100dvh) {
+  :root { --nex-viewport-height: 100dvh; }
+}
+html, body, #root {
+  height: var(--nex-viewport-height) !important;
+  min-height: var(--nex-viewport-height) !important;
+  max-height: var(--nex-viewport-height) !important;
+}
+body {
+  position: fixed !important;
+  inset: 0 !important;
+  overflow: hidden !important;
+}
+#root {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+}
+.nex-app-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: var(--nex-viewport-height) !important;
+  min-height: var(--nex-viewport-height) !important;
+  max-height: var(--nex-viewport-height) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 {
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+.nex-app-shell > .relative.z-10.flex-1 > main.nex-screen-transition {
+  display: flex !important;
+  flex: 1 1 0% !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+.nex-app-shell .nex-screen-transition > :where(.nex-chat-screen, .nex-contacts-screen, .nex-settings-screen, .nex-dep-screen, .nex-admin-screen) {
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+.nex-app-shell .nex-settings-screen,
+.nex-app-shell .nex-contacts-screen,
+.nex-app-shell .nex-admin-screen,
+.nex-app-shell .nex-dep-screen {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  scroll-padding-bottom: var(--nex-dock-reserve);
+}
+.nex-app-shell .nex-settings-screen {
+  height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.nex-app-shell .nex-admin-screen {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+.nex-app-shell .nex-contacts-screen {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+.nex-app-shell .nex-contacts-screen > .flex-1.overflow-y-auto {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding-bottom: max(var(--nex-dock-reserve), 7rem) !important;
+}
+.nex-app-shell aside > .flex-1.overflow-y-auto {
+  min-height: 0 !important;
+  padding-bottom: max(var(--nex-dock-reserve), 7rem) !important;
+}
+.nex-app-shell .nex-dep-screen {
+  height: 100% !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+.nex-quiz-shell {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: var(--nex-viewport-height) !important;
+  min-height: 0 !important;
+  max-height: var(--nex-viewport-height) !important;
+}
+.nex-quiz-shell > main {
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  padding-bottom: max(var(--nex-dock-reserve), 7rem) !important;
+  scroll-padding-bottom: var(--nex-dock-reserve);
+}
+.nex-floating-dock {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--nex-dock-bottom-gap)) !important;
+}
