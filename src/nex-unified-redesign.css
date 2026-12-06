@@ -256,3 +256,93 @@ html, body, #root { background: #080a0b; }
     background: #181817 !important;
   }
 }
+
+
+/* Quiz home — override the older saturated gradients with the preview's warm obsidian treatment. */
+.nex-quiz-home-hero,
+.nex-quiz-view .nex-quiz-language-hero {
+  border-color:rgba(231,223,208,.22)!important;
+  background:
+    radial-gradient(circle at 92% 10%,rgba(231,223,208,.12),transparent 34%),
+    linear-gradient(125deg,#28221f 0%,#191716 55%,#111313 100%)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.09)!important;
+}
+.nex-quiz-home-streak,
+.nex-quiz-home-premium,
+.nex-quiz-home-primary,
+.nex-quiz-home-lessons,
+.nex-quiz-home-tools > button,
+.nex-quiz-view .nex-quiz-language-placement,
+.nex-quiz-view .nex-quiz-language-lessons,
+.nex-quiz-view .nex-quiz-language-topic,
+.nex-quiz-view .nex-quiz-language-tool {
+  border-color:var(--nex-ui-line)!important;
+  background:linear-gradient(145deg,#1b1c1b,#111313)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+.nex-quiz-home-hero [class*="text-violet-"],
+.nex-quiz-home-hero [class*="text-cyan-"],
+.nex-quiz-home-hero [class*="text-blue-"],
+.nex-quiz-view .nex-quiz-language-hero [class*="text-violet-"],
+.nex-quiz-view .nex-quiz-language-hero [class*="text-cyan-"],
+.nex-quiz-view .nex-quiz-language-hero [class*="text-blue-"] { color:#e7dfd0!important; }
+.nex-quiz-view .nex-quiz-language-glyph,
+.nex-quiz-view .nex-quiz-language-streak {
+  color:#e7dfd0!important;
+  border-color:rgba(231,223,208,.25)!important;
+  background:rgba(231,223,208,.09)!important;
+  box-shadow:none!important;
+}
+.nex-quiz-view .nex-quiz-language-primary,
+.nex-quiz-home-primary {
+  color:#171715!important;
+  background:linear-gradient(110deg,#f3eee4,#d8d0c2)!important;
+  border-color:rgba(255,255,255,.5)!important;
+  box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.65)!important;
+}
+.nex-quiz-view .nex-quiz-language-hero::after { border-color:rgba(231,223,208,.18);box-shadow:0 0 0 18px rgba(231,223,208,.035),0 0 0 42px rgba(231,223,208,.02); }
+.nex-quiz-view main .nex-quiz-screen [class*="text-amber-"],
+.nex-quiz-view main .nex-quiz-screen [class*="text-yellow-"] { color:#d9c8a4!important; }
+/* Speaking entry card follows the same material language in every course language. */
+.nex-quiz-view .nex-speaking-entry,
+.nex-quiz-view[data-learning-language="ja"] .nex-speaking-entry,
+.nex-quiz-view[data-learning-language="ko"] .nex-speaking-entry {
+  color:#f2efe8!important;
+  border-color:rgba(239,232,218,.2)!important;
+  background:radial-gradient(circle at 94% 8%,rgba(231,223,208,.12),transparent 34%),linear-gradient(120deg,#242321,#141515 72%)!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-icon,
+.nex-quiz-view[data-learning-language="ja"] .nex-speaking-entry .nex-speaking-entry-icon,
+.nex-quiz-view[data-learning-language="ko"] .nex-speaking-entry .nex-speaking-entry-icon {
+  color:#171715!important;background:linear-gradient(145deg,#f1e9db,#c9c0b2)!important;box-shadow:0 8px 20px rgba(0,0,0,.24)!important;
+}
+.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-copy,
+.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-copy strong,
+.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-copy>span:last-child { color:#f2efe8!important; }
+.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-pill { color:#e7dfd0!important;background:rgba(231,223,208,.12)!important; }
+.nex-quiz-view .nex-speaking-entry .nex-speaking-entry-arrow { color:#e7dfd0!important; }
+/* Quiz dock: larger, balanced hit areas and neutral active state. */
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock,
+.nex-quiz-shell .nex-quiz-bottom-nav-dock {
+  background:rgba(24,24,23,.88)!important;
+  border:1px solid rgba(239,232,218,.18)!important;
+  box-shadow:0 16px 46px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.07)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(145%);
+  backdrop-filter:blur(28px) saturate(145%);
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock button,
+.nex-quiz-shell .nex-quiz-bottom-nav-dock button {
+  min-width:0!important;min-height:54px!important;border-radius:17px!important;
+  color:#aaa59b!important;transition:background .2s ease,color .2s ease,transform .2s ease!important;
+}
+.nex-quiz-view > nav.nex-quiz-bottom-nav-dock button.is-active,
+.nex-quiz-shell .nex-quiz-bottom-nav-dock button.is-active {
+  color:#f2efe8!important;background:rgba(231,223,208,.13)!important;
+}
+/* Admin data tables and controls: quieter, denser, and consistent with the new surface system. */
+.nex-admin-screen table { border-color:var(--nex-ui-line); }
+.nex-admin-screen th { color:#a19d94!important;letter-spacing:.1em; }
+.nex-admin-screen td { border-color:var(--nex-ui-line)!important; }
+.nex-admin-screen :where(button,select,input,textarea) { border-radius:12px; }
+.nex-admin-screen :where(button):hover { border-color:rgba(231,223,208,.3); }
