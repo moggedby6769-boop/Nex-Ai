@@ -2215,13 +2215,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Create Poll Modal */}
       {showPollModal && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="nex-claude-chat-dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowPollModal(false)}
         >
           <form
             onSubmit={handleCreatePoll}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-3xl nex-glass-floating p-5 space-y-3"
+            className="nex-claude-chat-dialog w-full max-w-sm rounded-3xl nex-glass-floating p-5 space-y-3"
           >
             <h4 className="font-display font-semibold">Create Poll</h4>
             <input
@@ -2266,7 +2266,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Group / Channel Details Modal */}
       {showGroupDetails && groupDetails && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="nex-claude-chat-dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setShowGroupDetails(false)}
         >
           <div
