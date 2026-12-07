@@ -1627,3 +1627,47 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   color:#fff!important;
   box-shadow:none!important;
 }
+
+
+/* Claude prototype pass 20 — understated story tray */
+.nex-claude-workspace .nex-stories-bar {
+  min-height: 96px!important;
+  gap: 15px!important;
+  padding: 11px 14px!important;
+  background:#fff!important;
+  border-bottom:1px solid #e9e6e0!important;
+  backdrop-filter:none!important;
+}
+.nex-claude-workspace .nex-stories-bar>div,
+.nex-claude-workspace .nex-stories-bar>button { min-width:58px; }
+.nex-claude-workspace .nex-stories-bar>div>span,
+.nex-claude-workspace .nex-stories-bar>button>span {
+  max-width:66px!important;
+  color:#777168!important;
+  font-size:10px!important;
+  font-weight:600!important;
+}
+.nex-claude-workspace .nex-stories-bar button[class*="from-violet"],
+.nex-claude-workspace .nex-stories-bar button[class*="from-slate"],
+.nex-claude-workspace .nex-stories-bar div[class*="from-violet"],
+.nex-claude-workspace .nex-stories-bar div[class*="from-slate"] {
+  background:#e7e3dc!important;
+  box-shadow:none!important;
+}
+.nex-claude-workspace .nex-stories-bar button>div>div,
+.nex-claude-workspace .nex-stories-bar>div button>div>div {
+  background:#fff!important;
+}
+.nex-claude-workspace .nex-stories-bar button.absolute {
+  width:19px!important;height:19px!important;
+  min-height:19px!important;min-width:19px!important;
+  background:#242321!important;
+  border:2px solid #fff!important;
+  color:#fff!important;
+}
+.nex-claude-workspace .nex-stories-bar>button>div {
+  width:46px!important;height:46px!important;
+  background:#f5f4f2!important;
+  border:1px solid #e9e6e0!important;
+  color:#777168!important;
+}
