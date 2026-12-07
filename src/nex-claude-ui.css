@@ -65,3 +65,36 @@ input::placeholder,textarea::placeholder{color:var(--cp-soft)!important;opacity:
  .nex-screen-transition{min-height:0!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* Claude prototype parity: replace the legacy dark Quiz skin rather than layering another theme. */
+.nex-quiz-view,.nex-quiz-shell{background:#f5f4f2!important;color:#17181a!important;color-scheme:light!important}
+.nex-quiz-view .nex-quiz-stars{display:none!important}
+.nex-quiz-view .nex-quiz-header{background:#f5f4f2!important;border-color:#ece9e3!important;color:#17181a!important;box-shadow:none!important}
+.nex-quiz-view .nex-quiz-header button{background:#fff!important;border:1px solid #ece9e3!important;color:#17181a!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important}
+.nex-quiz-view .nex-quiz-header .nex-streak-counter{background:#fff!important;border:1px solid #ece9e3!important;color:#17181a!important}
+.nex-quiz-view .nex-quiz-header .nex-streak-counter svg{color:#b88b42!important;fill:#d8b36c!important}
+.nex-quiz-view :is(h1,h2,h3,h4,p,span,label,strong,small){text-shadow:none!important}
+.nex-quiz-view :is(.text-white,.text-white\/90,.text-white\/85,.text-white\/80,.text-white\/75,.text-white\/70,.text-white\/65,.text-white\/60,.text-white\/55,.text-white\/50,.text-white\/45,.text-white\/40,.text-white\/35,.text-white\/30){color:#17181a!important}
+.nex-quiz-view :is(.text-cyan-100,.text-cyan-200,.text-violet-100,.text-violet-200,.text-amber-100){color:#6f6c66!important}
+.nex-quiz-view [class*="bg-black"],.nex-quiz-view [class*="bg-[#050507"],.nex-quiz-view [class*="bg-[#070"],.nex-quiz-view [class*="bg-[#0"]{background:#f5f4f2!important}
+.nex-quiz-view [class*="bg-white/"],.nex-quiz-view [class*="bg-white\/"]{background:#fff!important}
+.nex-quiz-view [class*="border-white/"],.nex-quiz-view [class*="border-white\/"]{border-color:#ece9e3!important}
+.nex-quiz-view [class*="text-white/"]{color:#6f6c66!important}
+.nex-quiz-view [class*="from-violet"],.nex-quiz-view [class*="to-cyan"],.nex-quiz-view [class*="from-[#6c5cff"]{background-image:none!important}
+.nex-quiz-view .nex-quiz-screen{animation:cp-screen-in .28s ease-out both}
+.nex-quiz-view .nex-quiz-screen :is(.rounded-2xl,.rounded-3xl,.rounded-\[26px\],.rounded-\[28px\]){border-radius:22px!important}
+.nex-quiz-view .nex-quiz-screen [class*="bg-gradient-to-"]{background:linear-gradient(110deg,#fff4e6 0%,#f2eee8 100%)!important;color:#17181a!important}
+.nex-quiz-view .nex-quiz-screen button:not(.nex-bottom-nav-item){border-color:#ece9e3}
+.nex-quiz-view .nex-quiz-screen button:active:not(:disabled){transform:scale(.985)}
+.nex-quiz-view .nex-quiz-screen .nex-quiz-primary,.nex-quiz-view .nex-quiz-screen [class*="bg-violet-600"],.nex-quiz-view .nex-quiz-screen [class*="bg-indigo-600"]{background:#17181a!important;color:#fff!important}
+.nex-quiz-view .nex-quiz-screen .nex-bottom-nav-dock{background:rgba(255,255,255,.92)!important;border:1px solid #ece9e3!important;box-shadow:0 8px 28px rgba(0,0,0,.08)!important;backdrop-filter:blur(18px)!important}
+.nex-quiz-view .nex-quiz-bottom-nav-dock{background:rgba(255,255,255,.92)!important;border:1px solid #ece9e3!important;box-shadow:0 8px 28px rgba(0,0,0,.08)!important}
+.nex-quiz-view .nex-bottom-nav-item{color:#6f6c66!important}
+.nex-quiz-view .nex-bottom-nav-item.is-active{background:#17181a!important;color:#fff!important}
+.nex-quiz-view .nex-bottom-nav-item.is-active :is(span,svg){color:#fff!important}
+.nex-quiz-view .nex-quiz-screen .bg-emerald-500\/70,.nex-quiz-view .nex-quiz-screen .bg-emerald-500\/45{background:#e3f4ea!important;color:#1f7a50!important}
+.nex-quiz-view .nex-quiz-screen .bg-rose-600\/75,.nex-quiz-view .nex-quiz-screen .bg-rose-600\/45{background:#fbe6e6!important;color:#b03535!important}
+.nex-quiz-view .nex-quiz-screen [class*="shadow-[0_0_"]{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important}
+.nex-quiz-view .nex-quiz-screen [class*="ring-"]{--tw-ring-color:#ece9e3!important}
+@media(max-width:767px){.nex-quiz-view{padding-top:env(safe-area-inset-top)!important}.nex-quiz-view>main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}}
