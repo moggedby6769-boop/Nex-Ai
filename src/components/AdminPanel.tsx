@@ -546,7 +546,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   ];
 
   return (
-    <div className="nex-admin-screen flex-1 h-full min-h-0 flex flex-row overflow-hidden !bg-[#f5f4f2] !text-[#17181a]">
+    <div className="nex-admin-screen nex-claude-admin flex-1 h-full min-h-0 flex flex-row overflow-hidden !bg-[#f5f4f2] !text-[#17181a]">
       <header className="nex-admin-sidebar w-[76px] sm:w-[224px] shrink-0 h-full pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-2 sm:px-3 !bg-[#f5f4f2] border-r border-[#ece9e3] flex flex-col gap-4 overflow-hidden">
         <div className="flex items-center justify-center sm:justify-between gap-2 px-1 sm:px-2 shrink-0">
           <div className="min-w-0 block">
