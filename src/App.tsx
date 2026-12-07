@@ -716,7 +716,7 @@ export default function App() {
 
   if (bootLoading) {
     return (
-      <div className="min-h-screen bg-[#0B0D12] text-slate-100 flex items-center justify-center">
+      <div className="nex-claude-loading-screen min-h-screen bg-[#0B0D12] text-slate-100 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <img src="/src/assets/images/nex_brand_icon_1796191767035.jpg" alt="NEX" className="w-14 h-14 rounded-2xl" />
           <span className="font-display text-sm text-slate-400">Loading NEX...</span>
