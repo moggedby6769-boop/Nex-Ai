@@ -1391,3 +1391,101 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-claude-speaking .nex-speaking-score-grid { grid-template-columns:1fr!important; }
   .nex-claude-speaking .nex-speaking-heading { padding:15px!important; }
 }
+
+
+/* Claude prototype pass 17 — Admin navigation states and Quiz teacher dashboard */
+.nex-claude-admin .nex-admin-sidebar {
+  background: #fff !important;
+  border-right: 1px solid #e9e6e0 !important;
+  padding: max(14px,env(safe-area-inset-top)) 10px 12px !important;
+  gap: 16px !important;
+}
+.nex-claude-admin .nex-admin-sidebar h1 {
+  font-size: 16px !important;
+  letter-spacing: -.035em !important;
+  color: #242321 !important;
+}
+.nex-claude-admin .nex-admin-sidebar p { color:#858078!important;font-size:10px!important; }
+.nex-claude-admin .nex-admin-nav { gap:4px!important; }
+.nex-claude-admin .nex-admin-nav-item {
+  min-height: 42px !important;
+  justify-content: flex-start !important;
+  padding: 9px 10px !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: #777168 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+.nex-claude-admin .nex-admin-nav-item[class*="bg-[#007AFF]"],
+.nex-claude-admin .nex-admin-nav-item[class*="bg-[#5856D6]"] {
+  background: #242321 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.nex-claude-admin .nex-admin-nav-item[class*="bg-[#007AFF]"] svg,
+.nex-claude-admin .nex-admin-nav-item[class*="bg-[#5856D6]"] svg { color:#fff!important; }
+.nex-claude-admin .nex-admin-nav-item:not([class*="bg-[#007AFF]"]):not([class*="bg-[#5856D6]"]):hover {
+  background:#f5f4f2!important;color:#242321!important;
+}
+.nex-claude-admin .nex-admin-content {
+  padding: 20px !important;
+  background: #f5f4f2 !important;
+  color: #242321 !important;
+}
+.nex-claude-admin .nex-admin-content [data-admin-tab] { min-width:0; }
+.nex-claude-admin .nex-admin-content :is(h1,h2,h3,h4) { color:#242321!important;letter-spacing:-.03em; }
+.nex-claude-admin .nex-admin-content :is(p,small,label) { text-shadow:none!important; }
+.nex-claude-admin .nex-admin-content :is(input:not([type=checkbox]):not([type=radio]),textarea,select) {
+  min-height: 42px !important;
+  padding: 10px 12px !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: #242321 !important;
+}
+.nex-claude-admin .nex-admin-content :is(textarea) { min-height: 88px!important; }
+.nex-claude-admin .nex-admin-content :is(table) { border-collapse:separate;border-spacing:0; }
+.nex-claude-admin .nex-admin-content :is(th) {
+  color:#858078!important;font-size:10px!important;font-weight:700!important;letter-spacing:.08em;
+}
+.nex-claude-admin .nex-admin-content :is(td) { color:#4f4b44!important;font-size:12px!important; }
+.nex-claude-admin .nex-admin-content .nex-admin-quiz-overview {
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 2px 10px rgba(32,32,31,.025) !important;
+}
+.nex-claude-admin .nex-admin-quiz-overview :is(h2,p) { color:#242321!important; }
+.nex-claude-admin .nex-admin-quiz-overview p { color:#858078!important; }
+.nex-claude-admin .nex-admin-quiz-overview>div>div:last-child {
+  background:#f5f4f2!important;
+  border:1px solid #e9e6e0!important;
+  border-radius:14px!important;
+}
+.nex-claude-admin .nex-admin-quiz-overview>div>div:last-child :is(div,span) { color:#242321!important; }
+.nex-claude-admin .nex-admin-content [class*="bg-white/70"],
+.nex-claude-admin .nex-admin-content [class*="bg-white/80"],
+.nex-claude-admin .nex-admin-content [class*="bg-white/[0."] {
+  background:#fff!important;
+  border:1px solid #e9e6e0!important;
+  border-radius:15px!important;
+}
+.nex-claude-admin .nex-admin-content [class*="text-[#007AFF]"],
+.nex-claude-admin .nex-admin-content [class*="text-violet-"] { color:#777168!important; }
+.nex-claude-admin .nex-admin-content button[class*="bg-[#007AFF]"],
+.nex-claude-admin .nex-admin-content button[class*="bg-violet-"],
+.nex-claude-admin .nex-admin-content button[class*="bg-indigo-"] {
+  background:#242321!important;
+  color:#fff!important;
+  border-radius:12px!important;
+}
+@media(max-width:767px) {
+  .nex-claude-admin .nex-admin-sidebar { width:64px!important;padding-left:5px!important;padding-right:5px!important; }
+  .nex-claude-admin .nex-admin-sidebar>div:first-child { justify-content:center!important;padding:0!important; }
+  .nex-claude-admin .nex-admin-sidebar>div:first-child h1,
+  .nex-claude-admin .nex-admin-sidebar>div:first-child p { display:none!important; }
+  .nex-claude-admin .nex-admin-nav-item { min-height:46px!important;padding:6px 2px!important;justify-content:center!important;font-size:9px!important; }
+  .nex-claude-admin .nex-admin-content { padding:12px!important; }
+}
