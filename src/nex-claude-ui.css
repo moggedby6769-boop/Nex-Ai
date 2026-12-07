@@ -2158,3 +2158,46 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-store-overlay .nex-store-shell{border-radius:0!important}
  .nex-claude-call-overlay{padding-left:18px!important;padding-right:18px!important}
 }
+
+
+/* Claude prototype parity — public profile and story creation dialogs */
+.nex-claude-profile-overlay{
+ background:rgba(23,24,26,.24)!important;
+ backdrop-filter:blur(12px)!important;
+ -webkit-backdrop-filter:blur(12px)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel{
+ background:#f5f4f2!important;color:#17181a!important;border:1px solid #ece9e3!important;
+ box-shadow:0 24px 70px rgba(24,22,18,.16)!important;
+}
+.nex-claude-profile-overlay .nex-profile-hero{
+ background:#fff!important;color:#17181a!important;border-bottom:1px solid #ece9e3!important;
+}
+.nex-claude-profile-overlay .nex-profile-hero :is(h1,h2,h3,p,span,button,svg){color:inherit}
+.nex-claude-profile-overlay .nex-profile-panel :is(.bg-white,.dark\\:bg-\\[\\#1C1C1E\\]){background:#fff!important}
+.nex-claude-profile-overlay .nex-profile-panel :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.dark\\:text-zinc-300,.dark\\:text-zinc-400){color:#6f6c66!important}
+.nex-claude-profile-overlay .nex-profile-panel :is(.border-white\\/10,.border-white\\/15,.dark\\:border-white\\/10){border-color:#ece9e3!important}
+.nex-claude-profile-overlay .nex-profile-panel button{transition:background .2s ease,transform .2s ease!important}
+.nex-claude-profile-overlay .nex-profile-panel button:active{transform:scale(.98)}
+.nex-claude-story-creator{
+ background:rgba(23,24,26,.28)!important;
+ backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-claude-story-creator > :first-child{
+ background:#f5f4f2!important;color:#17181a!important;
+ border:1px solid #ece9e3!important;box-shadow:0 24px 70px rgba(24,22,18,.16)!important;
+}
+.nex-claude-story-creator :is(h1,h2,h3,h4,label,strong){color:#17181a}
+.nex-claude-story-creator :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400){color:#6f6c66!important}
+.nex-claude-story-creator :is(input,textarea,select){
+ background:#fff!important;color:#17181a!important;border:1px solid #ece9e3!important;
+}
+.nex-claude-story-creator :is(button){border-color:#ece9e3}
+.nex-claude-story-creator :is(button[class*="bg-violet-"],button[class*="bg-cyan-"],button[class*="bg-indigo-"]){
+ background:#17181a!important;color:#fff!important;
+}
+@media(max-width:767px){
+ .nex-claude-profile-overlay .nex-profile-panel{border-radius:0!important}
+ .nex-claude-story-creator{align-items:stretch!important}
+ .nex-claude-story-creator > :first-child{border-radius:0!important}
+}
