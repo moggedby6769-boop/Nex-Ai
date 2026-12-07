@@ -72,8 +72,8 @@ export function DEPView({ currentUser, onOpenStore, onOpenProfile }: DEPViewProp
       </div>
 
       {activeModule && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md" onClick={() => setActiveModule(null)}>
-          <div className="nex-pop-animate w-full max-w-sm rounded-[28px] border border-white/10 bg-[#111426] p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <div className="nex-dep-module-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-md" onClick={() => setActiveModule(null)}>
+          <div className="nex-dep-module-panel nex-pop-animate w-full max-w-sm rounded-[28px] border border-white/10 bg-[#111426] p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-center justify-between"><div className="flex items-center gap-2 text-lg font-black">{activeModule === 'upgrader' ? <Sparkles className="h-5 w-5 text-violet-300" /> : <Gamepad2 className="h-5 w-5 text-cyan-300" />}{activeModule === 'upgrader' ? 'Upgrader' : 'Mini Games'}</div><button onClick={() => setActiveModule(null)} aria-label="Закрыть"><X className="h-5 w-5 text-slate-400" /></button></div>
             <p className="mt-3 text-sm leading-relaxed text-slate-300">{activeModule === 'upgrader' ? 'Раздел готовится. Здесь будут бесплатные визуальные улучшения предметов без ставок и денежных множителей.' : 'Раздел готовится. Здесь появятся бесплатные мини-игры на реакцию, память и ловкость.'}</p>
             <button onClick={() => setActiveModule(null)} className="mt-5 min-h-11 w-full rounded-xl bg-white/10 text-sm font-bold transition hover:bg-white/15 active:scale-[.98]">Понятно</button>
