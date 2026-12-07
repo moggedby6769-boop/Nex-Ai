@@ -2840,3 +2840,20 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-chat-context-panel{width:min(100%,340px)!important}
 }
 
+/* Account switcher dropdown */
+.nex-claude-account-menu{
+ background:#f7f6f3!important;color:#252420!important;border:1px solid #e8e4dc!important;
+ border-radius:20px!important;box-shadow:0 18px 48px rgba(28,25,20,.14)!important;
+ max-height:min(70dvh,520px);overflow-y:auto;overscroll-behavior:contain;
+}
+.nex-claude-account-menu .border-b{border-color:#e8e4dc!important}
+.nex-claude-account-menu :is(.text-white,.text-slate-100,.text-slate-200){color:#252420!important}
+.nex-claude-account-menu :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-account-menu button{border-radius:11px!important}
+.nex-claude-account-menu button:hover{background:#eeece7!important}
+.nex-claude-account-menu .text-\[\#007AFF\]{color:#393832!important}
+.nex-claude-notif-panel .text-cyan-400{color:#4f4b43!important}
+.nex-claude-notif-panel .bg-cyan-400\/\[0\.04\]{background:#efeee9!important}
+.nex-claude-notif-panel .bg-cyan-400{background:#8b8579!important}
+.nex-claude-notif-panel .divide-y>*{border-color:#e8e4dc!important}
+
