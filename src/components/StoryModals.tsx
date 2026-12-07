@@ -529,7 +529,7 @@ export const StoryCreatorModal: React.FC<StoryCreatorModalProps> = ({
   const activeFont = FONTS.find((f) => f.id === fontId)?.className || 'font-display';
 
   return (
-    <div className="nex-story-creator fixed inset-0 z-50 bg-black flex items-center justify-center p-0 sm:p-4">
+    <div className="nex-story-creator nex-claude-story-creator fixed inset-0 z-50 bg-black flex items-center justify-center p-0 sm:p-4">
       <div className="nex-story-creator-panel w-full max-w-5xl h-[100dvh] sm:h-[92vh] sm:rounded-3xl nex-glass-floating text-white overflow-hidden flex flex-col md:flex-row">
         {/* Left: Live Story Preview Canvas */}
         <div
