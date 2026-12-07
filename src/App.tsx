@@ -765,8 +765,8 @@ export default function App() {
   // The chat detail view owns the full bottom edge; render no app dock while a conversation is open.
   const hideMobileBottomNav = activeTab === 'dep' || (activeTab === 'chats' && selectedChatId !== null);
 
+  // Contacts are a Chats sub-screen, matching the supplied prototype's compact dock.
   const navItems: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
-    { id: 'contacts', label: t(currentUser.language, 'contacts'), icon: Users },
     { id: 'chats', label: t(currentUser.language, 'chats'), icon: MessageSquare, badge: totalUnreadChats },
     { id: 'dep', label: 'Quiz', icon: Gamepad2 },
     { id: 'profile', label: t(currentUser.language, 'profile'), icon: UserCircle2 },
@@ -881,9 +881,18 @@ export default function App() {
 
               <div className="flex items-center gap-1.5">
                 <button
+                  onClick={() => setActiveTab('contacts')}
+                  className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-800 dark:text-white hover:opacity-85 transition"
+                  title="Contacts"
+                  aria-label="Open contacts"
+                >
+                  <Users className="w-4 h-4" />
+                </button>
+                <button
                   onClick={() => setShowCommunityModal(true)}
                   className="w-8 h-8 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E] flex items-center justify-center text-slate-800 dark:text-white hover:opacity-85 transition"
                   title="New Group or Channel"
+                  aria-label="Create group or channel"
                 >
                   <SquarePen className="w-4 h-4" />
                 </button>
@@ -1286,7 +1295,7 @@ export default function App() {
         >
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeTab === item.id;
+            const active = activeTab === item.id || (activeTab === 'contacts' && item.id === 'chats');
             return (
               <button
                 key={item.id}
