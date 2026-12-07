@@ -3528,3 +3528,42 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-quiz-screen .nex-quiz-inbox-overlay{padding:14px!important}
  .nex-quiz-screen .nex-quiz-inbox-panel{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px)!important}
 }
+
+
+/* Store top-up checkout: readable neutral cards, fields and order states. */
+.nex-claude-store-overlay .nex-store-topups-panel{
+ background:#f8f7f4!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ box-shadow:0 26px 82px rgba(30,27,22,.18)!important;
+ scrollbar-width:thin;scrollbar-color:#d8d2c8 transparent;
+}
+.nex-claude-store-overlay .nex-store-topups-panel :is(h1,h2,h3,strong,label){color:#242321!important}
+.nex-claude-store-overlay .nex-store-topups-panel :is(p,.text-slate-400,.text-slate-500,.text-white\/50){color:#77736c!important}
+.nex-claude-store-overlay .nex-store-topups-panel :is(input,textarea,select){
+ min-height:44px!important;background:#fff!important;color:#242321!important;
+ border:1px solid #e8e4dc!important;border-radius:13px!important;outline:none!important;
+}
+.nex-claude-store-overlay .nex-store-topups-panel :is(input,textarea,select):focus{
+ border-color:#aaa397!important;box-shadow:0 0 0 3px rgba(120,110,94,.10)!important;
+}
+.nex-claude-store-overlay .nex-store-topups-panel :is(input,textarea)::placeholder{color:#a09a90!important}
+.nex-claude-store-overlay .nex-store-topups-panel :is(button){
+ min-height:42px;-webkit-tap-highlight-color:transparent;
+}
+.nex-claude-store-overlay .nex-store-topups-panel button:focus-visible{
+ outline:2px solid #aaa397!important;outline-offset:2px!important;
+}
+.nex-claude-store-overlay .nex-store-topups-panel :is([class*="bg-violet-"],[class*="bg-indigo-"],[class*="bg-cyan-"]){
+ background:#292824!important;color:#fff!important;border-color:#292824!important;
+}
+.nex-claude-store-overlay .nex-store-topups-panel :is([class*="border-white/"],[class*="border-slate-"]){
+ border-color:#e8e4dc!important;
+}
+.nex-claude-store-overlay .nex-store-topups-panel :is([class*="bg-white/"],[class*="bg-slate-900"],[class*="bg-[#0"]){
+ background:#fff!important;color:#292824!important;
+}
+@media(max-width:639px){
+ .nex-claude-store-overlay .nex-store-topups-panel{
+  width:100%!important;max-width:none!important;max-height:calc(100dvh - env(safe-area-inset-top))!important;
+  border-radius:24px 24px 0 0!important;padding:calc(16px + env(safe-area-inset-top)) 15px calc(18px + env(safe-area-inset-bottom))!important;
+ }
+}
