@@ -2598,3 +2598,39 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))!important;
  }
 }
+
+
+/* Settings groups and their detail dialogs: consistent paper-like controls */
+.nex-settings-screen .nex-settings-group>div:last-child{
+ background:#fff!important;border:1px solid #e9e5dd!important;border-radius:18px!important;
+ box-shadow:0 3px 14px rgba(38,34,27,.025)!important;
+}
+.nex-settings-screen .nex-settings-group{gap:8px!important}
+.nex-settings-screen .nex-settings-group h3{padding-left:5px!important;color:#8a8378!important;letter-spacing:.09em!important;font-size:10px!important}
+.nex-settings-screen .nex-settings-row{min-height:52px!important;padding:10px 14px!important}
+.nex-settings-screen .nex-settings-row:not(:last-child){border-bottom:1px solid #f0ede7!important}
+.nex-settings-screen .nex-settings-row>div:first-child>div:first-child{
+ width:30px!important;height:30px!important;border-radius:10px!important;background:#f0eee9!important;
+}
+.nex-settings-screen .nex-settings-row>div:first-child>div:first-child svg{color:#625d53!important}
+.nex-settings-screen .nex-settings-row>div:first-child>span{font-size:13px!important;font-weight:550!important}
+.nex-settings-screen .nex-settings-modal{background:rgba(34,32,28,.34)!important;backdrop-filter:blur(14px)!important}
+.nex-settings-screen .nex-settings-modal-card{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ border-radius:24px!important;box-shadow:0 24px 80px rgba(35,31,25,.16)!important;
+}
+.nex-settings-screen .nex-settings-modal-card :is(h1,h2,h3,h4,strong){color:#242321!important}
+.nex-settings-screen .nex-settings-modal-card :is(p,small,label){color:#77736c!important}
+.nex-settings-screen .nex-settings-modal-card input,
+.nex-settings-screen .nex-settings-modal-card textarea,
+.nex-settings-screen .nex-settings-modal-card select{
+ background:#faf9f7!important;color:#242321!important;border:1px solid #e8e4dc!important;border-radius:11px!important;
+}
+.nex-settings-screen .nex-settings-modal-card button[aria-label="Close"]{background:#f2f0eb!important;color:#625d53!important}
+@media(max-width:639px){
+ .nex-settings-screen .nex-settings-modal{padding:12px!important}
+ .nex-settings-screen .nex-settings-modal-card{
+  max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)!important;
+  padding:18px!important;
+ }
+}
