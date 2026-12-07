@@ -321,3 +321,23 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-speaking :is(.nex-speaking-record-button,.nex-speaking-record,.nex-speaking-primary){background:#17181a!important;color:#fff!important;border-color:#17181a!important}
 .nex-claude-speaking :is(.nex-speaking-language-glyph){background:#f0eeea!important;color:#17181a!important;border-radius:18px!important}
 @media(max-width:767px){.nex-claude-speaking{height:100%;overflow-y:auto!important;overscroll-behavior:contain;padding:16px 16px 110px!important}}
+
+
+/* Claude prototype pass 6 — Contacts and Admin component-scoped surfaces */
+.nex-claude-contacts{background:#f5f4f2!important;color:#17181a!important}
+.nex-claude-contacts>header{background:rgba(255,255,255,.96)!important;border-color:#ece9e3!important;color:#17181a!important}
+.nex-claude-contacts :is(button,input){color:inherit}
+.nex-claude-contacts input{background:#fff!important;border:1px solid #ece9e3!important;border-radius:16px!important}
+.nex-claude-contacts [class*="bg-[#007AFF]"],.nex-claude-contacts [class*="bg-[#5856D6]"],.nex-claude-contacts [class*="bg-violet-"]{background:#17181a!important;color:#fff!important}
+.nex-claude-contacts [class*="text-[#007AFF]"],.nex-claude-contacts [class*="text-[#AF52DE]"],.nex-claude-contacts [class*="text-violet-"]{color:#17181a!important}
+.nex-claude-admin{background:#f5f4f2!important;color:#17181a!important}
+.nex-claude-admin .nex-admin-sidebar{background:#fff!important;border-color:#ece9e3!important}
+.nex-claude-admin .nex-admin-sidebar :is(h1,h2,h3,span,button){color:inherit}
+.nex-claude-admin .nex-admin-nav-item{background:transparent!important;color:#6f6c66!important;border:1px solid transparent!important;box-shadow:none!important}
+.nex-claude-admin .nex-admin-nav-item[aria-current="page"],.nex-claude-admin .nex-admin-nav-item.active{background:#17181a!important;color:#fff!important}
+.nex-claude-admin :is(input,textarea,select){background:#fff!important;color:#17181a!important;border:1px solid #ece9e3!important;border-radius:14px!important}
+.nex-claude-admin [class*="bg-[#007AFF]"],.nex-claude-admin [class*="bg-[#5856D6]"],.nex-claude-admin [class*="bg-violet-"]{background:#17181a!important;color:#fff!important}
+.nex-claude-admin [class*="text-[#007AFF]"],.nex-claude-admin [class*="text-[#5856D6]"],.nex-claude-admin [class*="text-violet-"]{color:#17181a!important}
+.nex-claude-admin [class*="bg-white"],.nex-claude-admin [class*="bg-[#F2F2F7]"],.nex-claude-admin [class*="bg-[#E5E5EA]"]{border-color:#ece9e3!important}
+.nex-claude-admin :is(section,article)>:is(div,header){border-color:#ece9e3!important}
+@media(max-width:767px){.nex-claude-admin{padding-bottom:env(safe-area-inset-bottom)}.nex-claude-admin .nex-admin-sidebar{width:64px!important}}
