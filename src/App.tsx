@@ -67,6 +67,7 @@ export default function App() {
   // Use the CSS dynamic viewport as the single height source. visualViewport
   // changes when the iOS keyboard opens and was causing the entire app to jump.
   const [bootLoading, setBootLoading] = useState(true);
+  const [showBootSplash, setShowBootSplash] = useState(true);
   const [currentUser, setCurrentUser] = useState<SelfUser | null>(null);
   const [accounts, setAccounts] = useState<VaultAccount[]>([]);
   const [addAccountMode, setAddAccountMode] = useState(false);
@@ -194,6 +195,12 @@ export default function App() {
   useEffect(() => {
     loadMe();
   }, [loadMe]);
+
+  useEffect(() => {
+    if (bootLoading) return;
+    const timer = window.setTimeout(() => setShowBootSplash(false), 780);
+    return () => window.clearTimeout(timer);
+  }, [bootLoading]);
 
   // Revalidate on foreground and periodically so a deleted account is cleared
   // even if the realtime socket was offline when the administrator removed it.
@@ -714,12 +721,13 @@ export default function App() {
       return bTime - aTime || Number(b.id) - Number(a.id);
     });
 
-  if (bootLoading) {
+  if (bootLoading || showBootSplash) {
     return (
-      <div className="nex-claude-loading-screen min-h-screen bg-[#0B0D12] text-slate-100 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <img src="/src/assets/images/nex_brand_icon_1796191767035.jpg" alt="NEX" className="w-14 h-14 rounded-2xl" />
-          <span className="font-display text-sm text-slate-400">Loading NEX...</span>
+      <div className={"nex-claude-loading-screen min-h-screen flex items-center justify-center " + (bootLoading ? "is-loading" : "is-exiting")} aria-label="NEX loading">
+        <div className="nex-boot-brand flex flex-col items-center gap-4">
+          <img src="/src/assets/images/nex_brand_icon_1796191767035.jpg" alt="NEX" className="nex-boot-logo w-20 h-20 rounded-[26px]" />
+          <span className="nex-boot-wordmark font-display text-lg font-black tracking-[.34em]">NEX</span>
+          <span className="nex-boot-caption text-xs font-medium tracking-[.16em]">YOUR SPACE. YOUR FLOW.</span>
         </div>
       </div>
     );
