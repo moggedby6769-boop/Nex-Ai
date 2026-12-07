@@ -2739,3 +2739,37 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-settings-screen .nex-settings-row:active,
 .nex-settings-screen .nex-settings-group button:active{background:#f5f3ef!important}
 
+/* Collectibles and resale marketplace — neutral app chrome, live catalog/actions retained. */
+.nex-claude-store-overlay .nex-store-shell .nex-store-header{
+ background:linear-gradient(180deg,#fff 0%,#faf9f6 100%)!important;
+ border-bottom:1px solid #ece9e3!important;
+}
+.nex-claude-store-overlay .nex-store-shell .nex-store-header :is(.text-amber-300,.text-amber-400,.text-slate-400){color:#817968!important}
+.nex-claude-store-overlay .nex-store-shell .nex-store-header nav button[class*="bg-white/16"]{
+ background:#242321!important;color:#fff!important;border-color:#242321!important;
+}
+.nex-claude-store-overlay .nex-store-shell .nex-store-header nav button:not([class*="bg-white/16"]){color:#77736c!important}
+.nex-claude-store-overlay .nex-store-shell :is(.bg-\[\#161923\]\/95,.bg-\[\#141722\]\/90,.bg-\[\#161923\],.bg-\[\#141722\]){
+ background:#fff!important;border-color:#ece9e3!important;color:#242321!important;
+}
+.nex-claude-store-overlay .nex-store-shell :is(.text-violet-400,.text-cyan-300,.text-cyan-400,.text-amber-300){color:#8a7652!important}
+.nex-claude-store-overlay .nex-store-shell :is(.text-slate-300,.text-slate-400,.text-slate-500){color:#77736c!important}
+.nex-claude-store-overlay .nex-store-shell [class*="bg-white/[0.03]"],
+.nex-claude-store-overlay .nex-store-shell [class*="bg-white/5"]{
+ background:#faf9f6!important;border-color:#ece9e3!important;color:#77736c!important;
+}
+.nex-claude-store-overlay .nex-store-shell .bg-emerald-500{
+ background:#e8f1eb!important;color:#356b4b!important;
+}
+.nex-claude-store-overlay .nex-store-shell button[class*="bg-emerald-500"]{
+ background:#e8f1eb!important;color:#356b4b!important;border-color:#d7e6db!important;
+}
+.nex-claude-store-overlay .nex-store-shell .bg-rose-500\/20{
+ background:#f8ecea!important;color:#a34b43!important;
+}
+.nex-claude-store-overlay .nex-store-shell .nex-store-header h2{letter-spacing:-.025em!important}
+@media(max-width:639px){
+ .nex-claude-store-overlay .nex-store-shell{min-height:100dvh!important}
+ .nex-claude-store-overlay .nex-store-shell>.flex-1.overflow-y-auto{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
+}
+
