@@ -826,7 +826,7 @@ export default function App() {
                 </button>
 
                 {showAccountMenu && (
-                  <div className="absolute top-full mt-1.5 w-64 rounded-2xl nex-glass-floating p-2 z-40 space-y-1">
+                  <div className="nex-claude-account-menu absolute top-full mt-1.5 w-64 rounded-2xl nex-glass-floating p-2 z-40 space-y-1">
                     <div className="px-2 pt-1 pb-2 border-b border-white/10">
                       <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Emoji status</div>
                       <div className="grid grid-cols-8 gap-1">
