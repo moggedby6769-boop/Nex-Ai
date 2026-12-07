@@ -1571,3 +1571,33 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-claude-workspace .nex-chat-list-pane { width:100%!important; }
   .nex-claude-workspace .nex-claude-chat-list-row { min-height:72px!important; }
 }
+
+
+.nex-claude-inbox-empty {
+  background:#f5f4f2!important;
+  color:#242321!important;
+}
+.nex-claude-inbox-empty-card {
+  padding:30px!important;
+  border:1px solid #e9e6e0!important;
+  border-radius:24px!important;
+  background:#fff!important;
+  box-shadow:0 5px 22px rgba(32,32,31,.035)!important;
+}
+.nex-claude-inbox-empty-card img {
+  width:58px!important;height:58px!important;
+  margin-bottom:18px!important;
+  border-radius:18px!important;
+  filter:saturate(.35);
+}
+.nex-claude-inbox-empty-card h2 {
+  color:#242321!important;
+  font-size:16px!important;
+  font-weight:700!important;
+  letter-spacing:-.025em!important;
+}
+.nex-claude-inbox-empty-card p {
+  color:#858078!important;
+  font-size:12px!important;
+  line-height:1.55!important;
+}
