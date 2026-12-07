@@ -131,14 +131,13 @@ export default function App() {
   // Sync theme & accent attributes on <html>
   useEffect(() => {
     const root = document.documentElement;
-    if (!currentUser || currentUser.theme_mode === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    root.setAttribute('data-accent', currentUser?.accent_color || 'blue');
+    // NEX Claude prototype uses one consistent warm-light visual system.
+    // Keep the user's language, but do not let legacy dark-mode classes
+    // reintroduce the retired black/starfield interface on individual screens.
+    root.classList.remove('dark');
+    root.setAttribute('data-accent', 'neutral');
     root.lang = currentUser?.language || 'en';
-  }, [currentUser?.theme_mode, currentUser?.accent_color, currentUser?.language]);
+  }, [currentUser?.language]);
 
   // Safety guard: reset tab if non-admin
   useEffect(() => {
