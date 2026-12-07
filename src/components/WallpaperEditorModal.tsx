@@ -219,7 +219,7 @@ export const WallpaperEditorModal: React.FC<WallpaperEditorModalProps> = ({
   const activeGradient = PRESET_GRADIENTS.find((p) => p.id === selectedPreset)?.preview || PRESET_GRADIENTS[0].preview;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-5">
+    <div className="nex-claude-wallpaper-editor fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-3 sm:p-5">
       <div className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-[28px] bg-white dark:bg-[#1C1C1E] text-slate-900 dark:text-white border border-black/10 dark:border-white/10 shadow-2xl overflow-hidden nex-pop-animate">
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-black/10 dark:border-white/10">
           <button
