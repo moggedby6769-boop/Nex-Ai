@@ -341,3 +341,15 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-admin [class*="bg-white"],.nex-claude-admin [class*="bg-[#F2F2F7]"],.nex-claude-admin [class*="bg-[#E5E5EA]"]{border-color:#ece9e3!important}
 .nex-claude-admin :is(section,article)>:is(div,header){border-color:#ece9e3!important}
 @media(max-width:767px){.nex-claude-admin{padding-bottom:env(safe-area-inset-bottom)}.nex-claude-admin .nex-admin-sidebar{width:64px!important}}
+
+
+/* Claude prototype pass 7 — Quiz component scope */
+.nex-claude-quiz{background:#f5f4f2!important;color:#17181a!important;color-scheme:light!important}
+.nex-claude-quiz :is(header,section,article,aside){border-color:#ece9e3!important}
+.nex-claude-quiz :is(h1,h2,h3,h4,p,label){text-shadow:none!important}
+.nex-claude-quiz :is(button,[role="button"]){border-radius:16px}
+.nex-claude-quiz [class*="bg-violet-"],.nex-claude-quiz [class*="bg-indigo-"],.nex-claude-quiz [class*="bg-cyan-"]{background:#17181a!important;color:#fff!important}
+.nex-claude-quiz [class*="text-violet-"],.nex-claude-quiz [class*="text-indigo-"],.nex-claude-quiz [class*="text-cyan-"]{color:#17181a!important}
+.nex-claude-quiz [class*="bg-black"],.nex-claude-quiz [class*="bg-[#0"]{background:#fff!important}
+.nex-claude-quiz [class*="text-white"]{color:#17181a!important}
+.nex-claude-quiz .nex-quiz-header button,.nex-claude-quiz button[class*="bg-violet-"],.nex-claude-quiz button[class*="bg-indigo-"]{background:#17181a!important;color:#fff!important}
