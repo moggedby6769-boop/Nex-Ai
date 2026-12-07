@@ -4044,3 +4044,46 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   border-radius:25px 25px 0 0!important;padding:20px 17px calc(18px + env(safe-area-inset-bottom))!important;
  }
 }
+
+
+/* Final Settings pass: consistent controls, accessible states and compact iPhone sheets. */
+.nex-settings-screen .nex-settings-row{
+ min-height:58px!important;transition:background .18s ease,transform .18s ease!important;
+}
+.nex-settings-screen .nex-settings-row:active{background:#f0eee8!important;transform:scale(.995)}
+.nex-settings-screen .nex-settings-row:focus-visible{
+ outline:2px solid #aaa08f!important;outline-offset:-3px!important;
+}
+.nex-settings-screen .nex-settings-group>div:last-child> :not(:last-child){
+ border-bottom-color:#eeeae3!important;
+}
+.nex-settings-screen .nex-settings-row :is(.text-\\[\\#FF3B30\\],.text-\\[\\#007AFF\\]){
+ color:#766d5d!important;
+}
+.nex-settings-modal{
+ padding-top:calc(14px + env(safe-area-inset-top))!important;
+ padding-bottom:calc(14px + env(safe-area-inset-bottom))!important;
+}
+.nex-settings-modal-card{
+ scrollbar-width:thin;scrollbar-color:#d6d0c5 transparent;
+}
+.nex-settings-modal-card :is(button[type="submit"],button[class*="bg-\\[\\#007AFF\\]"]){
+ min-height:44px!important;border-radius:14px!important;
+ background:#292824!important;color:#fff!important;
+}
+.nex-settings-modal-card :is(button):focus-visible{
+ outline:2px solid #aaa08f!important;outline-offset:2px!important;
+}
+.nex-settings-modal-card :is(input,textarea,select):focus{
+ outline:none!important;border-color:#aaa08f!important;
+ box-shadow:0 0 0 3px rgba(170,160,143,.15)!important;
+}
+@media(max-width:639px){
+ .nex-settings-screen{scroll-padding-top:env(safe-area-inset-top)}
+ .nex-settings-screen .nex-profile-hero{padding-left:17px!important;padding-right:17px!important}
+ .nex-settings-modal{align-items:flex-end!important;padding:0!important}
+ .nex-settings-modal-card{
+  width:100%!important;max-width:none!important;max-height:calc(88dvh - env(safe-area-inset-top))!important;
+  border-radius:25px 25px 0 0!important;padding:20px 17px calc(18px + env(safe-area-inset-bottom))!important;
+ }
+}
