@@ -306,3 +306,18 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-settings-screen,.nex-admin-screen,.nex-contacts-screen{color:#17181a!important}
 .nex-settings-screen [class*="bg-violet-"],.nex-settings-screen [class*="bg-indigo-"],.nex-admin-screen [class*="bg-violet-"],.nex-admin-screen [class*="bg-indigo-"],.nex-contacts-screen [class*="bg-violet-"],.nex-contacts-screen [class*="bg-indigo-"]{background:#17181a!important;color:#fff!important}
 .nex-settings-screen [class*="text-violet-"],.nex-settings-screen [class*="text-indigo-"],.nex-admin-screen [class*="text-violet-"],.nex-admin-screen [class*="text-indigo-"],.nex-contacts-screen [class*="text-violet-"],.nex-contacts-screen [class*="text-indigo-"]{color:#17181a!important}
+
+
+/* Claude prototype pass 5 — actual profile and Speaking component roots */
+.nex-settings-screen .nex-profile-hero{background:linear-gradient(180deg,#e6e0d3 0%,#f5f4f2 100%)!important;color:#17181a!important;border:0!important}
+.nex-settings-screen .nex-profile-hero :is(h1,h2,h3,p,span,button,svg){color:#17181a!important}
+.nex-settings-screen .nex-profile-hero :is(button){background:rgba(255,255,255,.82)!important;border:1px solid #ece9e3!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important}
+.nex-claude-speaking{--nex-bg:#f5f4f2;--nex-card:#fff;--nex-text:#17181a;--nex-muted:#6f6c66;background:#f5f4f2!important;color:#17181a!important;border:0!important;box-shadow:none!important}
+.nex-claude-speaking :is(.nex-speaking-heading,.nex-speaking-question-card,.nex-speaking-session-strip,.nex-speaking-feedback-card,.nex-speaking-result-actions,.nex-speaking-next-step){background:#fff!important;color:#17181a!important;border:1px solid #ece9e3!important;border-radius:22px!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important}
+.nex-claude-speaking :is(h1,h2,h3,strong,b){color:#17181a!important}
+.nex-claude-speaking :is(p,small,.nex-speaking-translation,.nex-speaking-eyebrow){color:#6f6c66!important}
+.nex-claude-speaking button{border-radius:18px!important}
+.nex-claude-speaking .nex-speaking-live-dot{background:#2e9e6b!important}
+.nex-claude-speaking :is(.nex-speaking-record-button,.nex-speaking-record,.nex-speaking-primary){background:#17181a!important;color:#fff!important;border-color:#17181a!important}
+.nex-claude-speaking :is(.nex-speaking-language-glyph){background:#f0eeea!important;color:#17181a!important;border-radius:18px!important}
+@media(max-width:767px){.nex-claude-speaking{height:100%;overflow-y:auto!important;overscroll-behavior:contain;padding:16px 16px 110px!important}}
