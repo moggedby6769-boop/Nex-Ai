@@ -2677,3 +2677,65 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   padding-bottom:env(safe-area-inset-bottom)!important;
  }
 }
+
+/* Settings — finish the remaining native sections in the Claude light system. */
+.nex-settings-screen [class*="bg-violet-"],
+.nex-settings-screen [class*="bg-indigo-"]{
+  background:#f1efea!important;
+  color:#514c43!important;
+}
+.nex-settings-screen [class*="text-violet-"],
+.nex-settings-screen [class*="text-indigo-"]{color:#514c43!important}
+.nex-settings-screen [class*="border-violet-"],
+.nex-settings-screen [class*="border-indigo-"]{border-color:#e9e5dc!important}
+.nex-settings-screen details{
+  border:1px solid #e9e5dc!important;
+  border-radius:20px!important;
+  background:#fff!important;
+  box-shadow:var(--cp-shadow)!important;
+}
+.nex-settings-screen details>summary{min-height:60px!important}
+.nex-settings-screen details>summary:active{background:#f8f7f4!important}
+.nex-settings-screen details section{
+  border:1px solid #eeeae2!important;
+  border-radius:16px!important;
+  background:#faf9f6!important;
+  box-shadow:none!important;
+}
+.nex-settings-screen details input,
+.nex-settings-screen>div input:not([type=file]),
+.nex-settings-screen select{
+  border:1px solid #e9e5dc!important;
+  background:#f7f6f3!important;
+  color:#242321!important;
+  border-radius:12px!important;
+  outline:none!important;
+}
+.nex-settings-screen details input:focus,
+.nex-settings-screen>div input:not([type=file]):focus,
+.nex-settings-screen select:focus{
+  border-color:#aaa397!important;
+  box-shadow:0 0 0 3px rgba(120,110,94,.10)!important;
+}
+.nex-settings-screen details button{
+  background:#242321!important;
+  color:#fff!important;
+  border:1px solid #242321!important;
+  border-radius:12px!important;
+  min-height:42px!important;
+}
+.nex-settings-screen details button:disabled{opacity:.45!important}
+.nex-settings-screen details summary>span:nth-child(1){
+  background:#f1efea!important;
+  color:#514c43!important;
+}
+.nex-settings-screen .nex-settings-group{
+  overflow:hidden!important;
+  border:1px solid #eae7e0!important;
+  border-radius:18px!important;
+  background:#fff!important;
+  box-shadow:0 2px 10px rgba(35,32,26,.035)!important;
+}
+.nex-settings-screen .nex-settings-row:active,
+.nex-settings-screen .nex-settings-group button:active{background:#f5f3ef!important}
+
