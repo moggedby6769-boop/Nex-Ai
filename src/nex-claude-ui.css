@@ -110,3 +110,25 @@ input::placeholder,textarea::placeholder{color:var(--cp-soft)!important;opacity:
 .nex-auth-screen button[class*="bg-violet-"],.nex-auth-screen button[class*="bg-indigo-"]{background:#17181a!important;color:#fff!important}
 .nex-auth-screen button[class*="bg-white/5"],.nex-auth-screen button[class*="bg-white/10"]{background:#f5f4f2!important;border:1px solid #ece9e3!important;color:#6f6c66!important}
 .nex-auth-screen button:active:not(:disabled){transform:scale(.98)}
+
+
+/* NEX full-app Claude prototype foundation */
+:root {
+  color-scheme: light;
+  --nex-bg: #f5f4f2;
+  --nex-surface: #ffffff;
+  --nex-surface-2: #f0eeea;
+  --nex-border: #ece9e3;
+  --nex-accent: #17181a;
+  --nex-accent-hover: #303135;
+  --nex-accent-soft: rgba(23, 24, 26, .08);
+  --font-display: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+html, body, #root {
+  background: #f5f4f2 !important;
+  color: #17181a;
+}
+body {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+}
