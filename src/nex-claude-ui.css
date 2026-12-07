@@ -2857,3 +2857,28 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-notif-panel .bg-cyan-400{background:#8b8579!important}
 .nex-claude-notif-panel .divide-y>*{border-color:#e8e4dc!important}
 
+/* Auth recovery and loading states use the same calm light workspace. */
+.nex-deleted-account-screen{
+ background:#f7f6f3!important;color:#252420!important;
+ padding-top:calc(32px + env(safe-area-inset-top))!important;
+ padding-bottom:calc(28px + env(safe-area-inset-bottom))!important;
+}
+.nex-deleted-account-screen .nex-deleted-account-stars{display:none!important}
+.nex-deleted-account-screen>div>div{
+ background:#fff!important;border:1px solid #e9e5dc!important;color:#615d55!important;
+ box-shadow:0 12px 36px rgba(28,25,20,.06)!important;
+}
+.nex-deleted-account-screen p,.nex-deleted-account-screen h1{color:#252420!important}
+.nex-deleted-account-screen p.text-white\/40,
+.nex-deleted-account-screen p.text-white\/55{color:#77736c!important}
+.nex-deleted-account-screen button{
+ background:#252420!important;color:#fff!important;border-radius:16px!important;
+ min-height:54px!important;box-shadow:0 8px 20px rgba(28,25,20,.10)!important;
+}
+.nex-claude-loading-screen{
+ min-height:100dvh!important;background:#f7f6f3!important;color:#252420!important;
+ padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+}
+.nex-claude-loading-screen span{color:#77736c!important}
+.nex-claude-loading-screen img{border-radius:18px!important;box-shadow:0 8px 24px rgba(28,25,20,.08)}
+
