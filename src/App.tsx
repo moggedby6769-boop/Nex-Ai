@@ -775,7 +775,7 @@ export default function App() {
   }
 
   return (
-    <div className={`nex-app-shell relative w-full flex flex-col overflow-hidden ${activeTab === 'chats' && selectedChat ? 'has-active-chat' : ''}`}>
+    <div className={`nex-app-shell relative h-[100dvh] min-h-[100dvh] w-full flex flex-col overflow-hidden ${activeTab === 'chats' && selectedChat ? 'has-active-chat' : ''}`}>
 
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
