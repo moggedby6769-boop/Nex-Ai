@@ -426,7 +426,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
   if (section === 'topups') return (
     <div className="nex-claude-store-overlay nex-claude-store-light fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md" onClick={onClose}>
-      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[460px] max-h-[92dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-2xl">
+      <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-store-topups-panel nex-modal-enter w-full max-w-[460px] max-h-[92dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-2xl">
         <header className="flex items-center justify-between gap-3">
           <div><h2 className="text-lg font-black">Marketplace Beta</h2><p className="text-[11px] text-slate-400">Telegram Stars · Premium · Steam</p></div>
           <div className="flex gap-2"><button onClick={() => setSection('stars')} className="rounded-xl bg-white/10 px-3 py-2 text-[10px] font-bold">NEX Stars</button><button onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full bg-white/10"><X size={16}/></button></div>
