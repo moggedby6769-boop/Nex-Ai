@@ -1,0 +1,67 @@
+/* NEX — Claude prototype visual foundation. Legacy visual layers are intentionally not imported. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+:root{
+ --cp-bg:#f5f4f2;--cp-card:#fff;--cp-text:#17181a;--cp-muted:#6f6c66;--cp-soft:#9a968e;
+ --cp-line:#ece9e3;--cp-ink:#17181a;--cp-ok:#2e9e6b;--cp-error:#d64545;
+ --cp-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05);
+ color-scheme:light;
+}
+html,body,#root{width:100%;height:100%;min-height:100%;margin:0;background:var(--cp-bg)!important;color:var(--cp-text)!important}
+html,body{overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif!important}
+body,*{ -webkit-tap-highlight-color:transparent }
+#root{isolation:isolate}
+#root>div{min-height:100dvh!important;background:var(--cp-bg)!important;color:var(--cp-text)!important;font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif!important}
+.dark{color-scheme:light!important;--nex-bg:var(--cp-bg)!important;--nex-surface:var(--cp-card)!important;--nex-surface-2:var(--cp-bg)!important;--nex-border:var(--cp-line)!important}
+.dark body,.dark #root,.dark #root>div{background:var(--cp-bg)!important;color:var(--cp-text)!important}
+button,input,textarea,select{font:inherit}
+button{color:inherit}
+button:not(:disabled),[role=button]{-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--cp-ink)!important;outline-offset:2px}
+input,textarea,select{color:var(--cp-text)!important}
+input::placeholder,textarea::placeholder{color:var(--cp-soft)!important;opacity:1}
+:where(.nex-app-shell, #root>div) :where(h1,h2,h3,h4){font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:-.025em}
+:where(.nex-app-shell, #root>div) :where(p,span,label,small){text-shadow:none}
+:where(.nex-app-shell, #root>div) :where(.text-white,.dark\:text-white){color:var(--cp-text)!important}
+:where(.nex-app-shell, #root>div) :where(.text-slate-500,.text-slate-400,.text-zinc-400,.dark\:text-zinc-400){color:var(--cp-muted)!important}
+:where(.nex-app-shell, #root>div) :where(.bg-black,.dark\:bg-black,.bg-\[\#000000\],.dark\:bg-\[\#000000\]){background:var(--cp-bg)!important}
+:where(.nex-app-shell, #root>div) :where(.bg-white,.dark\:bg-\[\#1C1C1E\],.bg-\[\#F2F2F7\],.bg-\[\#E5E5EA\]){background:var(--cp-card)!important}
+:where(.nex-app-shell, #root>div) :where(.border-black\/10,.dark\:border-white\/10,.border-black\/\[0\.06\],.dark\:border-white\/\[0\.07\]){border-color:var(--cp-line)!important}
+:where(.nex-app-shell, #root>div) :where(.rounded-2xl,.rounded-3xl){border-radius:22px!important}
+:where(.nex-app-shell, #root>div) :where(input:not([type=checkbox]):not([type=radio]),textarea,select){background:#fff!important;border:1px solid var(--cp-line)!important;border-radius:18px!important;box-shadow:var(--cp-shadow)!important;color:var(--cp-text)!important}
+:where(.nex-app-shell, #root>div) :where(input:not([type=checkbox]):not([type=radio])){min-height:48px}
+:where(.nex-app-shell, #root>div) :where(button){transition:background-color .22s ease,color .22s ease,border-color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s ease!important}
+:where(.nex-app-shell, #root>div) :where(button:active:not(:disabled)){transform:scale(.975)}
+:where(.nex-app-shell, #root>div) :where(.bg-\[\#007AFF\],.bg-blue-500,.bg-indigo-600,.bg-violet-600){background:var(--cp-ink)!important}
+:where(.nex-app-shell, #root>div) :where(.text-\[\#007AFF\],.text-blue-500,.text-indigo-500){color:var(--cp-text)!important}
+:where(.nex-app-shell, #root>div) :where(.nex-bottom-nav-dock){
+ position:fixed!important;left:16px!important;right:16px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+ width:auto!important;max-width:calc(100vw - 32px)!important;height:64px!important;padding:5px!important;gap:2px!important;
+ border-radius:32px!important;background:rgba(255,255,255,.9)!important;border:1px solid var(--cp-line)!important;
+ box-shadow:0 8px 28px rgba(0,0,0,.08)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;
+}
+.nex-bottom-nav-item{border-radius:27px!important;color:var(--cp-muted)!important;min-width:0!important}
+.nex-bottom-nav-item.is-active{background:var(--cp-ink)!important;color:#fff!important}
+.nex-bottom-nav-label{font-size:11px!important;font-weight:600!important;letter-spacing:.01em}
+.nex-bottom-nav-icon svg{width:22px!important;height:22px!important;stroke-width:1.8!important}
+.nex-app-shell,.nex-screen-transition{background:var(--cp-bg)!important;color:var(--cp-text)!important}
+.nex-screen-transition>*{animation:cp-screen-in .25s ease-out both}
+@keyframes cp-screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes cp-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+:where(.nex-app-shell,#root>div) :where(.shadow,.shadow-sm,.shadow-md,.shadow-lg,.shadow-xl){box-shadow:var(--cp-shadow)!important}
+:where(.nex-app-shell,#root>div) :where(.bg-\[\#F2F2F7\],.dark\:bg-\[\#000000\]){background:var(--cp-bg)!important}
+:where(.nex-app-shell,#root>div) :where(.nex-chat-screen){background:var(--cp-bg)!important}
+.nex-chat-screen .nex-chat-composer{background:rgba(255,255,255,.96)!important;border-color:var(--cp-line)!important}
+.nex-chat-screen .nex-chat-message-input{background:#fff!important;color:var(--cp-text)!important;border:1px solid var(--cp-line)!important;border-radius:23px!important}
+.nex-chat-screen :where(.nex-message-bubble-own){background:var(--cp-ink)!important;color:#fff!important}
+.nex-chat-screen :where(.nex-message-bubble-peer){background:#fff!important;color:var(--cp-text)!important;border:1px solid var(--cp-line)!important}
+:where(.nex-app-shell,#root>div) :where(.nex-dep,.nex-quiz-view){background:var(--cp-bg)!important;color:var(--cp-text)!important}
+:where(.nex-app-shell,#root>div) :where(.nex-dep h1,.nex-dep h2,.nex-dep h3,.nex-dep p,.nex-dep span,.nex-quiz-view h1,.nex-quiz-view h2,.nex-quiz-view h3,.nex-quiz-view p,.nex-quiz-view span){text-shadow:none!important}
+:where(.nex-app-shell,#root>div) :where(.nex-settings-screen,.nex-admin-screen){background:var(--cp-bg)!important;color:var(--cp-text)!important}
+:where(.nex-app-shell,#root>div) :where(.nex-glass,.nex-glass-card,.tg-surface,.nex-glass-floating){background:#fff!important;border:1px solid var(--cp-line)!important;box-shadow:var(--cp-shadow)!important;backdrop-filter:none!important}
+:where(.nex-app-shell,#root>div) :where(.bg-\[\#1C1C1E\],.dark\:bg-\[\#1C1C1E\],.bg-\[\#2C2C2E\],.dark\:bg-\[\#2C2C2E\]){background:#fff!important}
+:where(.nex-app-shell,#root>div) :where(.text-slate-950,.dark\:text-white){color:var(--cp-text)!important}
+@media(max-width:767px){
+ #root>div{width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;overflow:hidden!important}
+ .nex-screen-transition{min-height:0!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
