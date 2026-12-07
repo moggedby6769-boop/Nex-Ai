@@ -168,3 +168,67 @@ body {
 .nex-app-shell :is(input,textarea,select) {
   color: #17181a;
 }
+
+
+/* Claude prototype pass 2 — individual legacy screens */
+.nex-chat-screen {
+  background: #f5f4f2 !important;
+  color: #17181a !important;
+}
+.nex-chat-screen > .pointer-events-none.absolute {
+  display: none !important;
+}
+.nex-chat-screen .nex-chat-header {
+  background: rgba(255,255,255,.94) !important;
+  color: #17181a !important;
+  border-color: #ece9e3 !important;
+  backdrop-filter: blur(18px) !important;
+}
+.nex-chat-screen :is(button, input, textarea, select) {
+  accent-color: #17181a;
+}
+.nex-contacts-screen, .nex-settings-screen, .nex-admin-screen {
+  background: #f5f4f2 !important;
+  color: #17181a !important;
+}
+.nex-settings-screen .nex-profile-hero {
+  background: #fff !important;
+  color: #17181a !important;
+  border-bottom: 1px solid #ece9e3 !important;
+}
+.nex-settings-screen .nex-profile-hero :is(button, svg) {
+  color: #17181a !important;
+}
+.nex-admin-screen .nex-admin-nav-item {
+  color: #5d5a55 !important;
+}
+.nex-admin-screen .nex-admin-nav-item[class*="bg-[#007AFF]"] {
+  background: #17181a !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.nex-quiz-view {
+  background: #f5f4f2 !important;
+  color: #17181a !important;
+  color-scheme: light !important;
+}
+.nex-quiz-view :is(header, section, article, aside) {
+  border-color: #ece9e3 !important;
+}
+.nex-quiz-view header {
+  background: rgba(255,255,255,.96) !important;
+  color: #17181a !important;
+}
+.nex-quiz-view :is(h1,h2,h3,h4,p,span,label,small,strong) {
+  text-shadow: none !important;
+}
+.nex-quiz-view button {
+  border-color: #e8e5df !important;
+}
+.nex-quiz-view button:disabled { opacity: .55; }
+.nex-app-shell :is(.nex-chats-list-header, .nex-chats-list-header button) {
+  color: #17181a;
+}
+.nex-app-shell :is(.nex-chats-list-header, .nex-chat-list, .nex-chat-list-item) {
+  border-color: #ece9e3 !important;
+}
