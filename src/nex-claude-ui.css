@@ -3871,3 +3871,44 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-contacts .nex-contact-row{min-height:64px!important;padding:12px 11px!important}
  .nex-claude-contacts .nex-contact-request{min-height:64px!important}
 }
+
+
+/* Public profile finishing pass: unify profile cards, actions and stats. */
+.nex-claude-profile-overlay{
+ background:rgba(30,29,26,.42)!important;backdrop-filter:blur(14px)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel{
+ background:#f7f6f2!important;color:#292824!important;
+ border-color:#e8e4dc!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(.text-slate-500,.text-slate-400,.text-zinc-400){color:#817c72!important}
+.nex-claude-profile-overlay .nex-profile-panel :is(.text-\[\#007AFF\],.text-sky-300,.text-indigo-400){color:#766d5d!important}
+.nex-claude-profile-overlay .nex-profile-panel :is(.bg-white,.bg-\[\#1C1C1E\],.bg-\[\#F2F2F7\],.bg-\[\#2C2C2E\]){
+ background:#fff!important;color:#292824!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is([class*="border-black/"],[class*="border-white/"]){
+ border-color:#e8e4dc!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(input,textarea,select){
+ background:#efede7!important;color:#292824!important;border:1px solid #e5e0d7!important;
+ border-radius:12px!important;min-height:40px;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(button):focus-visible{
+ outline:2px solid #aaa08f!important;outline-offset:2px!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(button[class*="bg-\[\#007AFF\]"],button[class*="bg-violet-"]){
+ background:#292824!important;color:#fff!important;border-color:#292824!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel .nex-profile-avatar-ring{
+ box-shadow:0 0 0 3px #f7f6f2,0 0 0 5px #c9c1b3!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(.bg-black\/25,.bg-black\/30){
+ background:rgba(25,24,22,.56)!important;color:#fff!important;
+}
+@media(max-width:639px){
+ .nex-claude-profile-overlay{padding:0!important}
+ .nex-claude-profile-overlay .nex-profile-panel{
+  width:100%!important;height:100dvh!important;max-height:100dvh!important;
+  border-radius:0!important;padding-bottom:env(safe-area-inset-bottom)!important;
+ }
+}
