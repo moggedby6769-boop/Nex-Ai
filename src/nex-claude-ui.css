@@ -2542,3 +2542,25 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-dep-light .nex-dep-feature{min-height:205px!important;padding:18px!important}
  .nex-claude-dep-light>div.relative.z-10{padding:14px!important}
 }
+
+
+/* Wallpaper editor — align settings sheet with the neutral app system */
+.nex-claude-wallpaper-editor{background:rgba(34,32,28,.28)!important;backdrop-filter:blur(14px)!important}
+.nex-claude-wallpaper-editor>div{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ border-radius:25px!important;box-shadow:0 26px 90px rgba(36,32,26,.18)!important;
+}
+.nex-claude-wallpaper-editor>div>div:first-child{border-color:#eeeae3!important}
+.nex-claude-wallpaper-editor :is(h3,.text-slate-900,.text-slate-500,.text-zinc-400){color:#242321!important}
+.nex-claude-wallpaper-editor button.text-\\[\\#007AFF\\],
+.nex-claude-wallpaper-editor button[class*="bg-[#007AFF]"]{color:#fff!important;background:#242321!important}
+.nex-claude-wallpaper-editor>div>div:first-child button:first-child,
+.nex-claude-wallpaper-editor>div>div:first-child button:last-child{background:transparent!important;color:#45413b!important}
+.nex-claude-wallpaper-editor>div>div:first-child button:last-child{color:#242321!important}
+.nex-claude-wallpaper-editor .bg-\\[\\#F2F2F7\\]{background:#f5f3ef!important}
+.nex-claude-wallpaper-editor :is(input[type="range"],input[type="checkbox"]){accent-color:#746d60!important}
+.nex-claude-wallpaper-editor .border-black\\/10{border-color:#e8e4dc!important}
+@media(max-width:639px){
+ .nex-claude-wallpaper-editor{padding:0!important;align-items:flex-end!important}
+ .nex-claude-wallpaper-editor>div{max-height:94dvh!important;border-radius:24px 24px 0 0!important;padding-bottom:env(safe-area-inset-bottom)!important}
+}
