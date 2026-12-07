@@ -1578,8 +1578,8 @@ export default function App() {
       )}
 
       {showArchivedModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowArchivedModal(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-2xl bg-[#13161E] border border-white/10 p-5 space-y-3 text-white">
+        <div className="nex-claude-archive-overlay fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4" onClick={() => setShowArchivedModal(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="nex-claude-archive-panel w-full max-w-md max-h-[80vh] overflow-y-auto rounded-2xl bg-[#13161E] border border-white/10 p-5 space-y-3 text-white">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold">Archived & Expired Stories</h3>
               <button onClick={() => setShowArchivedModal(false)}><X className="w-4 h-4" /></button>
