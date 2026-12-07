@@ -610,7 +610,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </nav>
       </header>
 
-      <main className="nex-admin-content flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 !bg-[#f5f4f2] !text-[#17181a]">
+      <main data-admin-tab={tab} className="nex-admin-content flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 !bg-[#f5f4f2] !text-[#17181a]">
         {errorBanner && (
           <div className="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-[#FF3B30] text-xs font-medium flex items-center justify-between">
             <span>{errorBanner}</span>
