@@ -775,7 +775,7 @@ export default function App() {
   }
 
   return (
-    <div className={`nex-app-shell relative h-[100dvh] min-h-[100dvh] w-full flex flex-col overflow-hidden ${activeTab === 'chats' && selectedChat ? 'has-active-chat' : ''}`}>
+    <div className={`nex-app-shell nex-claude-workspace relative h-[100dvh] min-h-[100dvh] w-full flex flex-col overflow-hidden ${activeTab === 'chats' && selectedChat ? 'has-active-chat' : ''}`}>
 
       {!isOnline && (
         <div className="relative z-20 bg-amber-500 text-slate-950 text-xs font-semibold px-4 py-1.5 flex items-center justify-center gap-2 shrink-0">
@@ -800,7 +800,7 @@ export default function App() {
             } nex-chat-list-pane w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
           >
             {/* Top iOS Header */}
-            <div className="nex-chats-list-header px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+            <div className="nex-chats-list-header nex-claude-chats-header px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -1121,7 +1121,7 @@ export default function App() {
                       onTouchEnd={() => {
                         if (chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current);
                       }}
-                      className={`nex-chat-list-row group flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                      className={`nex-chat-list-row nex-claude-chat-list-row group flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
                         isSelected
                           ? 'bg-[#007AFF]/12 dark:bg-[#1C1C1E]'
                           : 'hover:bg-black/[0.03] dark:hover:bg-[#1C1C1E]/60'
