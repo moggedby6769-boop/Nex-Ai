@@ -2094,3 +2094,67 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-dep .relative.z-10 select {
   color:#242321!important;background:#fff!important;border:1px solid #e9e6e0!important;
 }
+
+
+/* Claude prototype parity — commerce sheets and live-call surface */
+.nex-claude-store-overlay{
+  background:rgba(23,24,26,.28)!important;
+  backdrop-filter:blur(14px)!important;
+  -webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-claude-store-overlay .nex-store-shell{
+  color:#17181a!important;
+  background:#fff!important;
+  border:1px solid #ece9e3!important;
+  border-radius:26px!important;
+  box-shadow:0 24px 70px rgba(24,22,18,.16)!important;
+}
+.nex-claude-store-overlay .nex-store-shell :is(h1,h2,h3,h4,strong,b,label){color:#17181a!important}
+.nex-claude-store-overlay .nex-store-shell :is(p,span,small,label){text-shadow:none!important}
+.nex-claude-store-overlay .nex-store-shell :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500,.text-cyan-100,.text-amber-100,.text-violet-100){color:#6f6c66!important}
+.nex-claude-store-overlay .nex-store-shell :is(button,.rounded-xl,.rounded-2xl,.rounded-lg){
+  border-color:#ece9e3!important;
+}
+.nex-claude-store-overlay .nex-store-shell button:not([class*="bg-gradient"]){
+  background:#f5f4f2!important;color:#17181a!important;
+}
+.nex-claude-store-overlay .nex-store-shell button[class*="bg-gradient"]{
+  background:#17181a!important;color:#fff!important;
+}
+.nex-claude-store-overlay .nex-store-shell :is(input,textarea,select){
+  background:#fff!important;color:#17181a!important;border:1px solid #e6e2db!important;box-shadow:none!important;
+}
+.nex-claude-store-overlay .nex-store-shell [class*="bg-black/"],
+.nex-claude-store-overlay .nex-store-shell [class*="bg-white/"],
+.nex-claude-store-overlay .nex-store-shell [class*="bg-cyan-"],
+.nex-claude-store-overlay .nex-store-shell [class*="bg-violet-"],
+.nex-claude-store-overlay .nex-store-shell [class*="bg-amber-"]{
+  background:#f5f4f2!important;color:#17181a!important;
+}
+.nex-claude-store-overlay .nex-store-shell [class*="border-white/"],
+.nex-claude-store-overlay .nex-store-shell [class*="border-cyan-"],
+.nex-claude-store-overlay .nex-store-shell [class*="border-violet-"]{border-color:#ece9e3!important}
+.nex-claude-store-overlay .nex-store-mark{background:#f5f4f2!important;border-color:#ece9e3!important;color:#17181a!important}
+.nex-claude-store-overlay .nex-store-mark svg{color:#17181a!important;fill:none!important}
+.nex-claude-call-overlay{
+  background:#f5f4f2!important;color:#17181a!important;
+  padding-top:calc(24px + env(safe-area-inset-top))!important;
+  padding-bottom:calc(24px + env(safe-area-inset-bottom))!important;
+}
+.nex-claude-call-overlay :is(h1,h2,h3,h4,.text-white){color:#17181a!important}
+.nex-claude-call-overlay :is(.text-slate-400,.text-slate-300,.text-cyan-400){color:#6f6c66!important}
+.nex-claude-call-overlay .relative.flex-1{
+  background:#fff!important;border:1px solid #ece9e3!important;border-radius:28px!important;
+}
+.nex-claude-call-overlay button[aria-label="Decline call"],
+.nex-claude-call-overlay button[aria-label="End call"]{background:#c94c4c!important;color:#fff!important}
+.nex-claude-call-overlay button[aria-label="Accept call"]{background:#2e9e6b!important;color:#fff!important}
+.nex-claude-call-overlay button[aria-label="Toggle microphone"],
+.nex-claude-call-overlay button[aria-label="Toggle camera"],
+.nex-claude-call-overlay button[aria-label="Switch camera"]{
+  background:#fff!important;color:#17181a!important;border:1px solid #ece9e3!important;box-shadow:var(--cp-shadow)!important;
+}
+@media(max-width:767px){
+ .nex-claude-store-overlay .nex-store-shell{border-radius:0!important}
+ .nex-claude-call-overlay{padding-left:18px!important;padding-right:18px!important}
+}
