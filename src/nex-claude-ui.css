@@ -2501,3 +2501,44 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-call-light{padding:18px!important}
  .nex-claude-call-light>div:nth-of-type(2){min-height:35dvh!important}
 }
+
+
+/* DEP / digital playground — warm neutral product surface */
+.nex-claude-dep-light{background:#f5f4f2!important;color:#242321!important}
+.nex-claude-dep-light .nex-dep-stars{display:none!important}
+.nex-claude-dep-light header .text-violet-300\\/70,
+.nex-claude-dep-light header .text-slate-400{color:#77736c!important}
+.nex-claude-dep-light header h1{color:#242321!important;font-size:34px!important;letter-spacing:-.055em!important}
+.nex-claude-dep-light header h1 span{color:#a49d91!important}
+.nex-claude-dep-light header button[aria-label="Открыть NEX Stars"]{
+ background:#fff!important;color:#242321!important;border:1px solid #e7e3db!important;box-shadow:none!important;
+}
+.nex-claude-dep-light header button[aria-label="Открыть NEX Stars"] svg{color:#9a8762!important;fill:#c5ae7c!important}
+.nex-claude-dep-light header select{background:#fff!important;color:#45413b!important;border-color:#e7e3db!important}
+.nex-claude-dep-light header select option{background:#fff!important;color:#242321!important}
+.nex-claude-dep-light .nex-dep-feature{
+ background:#fff!important;border:1px solid #e8e4dc!important;border-radius:26px!important;
+ box-shadow:0 8px 28px rgba(42,38,30,.035)!important;
+}
+.nex-claude-dep-light .nex-dep-feature:before{display:none!important}
+.nex-claude-dep-light .nex-dep-feature>div>div:first-child>span{
+ background:#f2f0eb!important;border:1px solid #e8e4dc!important;color:#625d53!important;
+}
+.nex-claude-dep-light .nex-dep-feature :is(p,h2,svg){color:#242321!important}
+.nex-claude-dep-light .nex-dep-feature p:first-child{color:#8a8378!important}
+.nex-claude-dep-light .nex-dep-feature p:last-child{color:#77736c!important}
+.nex-claude-dep-light>div.relative.z-10>p.text-\\[10px\\]{color:#888278!important}
+.nex-claude-dep-light>div.relative.z-10>div.flex.items-center{
+ background:#fff!important;border:1px solid #e8e4dc!important;color:#77736c!important;border-radius:16px!important;
+}
+.nex-claude-dep-light>div.fixed.inset-0{background:rgba(35,33,29,.28)!important;backdrop-filter:blur(12px)!important}
+.nex-claude-dep-light>div.fixed.inset-0>div{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;border-radius:24px!important;
+ box-shadow:0 24px 80px rgba(34,30,24,.16)!important;
+}
+.nex-claude-dep-light>div.fixed.inset-0 :is(p,button,svg){color:#6f6a61!important}
+.nex-claude-dep-light>div.fixed.inset-0 button:last-child{background:#242321!important;color:#fff!important}
+@media(max-width:639px){
+ .nex-claude-dep-light .nex-dep-feature{min-height:205px!important;padding:18px!important}
+ .nex-claude-dep-light>div.relative.z-10{padding:14px!important}
+}
