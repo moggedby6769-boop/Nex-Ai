@@ -28,7 +28,7 @@ export const StoriesBar: React.FC<StoriesBarProps> = ({
     .filter((item) => item.feed.user.id !== currentUser.id);
 
   return (
-    <div className="nex-stories-bar flex items-center gap-3.5 px-4 py-3 overflow-x-auto border-b border-slate-200/70 dark:border-white/10 bg-white/40 dark:bg-white/[0.02] backdrop-blur-md shrink-0">
+    <div className="nex-stories-bar nex-claude-stories-bar flex items-center gap-3.5 px-4 py-3 overflow-x-auto border-b border-slate-200/70 dark:border-white/10 bg-white/40 dark:bg-white/[0.02] backdrop-blur-md shrink-0">
       {/* Own Story / Add Story */}
       <div className="flex flex-col items-center gap-1.5 shrink-0">
         <div className="relative">
