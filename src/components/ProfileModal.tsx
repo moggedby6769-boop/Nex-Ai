@@ -327,7 +327,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
   return (
     <div
-      className="nex-profile-modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center sm:p-4"
+      className="nex-claude-profile-overlay nex-profile-modal-overlay fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center sm:p-4"
       onClick={onClose}
     >
       <div
