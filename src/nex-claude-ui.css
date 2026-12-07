@@ -2773,3 +2773,39 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-store-overlay .nex-store-shell>.flex-1.overflow-y-auto{padding-bottom:calc(24px + env(safe-area-inset-bottom))!important}
 }
 
+/* Stories viewer and archive management — accessible neutral controls over media. */
+.nex-story-viewer .nex-story-viewer-footer{
+ background:linear-gradient(180deg,rgba(24,23,21,.04),rgba(24,23,21,.78))!important;
+ padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+}
+.nex-story-viewer .nex-story-viewer-footer form input{
+ min-width:0!important;background:rgba(255,255,255,.96)!important;color:#242321!important;
+ border:1px solid rgba(255,255,255,.65)!important;border-radius:14px!important;
+}
+.nex-story-viewer .nex-story-viewer-footer form input::placeholder{color:#858078!important}
+.nex-story-viewer .nex-story-viewer-footer form button{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+}
+.nex-story-viewer .nex-story-viewer-footer>button{
+ background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.22)!important;
+ border-radius:14px!important;min-height:44px!important;
+}
+.nex-story-viewer .absolute.inset-x-0.bottom-0.z-40{
+ background:#f5f4f2!important;color:#242321!important;border-color:#e8e4dc!important;
+ border-radius:24px 24px 0 0!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;
+}
+.nex-story-viewer .absolute.inset-x-0.bottom-0.z-40 :is(h4,.text-white){color:#242321!important}
+.nex-story-viewer .absolute.inset-x-0.bottom-0.z-40 .text-slate-400{color:#77736c!important}
+.nex-claude-archive-overlay{background:rgba(28,27,24,.32)!important;backdrop-filter:blur(13px)!important}
+.nex-claude-archive-panel{
+ background:#f5f4f2!important;color:#242321!important;border:1px solid #e9e5dc!important;
+ border-radius:24px!important;box-shadow:0 24px 70px rgba(24,22,18,.16)!important;
+ padding-bottom:calc(20px + env(safe-area-inset-bottom))!important;
+}
+.nex-claude-archive-panel :is(h3,.text-white){color:#242321!important}
+.nex-claude-archive-panel .text-slate-400{color:#77736c!important}
+.nex-claude-archive-panel>div>div{
+ background:#fff!important;border:1px solid #ece9e3!important;border-radius:15px!important;
+}
+.nex-claude-archive-panel button{border-radius:10px!important}
+
