@@ -860,3 +860,76 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-quiz-premium .nex-premium-feature { padding: 13px !important; }
   .nex-quiz-premium .nex-premium-plans { padding: 15px !important; }
 }
+
+
+/* Claude prototype pass 13 — Homework and lesson interaction states */
+.nex-quiz-homework { color: #242321 !important; }
+.nex-quiz-homework>div:first-child h1 { color: #242321 !important; letter-spacing: -.035em; }
+.nex-quiz-homework>div:first-child p { color: #858078 !important; }
+.nex-quiz-homework>div:first-child button {
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  color: #5f5a52 !important;
+}
+.nex-quiz-homework .nex-homework-card {
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 22px !important;
+  box-shadow: 0 2px 12px rgba(32,32,31,.035) !important;
+}
+.nex-quiz-homework .nex-homework-card :is(div,strong) { color: #242321 !important; }
+.nex-quiz-homework .nex-homework-card p { color: #858078 !important; }
+.nex-quiz-homework .nex-homework-card textarea {
+  background: #f7f5f1 !important;
+  border: 1px solid #e9e6e0 !important;
+  color: #242321 !important;
+  border-radius: 15px !important;
+}
+.nex-quiz-homework .nex-homework-card textarea::placeholder { color: #9a958c !important; }
+.nex-quiz-homework .nex-homework-card>button {
+  min-height: 48px;
+  background: #242321 !important;
+  color: #fff !important;
+  border-radius: 15px !important;
+}
+.nex-quiz-homework .nex-homework-card [class*="text-rose-"],
+.nex-quiz-homework .nex-homework-card [class*="text-emerald-"] { color: #6f6a61 !important; }
+.nex-quiz-lesson { color: #242321 !important; }
+.nex-quiz-lesson>button:first-child { color: #858078 !important; }
+.nex-quiz-lesson>div:last-child {
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 24px !important;
+  box-shadow: 0 2px 12px rgba(32,32,31,.035) !important;
+}
+.nex-quiz-lesson>div:last-child h2 { color: #242321 !important; }
+.nex-quiz-lesson>div:last-child>div:first-child { color: #858078 !important; }
+.nex-quiz-lesson>div:last-child>div:nth-child(2) { background: #efede8 !important; }
+.nex-quiz-lesson>div:last-child>div:nth-child(2)>div { background: #242321 !important; }
+.nex-quiz-lesson>div:last-child>div:last-child>button {
+  background: #f7f5f1 !important;
+  color: #242321 !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+}
+.nex-quiz-lesson>div:last-child>div:last-child>button span:first-child {
+  background: #ece9e3 !important;
+  color: #5f5a52 !important;
+}
+.nex-quiz-lesson>div:last-child>div:last-child>button[class*="bg-emerald-"] {
+  background: #e7f3eb !important;
+  border-color: #c8e4d1 !important;
+  color: #276a46 !important;
+}
+.nex-quiz-lesson>div:last-child>div:last-child>button[class*="bg-rose-"] {
+  background: #fae9e7 !important;
+  border-color: #efd0cb !important;
+  color: #9b4540 !important;
+}
+.nex-quiz-lesson [role="status"] {
+  background: #f5f4f2 !important;
+  border: 1px solid #e9e6e0 !important;
+  color: #242321 !important;
+  box-shadow: none !important;
+}
