@@ -797,7 +797,7 @@ export default function App() {
           <aside
             className={`${
               selectedChat ? 'hidden md:flex' : 'flex'
-            } w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
+            } nex-chat-list-pane w-full md:w-[360px] lg:w-[390px] flex-col border-r border-black/10 dark:border-white/10 bg-[#FFFFFF] dark:bg-[#000000] shrink-0 h-full min-h-0`}
           >
             {/* Top iOS Header */}
             <div className="nex-chats-list-header px-4 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
@@ -1121,7 +1121,7 @@ export default function App() {
                       onTouchEnd={() => {
                         if (chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current);
                       }}
-                      className={`group flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
+                      className={`nex-chat-list-row group flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors ${
                         isSelected
                           ? 'bg-[#007AFF]/12 dark:bg-[#1C1C1E]'
                           : 'hover:bg-black/[0.03] dark:hover:bg-[#1C1C1E]/60'
