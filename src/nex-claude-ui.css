@@ -3437,3 +3437,46 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   padding-top:calc(16px + env(safe-area-inset-top))!important;
  }
 }
+
+
+/* Create group/channel and discovery modal — warm light surface and mobile-safe form layout. */
+.nex-claude-community-overlay{
+ background:rgba(35,33,29,.34)!important;backdrop-filter:blur(14px)!important;
+ -webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-claude-community-overlay .nex-community-panel{
+ background:#f8f7f4!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ border-radius:25px!important;box-shadow:0 26px 82px rgba(30,27,22,.18)!important;
+}
+.nex-claude-community-overlay .nex-community-panel :is(h1,h2,h3,strong,label){color:#242321!important}
+.nex-claude-community-overlay .nex-community-panel :is(p,.text-slate-400,.text-slate-500,.text-slate-300){color:#77736c!important}
+.nex-claude-community-overlay .nex-community-panel :is(input:not([type=checkbox]),textarea){
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ border-radius:12px!important;outline:none!important;
+}
+.nex-claude-community-overlay .nex-community-panel :is(input:not([type=checkbox]),textarea):focus{
+ border-color:#aaa397!important;box-shadow:0 0 0 3px rgba(120,110,94,.10)!important;
+}
+.nex-claude-community-overlay .nex-community-panel input::placeholder,
+.nex-claude-community-overlay .nex-community-panel textarea::placeholder{color:#a09a90!important}
+.nex-claude-community-overlay .nex-community-panel [class*="bg-violet-"],
+.nex-claude-community-overlay .nex-community-panel [class*="bg-cyan-"]{
+ background:#292824!important;color:#fff!important;border-color:#292824!important;
+}
+.nex-claude-community-overlay .nex-community-panel [class*="bg-slate-100"],
+.nex-claude-community-overlay .nex-community-panel [class*="bg-\\[\\#0B0D12\\]"]{
+ background:#fff!important;border:1px solid #ece9e3!important;color:#292824!important;
+}
+.nex-claude-community-overlay .nex-community-panel [class*="text-cyan-"],
+.nex-claude-community-overlay .nex-community-panel [class*="text-violet-"]{color:#81745e!important}
+.nex-claude-community-overlay .nex-community-panel button:disabled{opacity:.45!important}
+.nex-claude-community-overlay .nex-community-panel button:focus-visible{
+ outline:2px solid #aaa397!important;outline-offset:2px!important;
+}
+@media(max-width:639px){
+ .nex-claude-community-overlay{padding:0!important;align-items:flex-end!important}
+ .nex-claude-community-overlay .nex-community-panel{
+  width:100%!important;max-width:none!important;max-height:94dvh!important;
+  border-radius:24px 24px 0 0!important;padding:calc(18px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom))!important;
+ }
+}
