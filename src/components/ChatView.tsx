@@ -1845,12 +1845,12 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* CHAT CUSTOMIZATION DRAWER */}
       {showCustomizeDrawer && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
+          className="nex-claude-chat-customize-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex justify-end"
           onClick={() => setShowCustomizeDrawer(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full nex-glass-floating text-slate-900 dark:text-white flex flex-col overflow-hidden"
+            className="nex-claude-chat-customize-panel w-full max-w-md h-full nex-glass-floating text-slate-900 dark:text-white flex flex-col overflow-hidden"
           >
             <div className="px-5 py-4 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -2075,11 +2075,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Message Context / Long-Press Menu Modal */}
       {activeMsgMenu && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="nex-claude-chat-message-menu-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
           onClick={() => setActiveMsgMenu(null)}
         >
           <div
-            className="w-full max-w-sm rounded-3xl nex-glass-floating p-4 space-y-3"
+            className="nex-claude-chat-message-menu w-full max-w-sm rounded-3xl nex-glass-floating p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex justify-between gap-1 pb-2 border-b border-slate-200 dark:border-white/10 overflow-x-auto">
@@ -2188,10 +2188,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
       {/* Forward Message Modal */}
       {forwardingMsg && (
         <div
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          className="nex-claude-chat-dialog-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setForwardingMsg(null)}
         >
-          <div className="w-full max-w-sm rounded-3xl nex-glass-floating p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+          <div className="nex-claude-chat-dialog w-full max-w-sm rounded-3xl nex-glass-floating p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-center">
               <h4 className="font-display font-semibold text-sm">Forward message to</h4>
               <button onClick={() => setForwardingMsg(null)}><X className="w-4 h-4" /></button>
@@ -2271,7 +2271,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl nex-glass-floating p-5 space-y-4"
+            className="nex-claude-chat-dialog nex-claude-chat-group-details w-full max-w-md max-h-[85vh] overflow-y-auto rounded-3xl nex-glass-floating p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h4 className="font-display text-lg font-semibold">{groupDetails.chat.title}</h4>
