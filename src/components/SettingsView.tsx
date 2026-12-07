@@ -1358,7 +1358,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               Real-time private chats, groups, channels, stories, audio/video calls, and custom chat themes.
             </p>
             <p>
-              External integrations: licensed music catalog search uses <code className="font-mono">MUSIC_API_KEY</code> when configured (otherwise built-in NEX Studio Audio &amp; uploaded MP3/M4A files are used). Live card payments require configured Click/Payme credentials.
+              Music search uses the configured NEX music integration, with built-in audio and uploaded MP3/M4A files as alternatives. Premium and Stars purchases are submitted through Telegram and confirmed by an administrator.
             </p>
           </div>
         </ModalShell>
