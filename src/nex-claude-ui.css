@@ -4002,3 +4002,45 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-quiz :is(.nex-quiz-header,.nex-quiz-screen){
  background:#f7f6f2!important;
 }
+
+
+/* Notifications drawer and story archive: complete the remaining App-level overlays. */
+.nex-claude-notif-overlay,.nex-claude-archive-overlay{
+ background:rgba(35,33,29,.42)!important;
+ backdrop-filter:blur(13px)!important;
+}
+.nex-claude-notif-panel,.nex-claude-archive-panel{
+ background:#fbfaf7!important;color:#292824!important;
+ border-color:#e8e4dc!important;
+ box-shadow:0 20px 70px rgba(24,22,18,.18)!important;
+}
+.nex-claude-notif-panel :is(h1,h2,h3,h4,strong),
+.nex-claude-archive-panel :is(h1,h2,h3,h4,strong){color:#292824!important}
+.nex-claude-notif-panel :is(.text-slate-400,.text-slate-500,.text-zinc-400),
+.nex-claude-archive-panel :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#817c72!important}
+.nex-claude-notif-panel :is(button,a),
+.nex-claude-archive-panel :is(button,a){-webkit-tap-highlight-color:transparent}
+.nex-claude-notif-panel button:focus-visible,
+.nex-claude-archive-panel button:focus-visible{
+ outline:2px solid #aaa08f!important;outline-offset:2px!important;
+}
+.nex-claude-notif-panel button.text-cyan-400,
+.nex-claude-notif-panel .bg-cyan-400\\/\\[0\\.04\\]{
+ color:#766d5d!important;background:#f0eee8!important;
+}
+.nex-claude-notif-panel .divide-slate-200>*+*{border-color:#e9e5dc!important}
+.nex-claude-notif-panel>div:first-child{border-color:#e9e5dc!important}
+.nex-claude-notif-panel button:active,
+.nex-claude-archive-panel button:active{transform:scale(.985)}
+.nex-claude-archive-panel .bg-\\[\\#0B0D12\\]{
+ background:#f1efe9!important;border-color:#e8e4dc!important;
+}
+.nex-claude-archive-panel .text-rose-400{color:#9b625b!important}
+@media(max-width:639px){
+ .nex-claude-notif-panel{padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))!important}
+ .nex-claude-archive-overlay{align-items:flex-end!important;padding:0!important}
+ .nex-claude-archive-panel{
+  width:100%!important;max-width:none!important;max-height:82dvh!important;
+  border-radius:25px 25px 0 0!important;padding:20px 17px calc(18px + env(safe-area-inset-bottom))!important;
+ }
+}
