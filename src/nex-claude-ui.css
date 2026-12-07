@@ -2419,3 +2419,85 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 }
 .nex-claude-stories-bar :is(span,.text-slate-600,.text-slate-500){color:#77736c!important}
 .nex-claude-stories-bar button:focus-visible{outline:2px solid #8c877d!important;outline-offset:3px}
+
+
+/* Admin workspace — consistent neutral console across every management tab */
+.nex-claude-admin{background:#f5f4f2!important;color:#242321!important}
+.nex-claude-admin .nex-admin-sidebar{
+ background:#f0eee9!important;border-color:#e5e1d9!important;
+}
+.nex-claude-admin .nex-admin-sidebar h1{font-size:17px!important;letter-spacing:-.035em!important;color:#242321!important}
+.nex-claude-admin .nex-admin-sidebar p{color:#827d73!important}
+.nex-claude-admin .nex-admin-nav{gap:5px!important}
+.nex-claude-admin .nex-admin-nav-item{
+ min-height:42px!important;border:1px solid transparent!important;border-radius:13px!important;
+ background:transparent!important;color:#706c64!important;box-shadow:none!important;
+ transition:background .18s ease,border-color .18s ease,color .18s ease!important;
+}
+.nex-claude-admin .nex-admin-nav-item:hover{background:#fff!important;border-color:#e8e4dc!important;color:#242321!important}
+.nex-claude-admin .nex-admin-nav-item[aria-current="page"],
+.nex-claude-admin .nex-admin-nav-item[data-active="true"]{
+ background:#242321!important;color:#fff!important;border-color:#242321!important;
+}
+.nex-claude-admin .nex-admin-nav-item:has(svg){font-weight:650!important}
+.nex-claude-admin .nex-admin-content{background:#f5f4f2!important;color:#242321!important}
+.nex-claude-admin .nex-admin-content :is(h1,h2,h3,h4,strong,b){color:#242321!important}
+.nex-claude-admin .nex-admin-content :is(p,small,label,.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-admin .nex-admin-content :is(article,section,[class*="rounded-2xl"],[class*="rounded-xl"]){
+ border-color:#e9e6e0!important;
+}
+.nex-claude-admin .nex-admin-content [class*="bg-gradient-to-r"],
+.nex-claude-admin .nex-admin-content [class*="bg-gradient-to-br"]{
+ background:#fff!important;
+}
+.nex-claude-admin .nex-admin-content :is(.bg-white\\/70,.bg-white\\/80,.bg-slate-100,.bg-slate-50,.bg-\\[\\#E5E5EA\\]\\/75){
+ background:#fff!important;
+}
+.nex-claude-admin .nex-admin-content :is(input,textarea,select){
+ background:#fff!important;color:#242321!important;border:1px solid #e7e3db!important;border-radius:11px!important;
+}
+.nex-claude-admin .nex-admin-content table{border-collapse:separate!important;border-spacing:0 5px!important}
+.nex-claude-admin .nex-admin-content thead th{color:#817c73!important;font-size:10px!important;font-weight:700!important;letter-spacing:.05em!important;text-transform:uppercase!important}
+.nex-claude-admin .nex-admin-content tbody tr{background:#fff!important;box-shadow:0 1px 0 #ece8e1!important}
+.nex-claude-admin .nex-admin-content tbody td{border-top:1px solid #eeeae4!important;border-bottom:1px solid #eeeae4!important}
+.nex-claude-admin .nex-admin-content tbody td:first-child{border-left:1px solid #eeeae4!important;border-radius:12px 0 0 12px!important}
+.nex-claude-admin .nex-admin-content tbody td:last-child{border-right:1px solid #eeeae4!important;border-radius:0 12px 12px 0!important}
+.nex-claude-admin .nex-admin-content button[class*="bg-[#007AFF]"],
+.nex-claude-admin .nex-admin-content button[class*="bg-[#5856D6]"],
+.nex-claude-admin .nex-admin-content button[class*="bg-violet-"]{
+ background:#242321!important;color:#fff!important;border-color:#242321!important;
+}
+.nex-claude-admin .nex-admin-content button[class*="bg-rose-"]{background:#c94c4c!important;color:#fff!important}
+.nex-claude-admin .nex-admin-content button[class*="bg-emerald-"],
+.nex-claude-admin .nex-admin-content button[class*="bg-[#34C759]"]{background:#e8f1eb!important;color:#356b4b!important;border-color:#d7e6db!important}
+@media(max-width:639px){
+ .nex-claude-admin .nex-admin-sidebar{width:64px!important;padding-left:5px!important;padding-right:5px!important}
+ .nex-claude-admin .nex-admin-content{padding:12px!important}
+ .nex-claude-admin .nex-admin-nav-item{min-height:52px!important;padding:7px 2px!important;font-size:9px!important}
+}
+
+/* Call overlay final responsive surface and contrast pass */
+.nex-claude-call-light{
+ background:#f5f4f2!important;color:#242321!important;
+}
+.nex-claude-call-light>div:nth-of-type(2){
+ background:#e9e6e0!important;border:1px solid #ded9cf!important;border-radius:26px!important;
+ box-shadow:0 14px 40px rgba(38,35,29,.07)!important;
+}
+.nex-claude-call-light>div:first-of-type{padding-top:max(22px,env(safe-area-inset-top))!important}
+.nex-claude-call-light>div:first-of-type>span{color:#77736c!important;letter-spacing:.08em!important;text-transform:uppercase!important;font-size:10px!important}
+.nex-claude-call-light>div:first-of-type h2{font-size:27px!important;letter-spacing:-.04em!important;color:#242321!important}
+.nex-claude-call-light>div:first-of-type p{color:#77736c!important}
+.nex-claude-call-light>div:last-of-type{padding-bottom:max(18px,env(safe-area-inset-bottom))!important}
+.nex-claude-call-light>div:last-of-type button[aria-label="Toggle microphone"],
+.nex-claude-call-light>div:last-of-type button[aria-label="Toggle camera"],
+.nex-claude-call-light>div:last-of-type button[aria-label="Switch camera"]{
+ background:#fff!important;color:#242321!important;border:1px solid #e6e1d8!important;box-shadow:0 5px 18px rgba(32,29,23,.06)!important;
+}
+.nex-claude-call-light>div:last-of-type button[aria-label="End call"],
+.nex-claude-call-light>div:last-of-type button[aria-label="Decline call"]{background:#c94c4c!important;color:#fff!important}
+.nex-claude-call-light>div:last-of-type button[aria-label="Accept call"]{background:#3c8b62!important;color:#fff!important}
+@media(max-width:639px){
+ .nex-claude-call-light{padding:18px!important}
+ .nex-claude-call-light>div:nth-of-type(2){min-height:35dvh!important}
+}
