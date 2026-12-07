@@ -1840,3 +1840,50 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-claude-call-overlay>div:nth-of-type(2) { margin-top:20px!important;margin-bottom:20px!important; }
   .nex-claude-call-overlay>div:last-of-type button { min-width:52px;min-height:52px; }
 }
+
+
+/* Claude prototype pass 23 — public profile modal */
+.nex-claude-profile-overlay {
+  background:rgba(36,35,33,.28)!important;
+  backdrop-filter:blur(12px)!important;
+  -webkit-backdrop-filter:blur(12px)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel {
+  background:#f5f4f2!important;
+  color:#242321!important;
+  border:1px solid #e9e6e0!important;
+  box-shadow:0 22px 75px rgba(32,32,31,.18)!important;
+}
+.nex-claude-profile-overlay .nex-profile-modal-hero {
+  background:linear-gradient(180deg,#e9e4da 0%,#f5f4f2 100%)!important;
+  color:#242321!important;
+  border-bottom:1px solid #e9e6e0!important;
+}
+.nex-claude-profile-overlay .nex-profile-modal-hero :is(h1,h2,h3,p,span) { color:#242321!important;text-shadow:none!important; }
+.nex-claude-profile-overlay .nex-profile-modal-hero p { color:#777168!important; }
+.nex-claude-profile-overlay .nex-profile-modal-hero button {
+  min-height:38px!important;
+  background:rgba(255,255,255,.82)!important;
+  border:1px solid #e1ddd5!important;
+  color:#5f5a52!important;
+  box-shadow:none!important;
+}
+.nex-claude-profile-overlay .nex-profile-avatar-ring {
+  padding:4px!important;
+  border:3px solid #fff!important;
+  box-shadow:0 8px 24px rgba(32,32,31,.1)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(.nex-glass,.nex-glass-floating) {
+  background:#fff!important;
+  border:1px solid #e9e6e0!important;
+  color:#242321!important;
+  box-shadow:0 2px 10px rgba(32,32,31,.025)!important;
+  backdrop-filter:none!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(h3,h4,strong) { color:#242321!important; }
+.nex-claude-profile-overlay .nex-profile-panel :is(p,small,.text-slate-400,.text-slate-500) { color:#777168!important; }
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-[#007AFF]"],
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-violet-"],
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-indigo-"] {
+  background:#242321!important;color:#fff!important;
+}
