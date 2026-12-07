@@ -3912,3 +3912,55 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   border-radius:0!important;padding-bottom:env(safe-area-inset-bottom)!important;
  }
 }
+
+
+/* Admin dashboard final consistency: calm surfaces, readable data and mobile tables. */
+.nex-claude-admin{
+ background:#f7f6f2!important;color:#292824!important;
+}
+.nex-claude-admin .nex-admin-sidebar{
+ background:#f3f1eb!important;border-color:#e6e1d7!important;
+}
+.nex-claude-admin .nex-admin-content{
+ background:#f7f6f2!important;
+}
+.nex-claude-admin .nex-admin-content :is(.bg-white,.dark\:bg-\[\#1C1C1E\]){
+ background:#fff!important;color:#292824!important;
+}
+.nex-claude-admin .nex-admin-content :is(.text-slate-400,.text-slate-500,.text-zinc-400){
+ color:#817c72!important;
+}
+.nex-claude-admin .nex-admin-content :is([class*="border-black/"],[class*="border-slate-"],[class*="dark:border-white/"]){
+ border-color:#e9e5dc!important;
+}
+.nex-claude-admin .nex-admin-content :is([class*="bg-gradient-to-"]){
+ background:#eeece6!important;color:#292824!important;
+ box-shadow:none!important;
+}
+.nex-claude-admin .nex-admin-content :is(.text-\[\#007AFF\],.text-violet-600,.text-violet-700,.text-cyan-500){
+ color:#766d5d!important;
+}
+.nex-claude-admin .nex-admin-content :is(button[class*="bg-\[\#007AFF\]"],button[class*="bg-violet-"],button[class*="bg-cyan-"]){
+ background:#292824!important;color:#fff!important;border-color:#292824!important;
+}
+.nex-claude-admin .nex-admin-content :is(input,textarea,select){
+ background:#f1efe9!important;color:#292824!important;border:1px solid #e7e2d9!important;
+ border-radius:12px!important;
+}
+.nex-claude-admin .nex-admin-content :is(input,textarea,select):focus{
+ outline:none!important;border-color:#aaa08f!important;box-shadow:0 0 0 3px rgba(170,160,143,.14)!important;
+}
+.nex-claude-admin .nex-admin-content table{border-collapse:separate!important;border-spacing:0!important}
+.nex-claude-admin .nex-admin-content thead th{
+ background:#f0eee8!important;color:#706b61!important;font-weight:700!important;
+}
+.nex-claude-admin .nex-admin-content tbody tr:hover{background:#f8f7f3!important}
+.nex-claude-admin .nex-admin-content :is(button):focus-visible{
+ outline:2px solid #aaa08f!important;outline-offset:2px!important;
+}
+@media(max-width:639px){
+ .nex-claude-admin .nex-admin-content{padding:13px!important;gap:16px!important}
+ .nex-claude-admin .nex-admin-content :is(.rounded-2xl,.rounded-3xl){scroll-margin-top:12px}
+ .nex-claude-admin .nex-admin-content .overflow-hidden:has(table){overflow-x:auto!important;-webkit-overflow-scrolling:touch}
+ .nex-claude-admin .nex-admin-content table{min-width:600px}
+}
