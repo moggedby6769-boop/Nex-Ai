@@ -2358,3 +2358,64 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 @media(max-width:767px){
  .nex-claude-quiz main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* Profile modal: extend the warm neutral system through every profile section */
+.nex-claude-profile-overlay{
+ background:rgba(28,27,24,.42)!important;backdrop-filter:blur(14px)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel{
+ background:#f5f4f2!important;color:#242321!important;
+ border:1px solid #e9e6e0!important;border-radius:26px!important;
+ box-shadow:0 28px 90px rgba(25,23,20,.2)!important;
+}
+.nex-claude-profile-overlay .nex-claude-profile-modal-hero{
+ background:linear-gradient(180deg,#eeeae2 0%,#f5f4f2 100%)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel>div>div:not(.nex-profile-modal-hero){
+ color:#242321!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(h1,h2,h3,h4,strong,b){color:#242321!important}
+.nex-claude-profile-overlay .nex-profile-panel :is(p,small,label,.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-profile-overlay .nex-profile-panel :is(section,article,[class*="rounded-2xl"],[class*="rounded-xl"]){
+ border-color:#e9e6e0!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(input,textarea,select){
+ background:#fff!important;color:#242321!important;border:1px solid #e9e6e0!important;border-radius:12px!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel button{
+ border-color:#e9e6e0!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-\\[\\#007AFF\\]"],
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-gradient"]{
+ background:#242321!important;color:#fff!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-black/"]{
+ background:rgba(255,255,255,.8)!important;color:#242321!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel .nex-profile-modal-hero [class*="bg-black/30"]{
+ background:rgba(255,255,255,.82)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel .nex-profile-modal-hero :is(.text-white,.text-white\\/75,.text-sky-200){color:#55514b!important}
+.nex-claude-profile-overlay .nex-profile-panel [class*="bg-[#F2F2F7]"],
+.nex-claude-profile-overlay .nex-profile-panel [class*="dark\\:bg-[#1C1C1E]"]{background:#fff!important}
+@media(max-width:639px){
+ .nex-claude-profile-overlay{padding:0!important;align-items:stretch!important}
+ .nex-claude-profile-overlay .nex-profile-panel{height:100dvh!important;max-height:100dvh!important;border-radius:0!important;padding-bottom:env(safe-area-inset-bottom)!important}
+}
+
+/* Stories row: restrained monochrome rings and clean horizontal scroller */
+.nex-claude-stories-bar{
+ background:#f5f4f2!important;border-color:#e9e6e0!important;
+ backdrop-filter:none!important;gap:15px!important;
+}
+.nex-claude-stories-bar button[class*="bg-gradient-to-tr"]{
+ background:linear-gradient(135deg,#b7b2a9,#4a4843)!important;box-shadow:none!important;
+}
+.nex-claude-stories-bar button .bg-white,
+.nex-claude-stories-bar button [class*="bg-white"]{background:#fff!important}
+.nex-claude-stories-bar button[title="Story Archive"]>div{
+ background:#fff!important;border-color:#e9e6e0!important;color:#77736c!important;
+}
+.nex-claude-stories-bar :is(span,.text-slate-600,.text-slate-500){color:#77736c!important}
+.nex-claude-stories-bar button:focus-visible{outline:2px solid #8c877d!important;outline-offset:3px}
