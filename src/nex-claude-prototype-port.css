@@ -507,3 +507,68 @@ body > .nex-bottom-nav-dock,
 @media (prefers-reduced-motion: reduce) {
   .nex-app-shell * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Prototype motion: short, consistent transitions when switching top-level screens. */
+@keyframes nex-proto-screen-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nex-app-shell > .relative.z-10 > :where(aside, section, main, .nex-dep, .nex-settings-screen, .nex-admin-screen) {
+  animation: nex-proto-screen-enter .26s cubic-bezier(.2,.75,.25,1) both;
+}
+.nex-app-shell .nex-bottom-nav-item {
+  transition: background-color .22s ease, color .22s ease, transform .22s ease, box-shadow .22s ease !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active {
+  animation: nex-proto-nav-select .24s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes nex-proto-nav-select {
+  from { transform: scale(.96); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-app-shell > .relative.z-10 > :where(aside, section, main, .nex-dep, .nex-settings-screen, .nex-admin-screen),
+  .nex-app-shell .nex-bottom-nav-item.is-active {
+    animation: none !important;
+  }
+}
+
+
+/* Contrast corrections for the real React screens (not only the prototype class names). */
+.nex-chat-screen .nex-chat-composer {
+  background: rgba(255,255,255,.94) !important;
+  border-color: var(--nex-proto-line) !important;
+  color: var(--nex-proto-text) !important;
+}
+.nex-chat-screen .nex-message-bubble-peer {
+  background: #fff !important;
+  color: var(--nex-proto-text) !important;
+  border: 1px solid var(--nex-proto-line) !important;
+}
+.nex-chat-screen .nex-message-bubble-own {
+  background: var(--nex-proto-ink) !important;
+  color: #fff !important;
+  border: 1px solid var(--nex-proto-ink) !important;
+}
+.nex-chat-screen .nex-message-bubble-own :where(p,span,div,strong,small) {
+  color: inherit !important;
+}
+.nex-quiz-view .nex-quiz-screen :where(h1,h2,h3,h4,p,span,strong,b,label) {
+  color: var(--nex-proto-text);
+}
+.nex-quiz-view .nex-quiz-screen [class*="text-white"] {
+  color: var(--nex-proto-text) !important;
+}
+.nex-quiz-view .nex-quiz-screen :where([class*="bg-black"],[class*="bg-[#0"],[class*="bg-[#1"]) [class*="text-white"] {
+  color: #fff !important;
+}
+.nex-quiz-view .nex-quiz-screen :where([class*="bg-black"],[class*="bg-[#0"],[class*="bg-[#1"]) :where(h1,h2,h3,h4,p,span,strong,b,label) {
+  color: #fff !important;
+}
+.nex-settings-screen :where(span,p,strong,b,label)[class*="text-white"] {
+  color: var(--nex-proto-text) !important;
+}
+.nex-settings-screen .nex-profile-hero :where(h1,h2,h3,p,span,strong,b,button,svg) {
+  color: #fff !important;
+}
