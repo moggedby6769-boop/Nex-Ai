@@ -4216,3 +4216,181 @@ body > nav.nex-bottom-nav-dock .nex-bottom-nav-item.is-active :is(svg,span) {
 .nex-claude-story-creator .nex-story-preview button :is(span,svg) {
   color: #f8f6f1 !important;
 }
+
+
+/* Final iPhone accessibility pass: real bottom edge, readable Quiz cards, and startup transition. */
+body > nav.nex-bottom-nav-dock,
+body > nav.nex-quiz-bottom-nav-dock {
+  bottom: max(4px, calc(env(safe-area-inset-bottom, 0px) - 22px)) !important;
+  transform: none !important;
+  margin: 0 !important;
+}
+body > nav.nex-bottom-nav-dock .nex-bottom-nav-item,
+body > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-item {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+body > nav.nex-bottom-nav-dock .nex-bottom-nav-label,
+body > nav.nex-quiz-bottom-nav-dock .nex-bottom-nav-label {
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+.nex-story-viewer {
+  z-index: 220 !important;
+  isolation: isolate !important;
+}
+.nex-story-viewer-header {
+  position: relative !important;
+  z-index: 230 !important;
+  padding-top: max(14px, env(safe-area-inset-top, 0px)) !important;
+  pointer-events: auto !important;
+}
+.nex-story-viewer-close {
+  position: relative !important;
+  z-index: 240 !important;
+  flex: 0 0 40px !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  background: rgba(20,20,20,.88) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255,255,255,.48) !important;
+  box-shadow: 0 3px 14px rgba(0,0,0,.35) !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-useful {
+  background: #fff !important;
+  border: 1px solid #e9e5dd !important;
+  box-shadow: 0 2px 12px rgba(30,28,24,.045) !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-useful-head :is(span,small) {
+  color: #777168 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-phrase {
+  background: #f6f4f0 !important;
+  border: 1px solid #e9e5dd !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-phrase strong {
+  color: #24231f !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-phrase span {
+  color: #777168 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder {
+  background: #fff !important;
+  border: 1px solid #e9e5dd !important;
+  border-radius: 24px !important;
+  padding: 18px 14px 22px !important;
+  box-shadow: 0 2px 12px rgba(30,28,24,.045) !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder-copy > span {
+  color: #8b857b !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder-copy strong {
+  color: #20201f !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder-copy small {
+  color: #777168 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-recorder-status {
+  color: #777168 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view.is-speaking .nex-speaking-entry-copy > span:last-child {
+  color: #777168 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view .nex-quiz-lesson button[class*="bg-emerald-"] {
+  background: #e3f4ea !important;
+  border-color: #9acdb0 !important;
+  color: #176b43 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view .nex-quiz-lesson button[class*="bg-rose-"] {
+  background: #fbe8e8 !important;
+  border-color: #e6aaaa !important;
+  color: #a52f38 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view .nex-quiz-lesson button[class*="bg-emerald-"] *,
+.nex-quiz-view .nex-quiz-lesson button[class*="bg-rose-"] * {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view .nex-quiz-lesson [role="status"] {
+  color: #292824 !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view .nex-quiz-lesson [role="status"] :is(p,span,strong,div) {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+.nex-quiz-view .nex-quiz-screen .nex-quiz-language-primary {
+  background: #22211f !important;
+  color: #fff !important;
+}
+.nex-quiz-view .nex-quiz-screen .nex-quiz-language-primary :is(strong,span,svg) {
+  color: #fff !important;
+}
+.nex-claude-loading-screen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  min-height: 100dvh !important;
+  overflow: hidden !important;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255,255,255,.95) 0%, rgba(247,245,240,.98) 34%, #eeece7 100%) !important;
+  color: #20201f !important;
+  opacity: 1;
+}
+.nex-boot-brand {
+  animation: nexBootBrandIn .9s cubic-bezier(.2,.75,.2,1) both;
+}
+.nex-boot-logo {
+  object-fit: cover !important;
+  border: 1px solid rgba(255,255,255,.8) !important;
+  box-shadow: 0 16px 50px rgba(40,36,28,.14), 0 0 0 10px rgba(255,255,255,.38) !important;
+  animation: nexBootLogoFloat 2.4s ease-in-out infinite alternate;
+}
+.nex-boot-wordmark {
+  color: #20201f !important;
+  font-size: 22px !important;
+  letter-spacing: .42em !important;
+  padding-left: .42em !important;
+}
+.nex-boot-caption {
+  color: #8b857b !important;
+  font-size: 9px !important;
+  letter-spacing: .24em !important;
+}
+.nex-claude-loading-screen.is-exiting {
+  animation: nexBootFadeOut .78s cubic-bezier(.4,0,.2,1) both;
+  pointer-events: none !important;
+}
+@keyframes nexBootBrandIn {
+  from { opacity: 0; transform: translateY(14px) scale(.96); filter: blur(8px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes nexBootLogoFloat {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(-5px) scale(1.025); }
+}
+@keyframes nexBootFadeOut {
+  from { opacity: 1; filter: blur(0); }
+  to { opacity: 0; filter: blur(8px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-boot-brand, .nex-boot-logo, .nex-claude-loading-screen.is-exiting {
+    animation-duration: .01ms !important;
+  }
+}
