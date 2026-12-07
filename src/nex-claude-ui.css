@@ -646,3 +646,135 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 @media(max-width:767px) {
   .nex-chat-list-pane .nex-chat-list-row { min-height: 72px; padding: 10px 12px !important; }
 }
+
+
+/* Claude prototype pass 11 — profile settings and shared modal surfaces */
+.nex-settings-screen {
+  background: #f5f4f2 !important;
+  color: #20201f !important;
+  color-scheme: light !important;
+}
+.nex-settings-screen .nex-profile-hero {
+  min-height: 238px;
+  padding-top: max(16px, env(safe-area-inset-top)) !important;
+  padding-bottom: 24px !important;
+  background: linear-gradient(180deg,#e9e4da 0%,#f5f4f2 100%) !important;
+}
+.nex-settings-screen .nex-profile-hero>div { max-width: 560px !important; }
+.nex-settings-screen .nex-profile-hero button {
+  min-height: 38px;
+  border-radius: 14px !important;
+  background: rgba(255,255,255,.84) !important;
+  border: 1px solid rgba(225,220,211,.9) !important;
+  color: #242321 !important;
+  box-shadow: 0 2px 8px rgba(32,32,31,.045) !important;
+}
+.nex-settings-screen .nex-profile-hero h1 { font-size: 24px !important; letter-spacing: -.035em; }
+.nex-settings-screen .nex-profile-hero p { color: #777168 !important; }
+.nex-settings-screen .nex-profile-avatar-ring {
+  padding: 4px !important;
+  border: 3px solid rgba(255,255,255,.95) !important;
+  box-shadow: 0 8px 26px rgba(32,32,31,.12) !important;
+}
+.nex-settings-screen .nex-settings-group>div:last-child {
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 2px 10px rgba(32,32,31,.025) !important;
+}
+.nex-settings-screen .nex-settings-group h3 {
+  color: #858078 !important;
+  font-size: 10px !important;
+  letter-spacing: .12em !important;
+  padding-left: 13px !important;
+}
+.nex-settings-screen .nex-settings-row {
+  min-height: 56px;
+  padding: 10px 14px !important;
+  color: #242321 !important;
+  background: #fff !important;
+}
+.nex-settings-screen .nex-settings-row:hover { background: #faf9f7 !important; }
+.nex-settings-screen .nex-settings-row>div:first-child>div:first-child {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 10px !important;
+  background: #f0eeea !important;
+  color: #5f5a52 !important;
+}
+.nex-settings-screen .nex-settings-row>div:first-child>div:first-child svg { color: #5f5a52 !important; }
+.nex-settings-screen .nex-settings-row>div:first-child>span { color: #292824 !important; font-size: 14px !important; }
+.nex-settings-screen .nex-settings-row>div:last-child>span { color: #858078 !important; }
+.nex-settings-modal-card {
+  color: #242321 !important;
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  box-shadow: 0 24px 80px rgba(32,32,31,.22) !important;
+}
+.nex-settings-modal-card :is(h1,h2,h3,p,label,span) { color: inherit; }
+.nex-settings-modal-card :is(input,textarea,select) {
+  color: #242321 !important;
+  background: #f5f4f2 !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 13px !important;
+}
+.nex-settings-modal-card :is(input,textarea,select)::placeholder { color: #9a958c !important; }
+
+/* Admin workspace: compact editorial dashboard cards */
+.nex-claude-admin .nex-admin-sidebar {
+  background: #fff !important;
+  border-right: 1px solid #e9e6e0 !important;
+  padding-top: max(14px,env(safe-area-inset-top)) !important;
+}
+.nex-claude-admin .nex-admin-sidebar h1 { color: #242321 !important; letter-spacing: -.025em; }
+.nex-claude-admin .nex-admin-sidebar p { color: #858078 !important; }
+.nex-claude-admin .nex-admin-nav { gap: 5px !important; }
+.nex-claude-admin .nex-admin-nav-item {
+  min-height: 42px !important;
+  border-radius: 13px !important;
+  padding: 8px 11px !important;
+  color: #777168 !important;
+  font-size: 12px !important;
+  transition: background .18s ease,color .18s ease,transform .18s ease !important;
+}
+.nex-claude-admin .nex-admin-nav-item:active { transform: scale(.98); }
+.nex-claude-admin .nex-admin-nav-item[aria-current="page"],
+.nex-claude-admin .nex-admin-nav-item.active {
+  background: #242321 !important;
+  color: #fff !important;
+}
+.nex-claude-admin .nex-admin-content {
+  background: #f5f4f2 !important;
+  padding: 20px !important;
+  color: #242321 !important;
+}
+.nex-claude-admin .nex-admin-content :is(h1,h2,h3,h4) { color: #242321; letter-spacing: -.02em; }
+.nex-claude-admin .nex-admin-content :is(input,textarea,select) {
+  min-height: 40px;
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 12px !important;
+  color: #242321 !important;
+}
+.nex-claude-admin .nex-admin-content :is(button):not(.nex-admin-nav-item) { transition: transform .16s ease,background .16s ease; }
+.nex-claude-admin .nex-admin-content button:active { transform: scale(.985); }
+.nex-claude-admin .nex-admin-content :is(.rounded-2xl,.rounded-3xl,.rounded-xl) {
+  border-color: #e9e6e0;
+}
+.nex-claude-admin .nex-admin-content [class*="bg-white"] {
+  box-shadow: 0 2px 10px rgba(32,32,31,.025);
+}
+.nex-claude-admin .nex-admin-content [class*="bg-gradient-to-r"],
+.nex-claude-admin .nex-admin-content [class*="bg-gradient-to-br"] {
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+}
+@media(max-width:767px) {
+  .nex-settings-screen .nex-profile-hero { min-height: 220px; padding-left: 16px !important; padding-right: 16px !important; }
+  .nex-settings-screen .nex-profile-hero h1 { font-size: 22px !important; }
+  .nex-claude-admin .nex-admin-sidebar { width: 68px !important; padding-left: 6px !important; padding-right: 6px !important; }
+  .nex-claude-admin .nex-admin-sidebar>div:first-child { justify-content: center !important; }
+  .nex-claude-admin .nex-admin-sidebar>div:first-child h1,
+  .nex-claude-admin .nex-admin-sidebar>div:first-child p { display:none !important; }
+  .nex-claude-admin .nex-admin-nav-item { min-height: 48px !important; padding: 7px 3px !important; border-radius: 12px !important; }
+  .nex-claude-admin .nex-admin-content { padding: 12px !important; }
+}
