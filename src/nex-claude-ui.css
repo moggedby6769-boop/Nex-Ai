@@ -3060,3 +3060,44 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-admin .nex-admin-sidebar{width:68px!important;padding-left:7px!important;padding-right:7px!important}
  .nex-claude-admin .nex-admin-nav-item{justify-content:center!important;padding-left:0!important;padding-right:0!important}
 }
+
+
+/* Admin confirmations and collectible purchase details — neutral modal finish. */
+.nex-claude-admin-dialog-overlay,
+.nex-claude-store-dialog-overlay{
+ background:rgba(34,32,28,.34)!important;
+ backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-claude-admin-dialog,
+.nex-claude-store-dialog{
+ background:#f7f6f3!important;color:#252420!important;
+ border:1px solid #e9e5dc!important;border-radius:24px!important;
+ box-shadow:0 24px 70px rgba(28,25,20,.17)!important;
+}
+.nex-claude-admin-dialog :is(h2,h3,h4,p,strong,.text-white,.text-slate-900,.text-slate-100){color:#252420!important}
+.nex-claude-admin-dialog :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-admin-dialog :is(.bg-\[\#F2F2F7\],.bg-slate-100,.dark\:bg-\[\#2C2C2E\]){background:#efede8!important}
+.nex-claude-admin-dialog button{border-radius:12px!important}
+.nex-claude-admin-dialog button[class*="bg-[#007AFF]"],
+.nex-claude-admin-dialog button[class*="bg-[#FF9500]"],
+.nex-claude-admin-dialog button[class*="bg-emerald-"]{
+ background:#292824!important;color:#fff!important;border-color:#292824!important;
+}
+.nex-claude-admin-dialog [class*="text-[#007AFF]"],
+.nex-claude-admin-dialog [class*="text-[#FF9500]"]{color:#81745e!important}
+.nex-claude-store-dialog :is(h3,h4,label,.text-white,.text-slate-100,.text-slate-200){color:#252420!important}
+.nex-claude-store-dialog :is(.text-slate-300,.text-slate-400,.text-slate-500){color:#77736c!important}
+.nex-claude-store-dialog :is(input,select,textarea){
+ background:#fff!important;color:#252420!important;border:1px solid #e9e5dc!important;border-radius:13px!important;
+}
+.nex-claude-store-dialog button{border-radius:13px!important}
+.nex-claude-store-dialog button[class*="bg-amber-"],
+.nex-claude-store-dialog button[class*="bg-violet-"],
+.nex-claude-store-dialog button[class*="bg-gradient"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;
+}
+@media(max-width:639px){
+ .nex-claude-admin-dialog-overlay,
+ .nex-claude-store-dialog-overlay{align-items:flex-end!important;padding:10px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+ .nex-claude-admin-dialog,.nex-claude-store-dialog{width:100%!important;max-width:520px!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;overflow-y:auto!important}
+}
