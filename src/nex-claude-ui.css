@@ -3619,3 +3619,28 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-dep-light .nex-dep-feature{min-height:205px!important;border-radius:23px!important;padding:17px!important}
  .nex-claude-dep-light .relative.z-10>div:last-child{border-radius:16px!important}
 }
+
+
+/* WebRTC call overlay: clear neutral call surface and accessible controls. */
+.nex-call-overlay,.nex-claude-call-overlay{
+ color:#242321!important;
+}
+.nex-call-overlay :is(button),.nex-claude-call-overlay :is(button){
+ min-width:44px;min-height:44px;-webkit-tap-highlight-color:transparent;
+}
+.nex-call-overlay :is(button):focus-visible,.nex-claude-call-overlay :is(button):focus-visible{
+ outline:2px solid #d8d0c2!important;outline-offset:3px!important;
+}
+.nex-call-overlay :is(.call-control,.nex-call-control){
+ border:1px solid rgba(255,255,255,.16)!important;
+ box-shadow:0 8px 24px rgba(0,0,0,.16)!important;
+ transition:transform .18s ease,background .18s ease!important;
+}
+.nex-call-overlay :is(.call-control,.nex-call-control):active{transform:scale(.94)!important}
+.nex-call-overlay video,.nex-claude-call-overlay video{
+ background:#171715;object-fit:cover;
+}
+@media(max-width:639px){
+ .nex-call-overlay,.nex-claude-call-overlay{padding: max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom))!important}
+ .nex-call-overlay :is(button),.nex-claude-call-overlay :is(button){min-width:48px;min-height:48px}
+}
