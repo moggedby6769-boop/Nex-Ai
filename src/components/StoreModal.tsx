@@ -523,7 +523,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
     </div>
   );
   if ((section as string) === 'premium') return (
-    <div className="nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onClick={onClose} role="presentation">
+    <div className="nex-claude-store-overlay nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4" onClick={onClose} role="presentation">
       <section onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="NEX Premium" className="nex-store-shell nex-store-sheet nex-store-panel nex-store-premium-panel nex-modal-enter w-full max-w-[440px] min-h-[100dvh] h-[100dvh] max-h-[100dvh] overflow-y-auto rounded-none border border-white/12 p-5 pb-8 text-white shadow-[0_28px_90px_rgba(0,0,0,.6)] sm:min-h-0 sm:h-auto sm:max-h-[90dvh] sm:rounded-[28px]">
         <header className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
