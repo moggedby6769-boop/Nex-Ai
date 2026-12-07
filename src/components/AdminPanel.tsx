@@ -2277,12 +2277,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
       {/* Explicit Confirmation Dialog Before Granting / Adjusting Stars */}
       {confirmStarsPayload && (
         <div
-          className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+          className="nex-claude-admin-dialog-overlay fixed inset-0 z-[60] bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setConfirmStarsPayload(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 space-y-4 shadow-2xl nex-pop-animate"
+            className="nex-claude-admin-dialog w-full max-w-sm rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 space-y-4 shadow-2xl nex-pop-animate"
           >
             <div className="flex items-center gap-2.5 text-[#FF9500]">
               <AlertTriangle className="w-5 h-5" />
@@ -2343,12 +2343,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
 
       {selectedUser && (
         <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+          className="nex-claude-admin-dialog-overlay fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
           onClick={() => setSelectedUser(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 space-y-4 text-xs shadow-2xl"
+            className="nex-claude-admin-dialog w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[24px] bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/10 p-5 space-y-4 text-xs shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0">
