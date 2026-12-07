@@ -3504,3 +3504,27 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-dep-light .nex-dep-module-overlay{padding:16px!important}
  .nex-claude-dep-light .nex-dep-module-panel{width:100%!important;max-width:420px!important}
 }
+
+
+/* Quiz teacher inbox — light modal surface consistent with the redesigned quiz shell. */
+.nex-quiz-screen .nex-quiz-inbox-overlay{
+ background:rgba(35,33,29,.36)!important;backdrop-filter:blur(14px)!important;
+ -webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-quiz-screen .nex-quiz-inbox-panel{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ border-radius:24px!important;box-shadow:0 24px 75px rgba(30,27,22,.18)!important;
+}
+.nex-quiz-screen .nex-quiz-inbox-panel :is(h1,h2,h3,strong){color:#242321!important}
+.nex-quiz-screen .nex-quiz-inbox-panel :is(p,.text-white\/45,.text-white\/70,.text-white\/35){color:#77736c!important}
+.nex-quiz-screen .nex-quiz-inbox-panel .text-amber-200{color:#8b7858!important}
+.nex-quiz-screen .nex-quiz-inbox-panel .bg-white\/10{background:#f1efea!important;color:#514c43!important}
+.nex-quiz-screen .nex-quiz-inbox-panel button[class*="bg-white/"]{
+ background:#faf9f6!important;border:1px solid #ece9e3!important;color:#292824!important;
+}
+.nex-quiz-screen .nex-quiz-inbox-panel .bg-cyan-300\/15{background:#edf1ee!important;color:#55745e!important}
+.nex-quiz-screen .nex-quiz-inbox-panel button:focus-visible{outline:2px solid #aaa397!important;outline-offset:2px!important}
+@media(max-width:639px){
+ .nex-quiz-screen .nex-quiz-inbox-overlay{padding:14px!important}
+ .nex-quiz-screen .nex-quiz-inbox-panel{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 28px)!important}
+}
