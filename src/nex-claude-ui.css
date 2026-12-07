@@ -3221,3 +3221,46 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-settings-modal{align-items:flex-end!important;padding:10px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
  .nex-settings-modal-card{width:100%!important;max-width:520px!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;border-radius:24px!important}
 }
+
+
+/* Public profile panel — calm neutral content while retaining the user's chosen hero theme. */
+.nex-claude-profile-overlay{
+ background:rgba(35,33,29,.38)!important;
+ backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel{
+ background:#f5f4f2!important;color:#292824!important;border:1px solid #e9e5dc!important;
+ box-shadow:0 28px 90px rgba(28,25,20,.2)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel>div:not(.nex-claude-profile-modal-hero){
+ color:#292824!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel .rounded-2xl.bg-white,
+.nex-claude-profile-overlay .nex-profile-panel [class*="rounded-2xl"][class*="bg-white"]{
+ background:#fff!important;border:1px solid #e9e5dc!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-profile-overlay .nex-profile-panel [class*="text-[#007AFF]"]{color:#746b5d!important}
+.nex-claude-profile-overlay .nex-profile-panel [class*="bg-[#F2F2F7]"]{
+ background:#efede8!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(button:not(.nex-profile-modal-hero button),input,textarea,select){
+ border-radius:13px;
+}
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-[#007AFF]"],
+.nex-claude-profile-overlay .nex-profile-panel button[class*="bg-indigo-"]{
+ background:#292824!important;color:#fff!important;border-color:#292824!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel .nex-profile-modal-hero{
+ border-radius:0!important;
+}
+@media(min-width:640px){
+ .nex-claude-profile-overlay .nex-profile-panel{border-radius:28px!important;overflow-x:hidden}
+}
+@media(max-width:639px){
+ .nex-claude-profile-overlay{padding:0!important}
+ .nex-claude-profile-overlay .nex-profile-panel{
+  width:100%!important;height:100dvh!important;max-height:100dvh!important;
+  border:0!important;border-radius:0!important;padding-bottom:env(safe-area-inset-bottom)!important;
+ }
+}
