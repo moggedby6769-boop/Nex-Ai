@@ -232,3 +232,54 @@ body {
 .nex-app-shell :is(.nex-chats-list-header, .nex-chat-list, .nex-chat-list-item) {
   border-color: #ece9e3 !important;
 }
+
+
+/* Claude prototype pass 3 — remaining app-level dark utilities */
+.nex-app-shell {
+  background: #f5f4f2 !important;
+  color: #17181a !important;
+}
+.nex-app-shell [class*="dark\\:bg-"] { background-color: transparent; }
+.nex-app-shell [class~="bg-black"],
+.nex-app-shell [class*="bg-[#000000]"],
+.nex-app-shell [class*="bg-[#0B0D12]"],
+.nex-app-shell [class*="bg-[#0b0d12]"] {
+  background-color: #fff !important;
+}
+.nex-app-shell [class*="text-slate-100"],
+.nex-app-shell [class*="text-zinc-100"],
+.nex-app-shell [class*="text-white"] {
+  color: #17181a !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active,
+.nex-app-shell .nex-bottom-nav-item.is-active [class*="text-white"],
+.nex-app-shell .nex-bottom-nav-item.is-active svg {
+  background: #17181a !important;
+  color: #fff !important;
+}
+.nex-app-shell .nex-chat-screen [class*="text-white"] {
+  color: #17181a !important;
+}
+.nex-app-shell .nex-chat-screen .nex-chat-header [class*="text-white"] {
+  color: #17181a !important;
+}
+.nex-app-shell .nex-deleted-account-screen {
+  background: #f5f4f2 !important;
+  color: #17181a !important;
+}
+.nex-quiz-view [class*="text-white"],
+.nex-quiz-view [class*="text-white/"] {
+  color: #17181a !important;
+}
+.nex-quiz-view [class*="bg-black"],
+.nex-quiz-view [class*="bg-[#0"],
+.nex-quiz-view [class*="bg-[#1"] {
+  background-color: #fff !important;
+}
+.nex-quiz-view .bg-gradient-to-br {
+  background-image: linear-gradient(135deg,#f1efeb,#fff) !important;
+}
+.nex-quiz-view .nex-quiz-header button {
+  background: #fff !important;
+  color: #17181a !important;
+}
