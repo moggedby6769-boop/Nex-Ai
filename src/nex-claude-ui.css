@@ -2564,3 +2564,37 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-claude-wallpaper-editor{padding:0!important;align-items:flex-end!important}
  .nex-claude-wallpaper-editor>div{max-height:94dvh!important;border-radius:24px 24px 0 0!important;padding-bottom:env(safe-area-inset-bottom)!important}
 }
+
+
+/* Premium sheet receives the same neutral treatment as Stars */
+.nex-claude-store-overlay.nex-store-fullscreen{background:rgba(30,29,26,.38)!important;backdrop-filter:blur(14px)!important}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+ box-shadow:0 24px 80px rgba(35,31,25,.16)!important;
+}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell :is(h1,h2,h3,h4,strong,b){color:#242321!important}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell :is(p,small,li,label){color:#77736c!important}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell article{
+ background:#faf9f7!important;border:1px solid #e9e5dd!important;box-shadow:none!important;
+}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell .nex-stars-balance{
+ background:#f5f3ef!important;border-color:#e9e5dd!important;
+}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell .nex-store-mark{
+ background:#f2f0eb!important;border-color:#e8e4dc!important;color:#6c6252!important;
+}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell .nex-pay-button{
+ background:#242321!important;color:#fff!important;border:1px solid #242321!important;box-shadow:none!important;
+}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell button:not(.nex-pay-button){
+ border-color:#e8e4dc!important;
+}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell [class*="text-white/"],
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell .text-white{color:#242321!important}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell [class*="border-white/"]{border-color:#e9e5dd!important}
+.nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell [class*="bg-white/"]{background:#f5f3ef!important}
+@media(max-width:639px){
+ .nex-claude-store-overlay.nex-store-fullscreen .nex-store-shell{
+  padding:calc(18px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom))!important;
+ }
+}
