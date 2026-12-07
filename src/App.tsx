@@ -1326,12 +1326,12 @@ export default function App() {
       {/* Telegram-Style Centered Blurred Contextual Chat Menu (Long-Press or Right-Click) */}
       {chatContextMenu && (
         <div
-          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xl flex items-center justify-center p-4"
+          className="nex-claude-chat-context-overlay fixed inset-0 z-50 bg-black/65 backdrop-blur-xl flex items-center justify-center p-4"
           onClick={() => setChatContextMenu(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[340px] flex flex-col gap-3 nex-pop-animate"
+            className="nex-claude-chat-context-panel w-full max-w-[340px] flex flex-col gap-3 nex-pop-animate"
           >
             {/* Chat Preview Card */}
             <div className="rounded-[22px] overflow-hidden bg-white dark:bg-[#1C1C1E] border border-black/10 dark:border-white/15 shadow-2xl">
@@ -1516,8 +1516,8 @@ export default function App() {
 
       {/* Notifications Drawer */}
       {showNotifDrawer && (
-        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex justify-end" onClick={() => setShowNotifDrawer(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm h-full nex-glass-floating border-l border-slate-200 dark:border-white/10 p-5 flex flex-col min-h-0">
+        <div className="nex-claude-notif-overlay fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex justify-end" onClick={() => setShowNotifDrawer(false)}>
+          <div onClick={(e) => e.stopPropagation()} className="nex-claude-notif-panel w-full max-w-sm h-full nex-glass-floating border-l border-slate-200 dark:border-white/10 p-5 flex flex-col min-h-0">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
               <h3 className="font-display font-bold">Notifications</h3>
               <div className="flex items-center gap-2">
