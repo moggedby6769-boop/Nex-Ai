@@ -1601,3 +1601,29 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   font-size:12px!important;
   line-height:1.55!important;
 }
+
+
+/* Claude prototype pass 19 — account recovery / deleted account screen */
+.nex-deleted-account-screen {
+  background:#f5f4f2!important;
+  color:#242321!important;
+  padding-top:max(28px,env(safe-area-inset-top))!important;
+  padding-bottom:max(24px,env(safe-area-inset-bottom))!important;
+}
+.nex-deleted-account-screen .nex-deleted-account-stars { display:none!important; }
+.nex-deleted-account-screen>div:not(.nex-deleted-account-stars) { position:relative;z-index:1; }
+.nex-deleted-account-screen :is(h1,h2,h3,p,span) { color:#242321!important;text-shadow:none!important; }
+.nex-deleted-account-screen :is(p,.text-white\/60,.text-white\/50,.text-white\/40) { color:#777168!important; }
+.nex-deleted-account-screen .rounded-\[28px\] {
+  background:#fff!important;
+  border:1px solid #e9e6e0!important;
+  color:#8a806f!important;
+  box-shadow:0 5px 22px rgba(32,32,31,.04)!important;
+}
+.nex-deleted-account-screen button {
+  min-height:50px!important;
+  border-radius:15px!important;
+  background:#242321!important;
+  color:#fff!important;
+  box-shadow:none!important;
+}
