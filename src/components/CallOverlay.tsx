@@ -252,7 +252,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({ call, wsSend, wsListen
   const secs = String(elapsedSec % 60).padStart(2, '0');
 
   return (
-    <div className="nex-claude-call-overlay fixed inset-0 z-50 bg-[#0B0D12]/95 backdrop-blur-xl flex flex-col justify-between p-6 text-white">
+    <div className="nex-claude-call-overlay nex-claude-call-light fixed inset-0 z-50 bg-[#0B0D12]/95 backdrop-blur-xl flex flex-col justify-between p-6 text-white">
       <audio ref={remoteAudioRef} autoPlay className="hidden" />
 
       {/* Top Info */}
