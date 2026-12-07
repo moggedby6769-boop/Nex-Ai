@@ -1887,3 +1887,49 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-profile-overlay .nex-profile-panel button[class*="bg-indigo-"] {
   background:#242321!important;color:#fff!important;
 }
+
+
+/* Claude prototype pass 24 — Story composer controls (media preview remains true-to-content) */
+.nex-claude-story-creator {
+  background:rgba(36,35,33,.32)!important;
+  backdrop-filter:blur(12px)!important;
+}
+.nex-claude-story-creator .nex-story-creator-panel {
+  background:#f5f4f2!important;
+  color:#242321!important;
+  border:1px solid #e9e6e0!important;
+  box-shadow:0 22px 75px rgba(32,32,31,.18)!important;
+}
+.nex-claude-story-creator .nex-story-controls {
+  background:#fff!important;
+  color:#242321!important;
+  border-color:#e9e6e0!important;
+}
+.nex-claude-story-creator .nex-story-controls :is(h1,h2,h3,h4,strong) { color:#242321!important; }
+.nex-claude-story-creator .nex-story-controls :is(p,small,span,label) { color:#777168!important; }
+.nex-claude-story-creator .nex-story-controls [class*="bg-[#0B0D12]"],
+.nex-claude-story-creator .nex-story-controls [class*="bg-[#09090b]"],
+.nex-claude-story-creator .nex-story-controls [class*="bg-black"] {
+  background:#f5f4f2!important;
+  border-color:#e9e6e0!important;
+}
+.nex-claude-story-creator .nex-story-controls :is(input,textarea,select) {
+  background:#f5f4f2!important;
+  border:1px solid #e9e6e0!important;
+  border-radius:13px!important;
+  color:#242321!important;
+  box-shadow:none!important;
+}
+.nex-claude-story-creator .nex-story-controls button {
+  border-radius:12px!important;
+  border-color:#e9e6e0!important;
+}
+.nex-claude-story-creator .nex-story-controls button[class*="bg-violet-"],
+.nex-claude-story-creator .nex-story-controls button[class*="bg-cyan-"],
+.nex-claude-story-creator .nex-story-controls button[class*="bg-rose-"] {
+  background:#242321!important;color:#fff!important;
+}
+@media(max-width:767px) {
+  .nex-claude-story-creator .nex-story-creator-panel { height:100dvh!important;border-radius:0!important; }
+  .nex-claude-story-creator .nex-story-controls { width:100%!important;max-height:48dvh!important; }
+}
