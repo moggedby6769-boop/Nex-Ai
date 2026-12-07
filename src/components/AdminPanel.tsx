@@ -546,8 +546,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
   ];
 
   return (
-    <div className="nex-admin-screen flex-1 h-full min-h-0 flex flex-row overflow-hidden bg-[#F2F2F7] dark:bg-[#0B0D12]">
-      <header className="nex-admin-sidebar w-[76px] sm:w-[224px] shrink-0 h-full pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-2 sm:px-3 bg-white dark:bg-[#111318] border-r border-black/[0.08] dark:border-white/[0.1] flex flex-col gap-4 overflow-hidden">
+    <div className="nex-admin-screen flex-1 h-full min-h-0 flex flex-row overflow-hidden !bg-[#f5f4f2] !text-[#17181a]">
+      <header className="nex-admin-sidebar w-[76px] sm:w-[224px] shrink-0 h-full pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 px-2 sm:px-3 !bg-[#f5f4f2] border-r border-[#ece9e3] flex flex-col gap-4 overflow-hidden">
         <div className="flex items-center justify-center sm:justify-between gap-2 px-1 sm:px-2 shrink-0">
           <div className="min-w-0 block">
           <div>
@@ -610,7 +610,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         </nav>
       </header>
 
-      <main className="nex-admin-content flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-3 sm:p-6 space-y-5">
+      <main className="nex-admin-content flex-1 min-w-0 h-full overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 !bg-[#f5f4f2] !text-[#17181a]">
         {errorBanner && (
           <div className="px-4 py-2.5 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-[#FF3B30] text-xs font-medium flex items-center justify-between">
             <span>{errorBanner}</span>
@@ -700,42 +700,52 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ currentUser }) => {
         {/* 1. ANALYTICS */}
         {tab === 'analytics' && overview && (
           <div className="space-y-5">
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {[
-                ['Total Users', overview.totalUsers],
-                ['Pending Approvals', overview.pendingRegistrations],
-                ['Active Users (7d)', overview.activeUsers],
-                ['Banned Accounts', overview.bannedUsers ?? 0],
-                ['Suspended Accounts', overview.suspendedUsers ?? 0],
-                ['Stars Granted Vol.', `${(overview.starsVolumeGranted || 0).toLocaleString()} ★`],
-                ['Stars Spent Vol.', `${(overview.starsVolumeSpent || 0).toLocaleString()} ★`],
-                ['Stars Circulation', `${(overview.starsCirculation || 0).toLocaleString()} ★`],
-                ['Gifts Issued', overview.giftsIssued ?? overview.giftPurchases],
-                ['Catalog Gifts', overview.totalGiftsCatalog ?? 0],
-                ['Premium Users', overview.premiumSubscribers],
-                ['Total Messages', overview.totalMessages],
-                ['Groups & Channels', `${overview.groupsCount} / ${overview.channelsCount}`],
-                ['Giveaways Run', overview.giveawaysCount ?? 0],
-                ['Verified Payments', overview.paymentStats?.verifiedPayments ?? 0],
-                ['Revenue (UZS)', (overview.paymentStats?.totalRevenueUzs || 0).toLocaleString()],
-              ].map(([label, val]) => (
-                <div key={String(label)} className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 shadow-xs">
-                  <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-400 uppercase tracking-wide">{label}</div>
-                  <div className="text-2xl font-bold font-mono-nums mt-1">{val}</div>
-                </div>
-              ))}
-            </div>
-
-            {overview.paymentStats && (
-              <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] p-4 space-y-2 text-xs">
-                <h3 className="font-semibold text-sm">Payment Breakdown</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div>Total Requests: <strong className="font-mono-nums">{overview.paymentStats.totalPayments}</strong></div>
-                  <div>Verified: <strong className="font-mono-nums text-[#34C759]">{overview.paymentStats.verifiedPayments}</strong></div>
-                  <div>Pending: <strong className="font-mono-nums text-[#FF9500]">{overview.paymentStats.pendingPayments}</strong></div>
-                  <div>Refunded: <strong className="font-mono-nums text-[#FF3B30]">{overview.paymentStats.refundedPayments}</strong></div>
-                </div>
+            <section className="rounded-[26px] bg-white p-5 sm:p-6 shadow-[0_1px_2px_rgba(0,0,0,.03),0_8px_24px_rgba(0,0,0,.045)]">
+              <div className="flex items-start justify-between gap-3">
+                <div><p className="text-xs font-semibold uppercase tracking-[.12em] text-[#9a968e]">NEX overview</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#17181a]">Platform analytics</h2><p className="mt-1 text-sm text-[#6f6c66]">Текущее состояние платформы</p></div>
+                <span className="rounded-full bg-[#f5f4f2] px-3 py-1.5 text-xs font-semibold text-[#6f6c66]">Live data</span>
               </div>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-[#f5f4f2] p-4"><div className="text-xs font-medium text-[#8a867e]">Всего пользователей</div><div className="mt-1 text-3xl font-extrabold tracking-tight text-[#17181a] font-mono-nums">{overview.totalUsers ?? 0}</div></div>
+                <div className="rounded-2xl bg-[#f5f4f2] p-4"><div className="text-xs font-medium text-[#8a867e]">Активны за 7 дней</div><div className="mt-1 text-3xl font-extrabold tracking-tight text-[#17181a] font-mono-nums">{overview.activeUsers ?? 0}</div></div>
+              </div>
+            </section>
+            <section>
+              <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-[#17181a]">Показатели платформы</h3><span className="text-[11px] text-[#9a968e]">Обновляемые данные</span></div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  ['Ожидают одобрения', overview.pendingRegistrations ?? 0],
+                  ['Заблокированные', overview.bannedUsers ?? 0],
+                  ['Приостановленные', overview.suspendedUsers ?? 0],
+                  ['Выдано Stars', `${(overview.starsVolumeGranted || 0).toLocaleString()} ★`],
+                  ['Потрачено Stars', `${(overview.starsVolumeSpent || 0).toLocaleString()} ★`],
+                  ['Оборот Stars', `${(overview.starsCirculation || 0).toLocaleString()} ★`],
+                  ['Подарки выданы', overview.giftsIssued ?? overview.giftPurchases ?? 0],
+                  ['Подарки в каталоге', overview.totalGiftsCatalog ?? 0],
+                  ['Premium-пользователи', overview.premiumSubscribers ?? 0],
+                  ['Всего сообщений', overview.totalMessages ?? 0],
+                  ['Группы / каналы', `${overview.groupsCount ?? 0} / ${overview.channelsCount ?? 0}`],
+                  ['Розыгрыши', overview.giveawaysCount ?? 0],
+                  ['Подтверждённые платежи', overview.paymentStats?.verifiedPayments ?? 0],
+                  ['Доход, UZS', (overview.paymentStats?.totalRevenueUzs || 0).toLocaleString()],
+                ].map(([label, val]) => (
+                  <div key={String(label)} className="min-h-[92px] rounded-[20px] border border-[#ece9e3] bg-white p-4 shadow-[0_3px_14px_rgba(0,0,0,.025)]">
+                    <div className="text-[11px] font-semibold leading-snug text-[#8a867e]">{label}</div>
+                    <div className="mt-2 break-words text-xl font-bold tracking-tight text-[#17181a] font-mono-nums">{val}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+            {overview.paymentStats && (
+              <section className="rounded-[22px] bg-white p-4 shadow-[0_3px_14px_rgba(0,0,0,.025)]">
+                <h3 className="text-sm font-bold text-[#17181a]">Платежи</h3>
+                <div className="mt-3 grid grid-cols-2 gap-3 text-xs text-[#6f6c66]">
+                  <div>Всего заявок <strong className="ml-1 text-[#17181a] font-mono-nums">{overview.paymentStats.totalPayments}</strong></div>
+                  <div>Подтверждено <strong className="ml-1 text-[#2e9e6b] font-mono-nums">{overview.paymentStats.verifiedPayments}</strong></div>
+                  <div>Ожидают <strong className="ml-1 text-[#8a6a1e] font-mono-nums">{overview.paymentStats.pendingPayments}</strong></div>
+                  <div>Возвращено <strong className="ml-1 text-[#b03535] font-mono-nums">{overview.paymentStats.refundedPayments}</strong></div>
+                </div>
+              </section>
             )}
           </div>
         )}
