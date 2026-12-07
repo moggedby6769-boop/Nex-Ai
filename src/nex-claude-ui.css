@@ -3829,3 +3829,45 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   border-radius:25px 25px 0 0!important;padding:20px 17px calc(18px + env(safe-area-inset-bottom))!important;
  }
 }
+
+
+/* Contacts workspace finishing pass: neutralize leftover platform-blue accents. */
+.nex-claude-contacts{
+ background:#f7f6f2!important;color:#292824!important;
+}
+.nex-claude-contacts .nex-contacts-header{
+ background:rgba(255,255,255,.92)!important;border-color:#e9e5dc!important;
+}
+.nex-claude-contacts .nex-contacts-header :is(button,[role="tab"]){
+ -webkit-tap-highlight-color:transparent;transition:background .16s ease,transform .16s ease!important;
+}
+.nex-claude-contacts .nex-contacts-header :is(button,[role="tab"]):active{transform:scale(.97)!important}
+.nex-claude-contacts :is(.text-\[\#007AFF\],.text-\[\#5856D6\],.text-\[\#AF52DE\]){
+ color:#766d5d!important;
+}
+.nex-claude-contacts :is(.bg-\[\#007AFF\],.bg-\[\#34C759\]){
+ background:#292824!important;color:#fff!important;
+}
+.nex-claude-contacts :is(.bg-\[\#007AFF\]\/12,.bg-\[\#007AFF\]\/15,.bg-\[\#F2F2F7\]){
+ background:#efede7!important;color:#625d54!important;
+}
+.nex-claude-contacts :is(.nex-contact-request,.nex-contact-row){
+ border-color:#ece8e0!important;
+}
+.nex-claude-contacts .nex-contact-row:active,
+.nex-claude-contacts .nex-contact-request:active{background:#f0eee8!important}
+.nex-claude-contacts :is(input,textarea){
+ color:#292824!important;caret-color:#766d5d!important;
+}
+.nex-claude-contacts input:focus{
+ outline:none!important;box-shadow:0 0 0 3px rgba(145,135,117,.13)!important;
+}
+.nex-claude-contacts :is(button):focus-visible{
+ outline:2px solid #b7ad9d!important;outline-offset:2px!important;
+}
+.nex-claude-contacts :is(.bg-\[\#FF3B30\],.text-\[\#FF3B30\]){color:#9b625b!important}
+@media(max-width:639px){
+ .nex-claude-contacts .nex-contacts-content{padding-left:13px!important;padding-right:13px!important}
+ .nex-claude-contacts .nex-contact-row{min-height:64px!important;padding:12px 11px!important}
+ .nex-claude-contacts .nex-contact-request{min-height:64px!important}
+}
