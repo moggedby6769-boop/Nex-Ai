@@ -507,3 +507,29 @@ body > .nex-bottom-nav-dock,
 @media (prefers-reduced-motion: reduce) {
   .nex-app-shell * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Prototype motion: short, consistent transitions when switching top-level screens. */
+@keyframes nex-proto-screen-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nex-app-shell > .relative.z-10 > :where(aside, section, main, .nex-dep, .nex-settings-screen, .nex-admin-screen) {
+  animation: nex-proto-screen-enter .26s cubic-bezier(.2,.75,.25,1) both;
+}
+.nex-app-shell .nex-bottom-nav-item {
+  transition: background-color .22s ease, color .22s ease, transform .22s ease, box-shadow .22s ease !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active {
+  animation: nex-proto-nav-select .24s cubic-bezier(.2,.8,.3,1) both;
+}
+@keyframes nex-proto-nav-select {
+  from { transform: scale(.96); }
+  to { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nex-app-shell > .relative.z-10 > :where(aside, section, main, .nex-dep, .nex-settings-screen, .nex-admin-screen),
+  .nex-app-shell .nex-bottom-nav-item.is-active {
+    animation: none !important;
+  }
+}
