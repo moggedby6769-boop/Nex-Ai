@@ -3311,3 +3311,46 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   padding:calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))!important;
  }
 }
+
+
+/* Admin console mobile navigation: compact top identity row + horizontally browsable tabs. */
+@media(max-width:639px){
+ .nex-claude-admin{
+  flex-direction:column!important;
+  height:100%!important;min-height:0!important;
+ }
+ .nex-claude-admin .nex-admin-sidebar{
+  width:100%!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;
+  padding:calc(8px + env(safe-area-inset-top)) 10px 8px!important;
+  border-right:0!important;border-bottom:1px solid #e9e5dc!important;
+  gap:8px!important;overflow:visible!important;
+ }
+ .nex-claude-admin .nex-admin-sidebar>div:first-child{
+  min-height:34px!important;padding:0 3px!important;
+ }
+ .nex-claude-admin .nex-admin-sidebar h1{font-size:15px!important;line-height:1.15!important}
+ .nex-claude-admin .nex-admin-sidebar p{font-size:10px!important;margin-top:2px!important}
+ .nex-claude-admin .nex-admin-nav{
+  display:flex!important;flex-direction:row!important;align-items:stretch!important;
+  gap:6px!important;width:100%!important;overflow-x:auto!important;overflow-y:hidden!important;
+  padding:1px 0 4px!important;scrollbar-width:none!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+ }
+ .nex-claude-admin .nex-admin-nav::-webkit-scrollbar{display:none!important}
+ .nex-claude-admin .nex-admin-nav-item{
+  flex:0 0 auto!important;min-width:66px!important;min-height:52px!important;
+  padding:7px 9px!important;border-radius:14px!important;gap:4px!important;
+  font-size:10px!important;white-space:nowrap!important;
+ }
+ .nex-claude-admin .nex-admin-nav-item svg{width:16px!important;height:16px!important}
+ .nex-claude-admin .nex-admin-content{
+  width:100%!important;min-height:0!important;flex:1 1 auto!important;
+  padding:14px 12px calc(18px + env(safe-area-inset-bottom))!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+ }
+ .nex-claude-admin .nex-admin-content [class*="grid-cols-"]{
+  min-width:0!important;
+ }
+ .nex-claude-admin .nex-admin-content :is(table){min-width:620px!important}
+ .nex-claude-admin .nex-admin-content :is(input,textarea,select){max-width:100%!important}
+}
