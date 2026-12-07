@@ -2634,3 +2634,46 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   padding:18px!important;
  }
 }
+
+
+/* Public/self profile modal — warm neutral prototype treatment */
+.nex-claude-profile-overlay{
+ background:rgba(35,33,29,.32)!important;
+ backdrop-filter:blur(16px)!important;
+ -webkit-backdrop-filter:blur(16px)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel{
+ background:#f5f4f2!important;color:#242321!important;
+ border:1px solid #e9e5dd!important;
+ box-shadow:0 28px 90px rgba(30,27,22,.18)!important;
+}
+.nex-claude-profile-overlay .nex-claude-profile-modal-hero{
+ background:linear-gradient(180deg,#e9e3d8 0%,#f5f4f2 100%)!important;
+ color:#242321!important;border:0!important;
+ padding-top:max(16px,env(safe-area-inset-top))!important;
+}
+.nex-claude-profile-overlay .nex-claude-profile-modal-hero :is(h1,h2,h3,p,span,button,svg){
+ color:#242321!important;
+}
+.nex-claude-profile-overlay .nex-claude-profile-modal-hero button{
+ background:rgba(255,255,255,.82)!important;border:1px solid #e7e2d8!important;
+ box-shadow:0 2px 8px rgba(32,32,31,.045)!important;
+}
+.nex-claude-profile-overlay .nex-profile-avatar-ring{
+ border:3px solid rgba(255,255,255,.96)!important;
+ box-shadow:0 8px 26px rgba(32,32,31,.12)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(.bg-black\/30,.bg-black\/25,.bg-black\/20){
+ background:#fff!important;border:1px solid #e9e5dd!important;
+ color:#242321!important;box-shadow:0 2px 12px rgba(32,32,31,.035)!important;
+}
+.nex-claude-profile-overlay .nex-profile-panel :is(input,textarea,select){
+ background:#fff!important;color:#242321!important;border:1px solid #e7e2d8!important;border-radius:12px!important;
+}
+@media(max-width:639px){
+ .nex-claude-profile-overlay{padding:0!important}
+ .nex-claude-profile-overlay .nex-profile-panel{
+  height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;
+  padding-bottom:env(safe-area-inset-bottom)!important;
+ }
+}
