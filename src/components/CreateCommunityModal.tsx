@@ -86,10 +86,10 @@ export const CreateCommunityModal: React.FC<CreateCommunityModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
+    <div className="nex-claude-community-overlay fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#13161E] border border-slate-200 dark:border-white/10 p-5 space-y-4"
+        className="nex-community-panel w-full max-w-md max-h-[88vh] overflow-y-auto rounded-3xl bg-white dark:bg-[#13161E] border border-slate-200 dark:border-white/10 p-5 space-y-4"
       >
         <div className="flex items-center justify-between">
           <h3 className="font-display text-lg font-bold">Communities</h3>
