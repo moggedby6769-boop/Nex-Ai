@@ -98,3 +98,15 @@ input::placeholder,textarea::placeholder{color:var(--cp-soft)!important;opacity:
 .nex-quiz-view .nex-quiz-screen [class*="shadow-[0_0_"]{box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important}
 .nex-quiz-view .nex-quiz-screen [class*="ring-"]{--tw-ring-color:#ece9e3!important}
 @media(max-width:767px){.nex-quiz-view{padding-top:env(safe-area-inset-top)!important}.nex-quiz-view>main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}}
+
+/* Authentication uses the same Claude light surfaces and typography. */
+.nex-auth-screen{background:#f5f4f2!important;color:#17181a!important;color-scheme:light!important}
+.nex-auth-screen>.fixed.inset-0{display:none!important}
+.nex-auth-screen :is(h1,h2,h3,h4,.text-white){color:#17181a!important}
+.nex-auth-screen :is(.text-slate-400,.text-slate-300,.text-slate-500){color:#6f6c66!important}
+.nex-auth-screen .nex-glass-floating{background:#fff!important;border:1px solid #ece9e3!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important;backdrop-filter:none!important}
+.nex-auth-screen :is(input,textarea){background:#fff!important;border:1px solid #ece9e3!important;color:#17181a!important;border-radius:18px!important;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 18px rgba(0,0,0,.05)!important}
+.nex-auth-screen input::placeholder{color:#9a968e!important}
+.nex-auth-screen button[class*="bg-violet-"],.nex-auth-screen button[class*="bg-indigo-"]{background:#17181a!important;color:#fff!important}
+.nex-auth-screen button[class*="bg-white/5"],.nex-auth-screen button[class*="bg-white/10"]{background:#f5f4f2!important;border:1px solid #ece9e3!important;color:#6f6c66!important}
+.nex-auth-screen button:active:not(:disabled){transform:scale(.98)}
