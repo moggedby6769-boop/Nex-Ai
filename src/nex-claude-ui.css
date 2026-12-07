@@ -132,3 +132,39 @@ html, body, #root {
 body {
   font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
 }
+
+
+/* App-wide Claude prototype migration: neutral light shell and surfaces */
+.nex-app-shell {
+  background: #f5f4f2 !important;
+  color: #17181a !important;
+  color-scheme: light !important;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+.nex-global-stars { display: none !important; }
+.nex-app-shell :is(.nex-bottom-nav-dock) {
+  background: rgba(255,255,255,.9) !important;
+  border: 1px solid #ece9e3 !important;
+  box-shadow: 0 8px 28px rgba(0,0,0,.08) !important;
+  backdrop-filter: blur(16px) !important;
+}
+.nex-app-shell .nex-bottom-nav-item { color: #6f6c66 !important; }
+.nex-app-shell .nex-bottom-nav-item.is-active {
+  color: #fff !important;
+  background: #17181a !important;
+}
+.nex-app-shell .nex-bottom-nav-item.is-active :is(svg,span) { color: #fff !important; }
+.nex-app-shell :is(.nex-screen-transition, .nex-chat-screen, .nex-settings-screen, .nex-admin-screen, .nex-contacts-screen) {
+  background-color: #f5f4f2 !important;
+  color: #17181a !important;
+}
+.nex-app-shell :is(.nex-glass-floating, .tg-surface) {
+  background: #fff !important;
+  color: #17181a !important;
+  border: 1px solid #ece9e3 !important;
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 18px rgba(0,0,0,.05) !important;
+  backdrop-filter: none !important;
+}
+.nex-app-shell :is(input,textarea,select) {
+  color: #17181a;
+}
