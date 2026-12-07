@@ -360,7 +360,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       />
 
       {/* Telegram iOS Profile Hero Banner (IMG_5920) */}
-      <div className={`nex-profile-hero relative pt-4 pb-6 px-4 bg-gradient-to-b ${heroColorObj.gradient} text-white`}>
+      <div className="nex-profile-hero relative pt-4 pb-6 px-4 text-[#17181a]">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center justify-between">
             <button
