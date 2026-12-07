@@ -3644,3 +3644,36 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-call-overlay,.nex-claude-call-overlay{padding: max(12px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom))!important}
  .nex-call-overlay :is(button),.nex-claude-call-overlay :is(button){min-width:48px;min-height:48px}
 }
+
+
+/* Stories rail: subtle neutral rings and compact, touch-friendly layout. */
+.nex-claude-stories-bar{
+ background:rgba(255,255,255,.78)!important;
+ border-bottom:1px solid #ebe8e1!important;
+ gap:14px!important;padding:12px 16px!important;
+ scrollbar-width:none;
+}
+.nex-claude-stories-bar::-webkit-scrollbar{display:none}
+.nex-claude-stories-bar>div>div>button:first-child,
+.nex-claude-stories-bar>button>div:first-child{
+ box-shadow:none!important;
+}
+.nex-claude-stories-bar button{ -webkit-tap-highlight-color:transparent; }
+.nex-claude-stories-bar button:focus-visible{
+ outline:2px solid #b7ad9d!important;outline-offset:3px!important;
+}
+.nex-claude-stories-bar button>div>div{
+ background:#fff!important;
+}
+.nex-claude-stories-bar :is(.text-slate-600,.text-slate-500){color:#77736c!important}
+.nex-claude-stories-bar button[aria-label] svg{
+ color:#fff!important;
+}
+.nex-claude-stories-bar button[title="Story Archive"]>div{
+ background:#f3f1ec!important;border:1px solid #e8e4dc!important;
+ color:#77736c!important;
+}
+@media(max-width:639px){
+ .nex-claude-stories-bar{padding:10px 14px!important;gap:12px!important}
+ .nex-claude-stories-bar button>div:first-child{transform:translateZ(0)}
+}
