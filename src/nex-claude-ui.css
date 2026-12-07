@@ -3163,3 +3163,61 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   border-radius:24px!important;padding:16px!important;
  }
 }
+
+
+/* Settings workspace — unify profile hero, preference rows and nested sheets. */
+.nex-settings-screen{
+ background:#f5f4f2!important;color:#292824!important;
+ padding-bottom:calc(18px + env(safe-area-inset-bottom))!important;
+}
+.nex-settings-screen .nex-profile-hero{
+ background:linear-gradient(180deg,#e8e3d9 0%,#f5f4f2 100%)!important;
+ color:#292824!important;border-bottom:1px solid #e9e5dc!important;
+}
+.nex-settings-screen .nex-profile-hero :is(button,.text-white,.text-slate-100){color:#292824!important}
+.nex-settings-screen .nex-profile-hero button[class*="bg-black/"]{
+ background:rgba(255,255,255,.72)!important;border:1px solid rgba(70,64,54,.09)!important;
+}
+.nex-settings-screen .nex-settings-group{
+ max-width:680px!important;margin-left:auto!important;margin-right:auto!important;
+}
+.nex-settings-screen .nex-settings-group>div{
+ background:#fff!important;border:1px solid #e9e5dc!important;border-radius:19px!important;
+ box-shadow:0 2px 8px rgba(32,30,25,.025)!important;
+}
+.nex-settings-screen .nex-settings-group h3{
+ color:#817a6e!important;letter-spacing:.09em!important;font-size:10px!important;
+}
+.nex-settings-screen .nex-settings-row{
+ min-height:54px!important;color:#292824!important;
+}
+.nex-settings-screen .nex-settings-row:hover{background:#f8f7f4!important}
+.nex-settings-screen .nex-settings-row [class*="bg-[#007AFF]"],
+.nex-settings-screen .nex-settings-row [class*="bg-[#5856D6]"],
+.nex-settings-screen .nex-settings-row [class*="bg-[#FF3B30]"]{
+ background:#efede8!important;
+}
+.nex-settings-screen .nex-settings-row [class*="text-[#007AFF]"]{color:#746b5d!important}
+.nex-settings-screen :is(input:not([type=checkbox]):not([type=radio]),textarea,select){
+ background:#fff!important;color:#292824!important;border:1px solid #e9e5dc!important;border-radius:13px!important;
+}
+.nex-settings-screen :is(input,textarea,select):focus{
+ border-color:#b9b2a5!important;box-shadow:0 0 0 3px rgba(120,110,94,.10)!important;outline:none!important;
+}
+.nex-settings-modal{
+ background:rgba(34,32,28,.34)!important;backdrop-filter:blur(14px)!important;
+ -webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-settings-modal-card{
+ background:#f7f6f3!important;color:#292824!important;border:1px solid #e9e5dc!important;
+ box-shadow:0 24px 70px rgba(28,25,20,.17)!important;
+}
+.nex-settings-modal-card :is(h1,h2,h3,h4,p,label,.text-white,.text-slate-900){color:#292824!important}
+.nex-settings-modal-card :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-settings-modal-card button{border-radius:12px!important}
+@media(max-width:639px){
+ .nex-settings-screen .nex-settings-group{margin-left:12px!important;margin-right:12px!important}
+ .nex-settings-screen .nex-settings-row{min-height:52px!important;padding-left:13px!important;padding-right:13px!important}
+ .nex-settings-modal{align-items:flex-end!important;padding:10px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+ .nex-settings-modal-card{width:100%!important;max-width:520px!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px)!important;border-radius:24px!important}
+}
