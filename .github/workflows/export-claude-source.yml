@@ -1,0 +1,46 @@
+name: Export NEX source for Claude
+
+on:
+  push:
+    branches:
+      - postgres-migration
+    paths:
+      - ".github/workflows/export-claude-source.yml"
+      - "CLAUDE_HANDOFF.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NEX
+        uses: actions/checkout@v4
+        with:
+          ref: postgres-migration
+          fetch-depth: 1
+
+      - name: Create source archive
+        run: |
+          zip -r NEX-Claude-Source.zip . \
+            -x ".git/*" \
+               "*/.git/*" \
+               "node_modules/*" \
+               "*/node_modules/*" \
+               ".env" ".env.*" \
+               "*/.env" "*/.env.*" \
+               "dist/*" "build/*" "coverage/*" \
+               ".next/*" ".turbo/*" \
+               "*.log" "*.tsbuildinfo" \
+               ".DS_Store" "*/.DS_Store" \
+               "uploads/*" "storage/private/*"
+
+      - name: Upload Claude-ready source
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEX-Claude-Source
+          path: NEX-Claude-Source.zip
+          if-no-files-found: error
+          retention-days: 7
