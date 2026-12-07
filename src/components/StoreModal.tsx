@@ -1195,10 +1195,10 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
         {/* Gift Purchase / Send Confirmation Sub-Modal */}
         {activeGift && (
-          <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onClick={() => setActiveGift(null)}>
+          <div className="nex-claude-store-dialog-overlay fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4" onClick={() => setActiveGift(null)}>
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-3xl nex-glass-floating text-white p-5 space-y-4"
+              className="nex-claude-store-dialog w-full max-w-sm rounded-3xl nex-glass-floating text-white p-5 space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h4 className="font-display font-bold truncate pr-2">
