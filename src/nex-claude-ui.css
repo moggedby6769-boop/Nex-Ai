@@ -1933,3 +1933,86 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-claude-story-creator .nex-story-creator-panel { height:100dvh!important;border-radius:0!important; }
   .nex-claude-story-creator .nex-story-controls { width:100%!important;max-height:48dvh!important; }
 }
+
+
+/* Claude prototype pass 20 — Stories, account profile modal and commerce */
+.nex-claude-stories-bar {
+  min-height:100px!important;
+  padding:12px 14px!important;
+  gap:15px!important;
+  background:#fff!important;
+  border-bottom:1px solid #e9e6e0!important;
+  backdrop-filter:none!important;
+}
+.nex-claude-stories-bar>div { gap:6px!important; }
+.nex-claude-stories-bar button { color:#777168!important; }
+.nex-claude-stories-bar img,
+.nex-claude-stories-bar [class*="rounded-full"] {
+  box-shadow:0 0 0 2px #fff,0 0 0 3px #ded8cd!important;
+}
+.nex-claude-stories-bar .text-xs,
+.nex-claude-stories-bar .text-\[10px\] { color:#777168!important;font-size:10px!important; }
+.nex-claude-story-creator { background:rgba(28,27,24,.88)!important; }
+.nex-claude-story-creator .nex-story-creator-panel {
+  background:#f5f4f2!important;
+  border:1px solid #e9e6e0!important;
+  border-radius:24px!important;
+  color:#242321!important;
+}
+.nex-claude-story-creator .nex-story-creator-panel :is(h1,h2,h3,p,label) { color:#242321!important; }
+.nex-claude-story-creator .nex-story-creator-panel :is(input,textarea,select) {
+  background:#fff!important;color:#242321!important;border:1px solid #e9e6e0!important;border-radius:13px!important;
+}
+.nex-claude-story-creator .nex-story-creator-panel button {
+  border-radius:13px!important;
+}
+.nex-claude-profile-modal-hero {
+  background:linear-gradient(180deg,#eee9df 0%,#f5f4f2 100%)!important;
+  color:#242321!important;
+  border-bottom:1px solid #e9e6e0!important;
+}
+.nex-claude-profile-modal-hero :is(h1,h2,h3,p,span,button) { color:#242321!important;text-shadow:none!important; }
+.nex-claude-profile-modal-hero .nex-profile-avatar-ring {
+  box-shadow:0 0 0 5px rgba(255,255,255,.92),0 0 0 6px #e2ddd3!important;
+}
+.nex-claude-profile-modal-hero button { background:rgba(255,255,255,.72)!important;border:1px solid #e2ddd3!important; }
+.nex-claude-profile-modal-hero [class*="bg-black/30"] { background:rgba(255,255,255,.78)!important;border-color:#e9e6e0!important; }
+.nex-claude-store-light { background:rgba(30,29,26,.38)!important;backdrop-filter:blur(12px)!important; }
+.nex-claude-store-light .nex-store-shell {
+  background:#f5f4f2!important;
+  color:#242321!important;
+  border:1px solid #e9e6e0!important;
+  box-shadow:0 22px 80px rgba(24,23,21,.2)!important;
+}
+.nex-claude-store-light .nex-store-header {
+  background:#fff!important;
+  border-bottom:1px solid #e9e6e0!important;
+}
+.nex-claude-store-light .nex-store-header :is(h1,h2,h3,p,span) { color:#242321!important; }
+.nex-claude-store-light .nex-store-header button {
+  background:#f5f4f2!important;border:1px solid #e9e6e0!important;color:#5f5a52!important;
+}
+.nex-claude-store-light .nex-store-shell>div:not(.nex-store-header) {
+  color:#242321!important;
+}
+.nex-claude-store-light .nex-store-shell article,
+.nex-claude-store-light .nex-store-shell section article {
+  background:#fff!important;border:1px solid #e9e6e0!important;border-radius:18px!important;box-shadow:none!important;
+}
+.nex-claude-store-light .nex-store-shell :is(h1,h2,h3,strong,label) { color:#242321!important; }
+.nex-claude-store-light .nex-store-shell :is(p,small,li) { color:#777168!important; }
+.nex-claude-store-light .nex-store-shell :is(input,textarea,select) {
+  background:#fff!important;border:1px solid #e9e6e0!important;color:#242321!important;border-radius:12px!important;
+}
+.nex-claude-store-light .nex-store-shell .nex-pay-button,
+.nex-claude-store-light .nex-store-shell button[class*="bg-amber-"],
+.nex-claude-store-light .nex-store-shell button[class*="bg-violet-"] {
+  background:#242321!important;color:#fff!important;border:0!important;border-radius:13px!important;
+}
+.nex-claude-store-light .nex-store-shell [class*="text-amber-"],
+.nex-claude-store-light .nex-store-shell [class*="text-violet-"],
+.nex-claude-store-light .nex-store-shell [class*="text-cyan-"] { color:#8a714a!important; }
+@media(max-width:767px) {
+  .nex-claude-store-light .nex-store-shell { border-radius:0!important; }
+  .nex-claude-profile-modal-hero { padding-top:max(14px,env(safe-area-inset-top))!important; }
+}
