@@ -463,3 +463,98 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-chat-screen .nex-chat-composer { padding-left: 10px !important; padding-right: 10px !important; }
   .nex-chat-screen .nex-message-bubble { max-width: min(82vw, 360px); }
 }
+
+
+/* Claude prototype pass 9 — contact directory cards and actions */
+.nex-claude-contacts {
+  --contacts-paper: #fff;
+  --contacts-line: #e9e6e0;
+  --contacts-ink: #20201f;
+  --contacts-muted: #858078;
+  background: #f5f4f2 !important;
+  color: var(--contacts-ink) !important;
+}
+.nex-claude-contacts>header {
+  padding-bottom: 16px !important;
+  background: rgba(255,255,255,.97) !important;
+  border-bottom: 1px solid var(--contacts-line) !important;
+  box-shadow: 0 2px 12px rgba(32,32,31,.025) !important;
+}
+.nex-claude-contacts>header>div:first-child>div:first-child {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px !important;
+  border-radius: 16px !important;
+  background: #f2f0ec !important;
+}
+.nex-claude-contacts>header>div:first-child>div:first-child button {
+  min-height: 38px !important;
+  border-radius: 12px !important;
+  padding-left: 14px !important;
+  padding-right: 14px !important;
+}
+.nex-claude-contacts>header>div:first-child>div:first-child button[class*="bg-white"] {
+  background: #242321 !important;
+  color: #fff !important;
+  box-shadow: 0 2px 5px rgba(32,32,31,.12) !important;
+}
+.nex-claude-contacts>header input {
+  height: 46px !important;
+  background: #f5f4f2 !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 16px !important;
+  padding-left: 42px !important;
+}
+.nex-claude-contacts>header input:focus {
+  border-color: #bcb7ad !important;
+  box-shadow: 0 0 0 3px rgba(32,32,31,.05) !important;
+}
+.nex-claude-contacts>div.flex-1>section>div.bg-white,
+.nex-claude-contacts>div.flex-1>section>div[class*="bg-white"],
+.nex-claude-contacts .nex-contact-row {
+  background: #fff !important;
+  color: #242321 !important;
+}
+.nex-claude-contacts .nex-contact-row {
+  min-height: 76px;
+  padding: 12px 14px !important;
+  border-bottom: 1px solid #f0eeea;
+  transition: background .18s ease, transform .18s ease !important;
+}
+.nex-claude-contacts .nex-contact-row:last-child { border-bottom: 0; }
+.nex-claude-contacts .nex-contact-row:active { background: #f8f7f5 !important; }
+.nex-claude-contacts .nex-contact-row :is(span,p,div) { text-shadow: none !important; }
+.nex-claude-contacts .nex-contact-row button:first-child { gap: 12px !important; }
+.nex-claude-contacts .nex-contact-row button:first-child>div:last-child { min-width: 0; }
+.nex-claude-contacts .nex-contact-row button:first-child span:first-child {
+  color: #242321 !important;
+  font-size: 14px !important;
+  letter-spacing: -.01em;
+}
+.nex-claude-contacts .nex-contact-action {
+  min-width: 36px !important;
+  min-height: 36px !important;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px !important;
+  background: #f5f4f2 !important;
+  color: #5f5a52 !important;
+  transition: background .18s ease, transform .18s ease !important;
+}
+.nex-claude-contacts .nex-contact-action:active { transform: scale(.93); }
+.nex-claude-contacts .nex-contact-action svg { color: inherit !important; }
+.nex-claude-contacts .nex-contact-action[title="Toggle favorite"] { color: #a28b60 !important; }
+.nex-claude-contacts section>h2 {
+  color: #858078 !important;
+  font-size: 10px !important;
+  letter-spacing: .12em !important;
+  font-weight: 700 !important;
+}
+.nex-claude-contacts .nex-contact-row [class*="text-[#007AFF]"],
+.nex-claude-contacts .nex-contact-row [class*="text-[#AF52DE]"] { color: #6f6a61 !important; }
+.nex-claude-contacts .nex-contact-row [class*="text-[#34C759]"] { color: #6f6a61 !important; }
+@media(max-width:767px) {
+  .nex-claude-contacts>div.flex-1 { padding: 14px 12px 112px !important; }
+  .nex-claude-contacts .nex-contact-row { min-height: 72px; padding: 10px 11px !important; }
+  .nex-claude-contacts .nex-contact-action { width: 34px; height: 34px; min-width: 34px !important; min-height: 34px !important; }
+}
