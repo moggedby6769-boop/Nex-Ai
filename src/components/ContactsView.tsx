@@ -520,7 +520,7 @@ const ContactRow: React.FC<{
   onStartCall: (id: number, type: 'audio' | 'video') => void;
   onToggleFav: (id: number, current: boolean) => void;
 }> = ({ contact, onOpenProfile, onStartChat, onStartCall, onToggleFav }) => (
-  <div className="flex items-center justify-between gap-2 p-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
+  <div className="nex-contact-row flex items-center justify-between gap-2 p-3 hover:bg-black/[0.02] dark:hover:bg-white/[0.03] transition-colors">
     <button onClick={() => onOpenProfile(contact.id)} className="flex items-center gap-3 min-w-0 flex-1 text-left">
       <Avatar
         name={contact.full_name}
@@ -553,21 +553,21 @@ const ContactRow: React.FC<{
       </button>
       <button
         onClick={() => onStartChat(contact.id)}
-        className="min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center"
+        className="nex-contact-action min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center"
         title="Message"
       >
         <MessageCircle className="w-4 h-4" />
       </button>
       <button
         onClick={() => onStartCall(contact.id, 'audio')}
-        className="min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#34C759]/10 text-[#34C759] flex items-center justify-center"
+        className="nex-contact-action min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#34C759]/10 text-[#34C759] flex items-center justify-center"
         title="Voice call"
       >
         <Phone className="w-4 h-4" />
       </button>
       <button
         onClick={() => onStartCall(contact.id, 'video')}
-        className="hidden sm:flex min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#007AFF]/10 text-[#007AFF] items-center justify-center"
+        className="nex-contact-action hidden sm:flex min-h-[38px] min-w-[38px] rounded-xl hover:bg-[#007AFF]/10 text-[#007AFF] items-center justify-center"
         title="Video call"
       >
         <Video className="w-4 h-4" />
