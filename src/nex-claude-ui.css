@@ -2293,3 +2293,68 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 }
 .nex-claude-dep [class*="fixed inset-0"] :is(h2,p){color:#17181a!important}
 .nex-claude-dep [class*="fixed inset-0"] button:last-child{background:#242321!important;color:#fff!important}
+
+
+/* Quiz: normalize every secondary tab, lesson and Premium sheet to prototype palette */
+.nex-claude-quiz{background:#f5f4f2!important;color:#17181a!important}
+.nex-claude-quiz .nex-quiz-header{background:#f5f4f2!important;border-color:#eae6df!important}
+.nex-claude-quiz .nex-quiz-header :is(button,span){color:#17181a!important}
+.nex-claude-quiz .nex-quiz-header button{background:#fff!important;border:1px solid #eae6df!important}
+.nex-claude-quiz .nex-quiz-header [class*="nex-streak-counter"]{background:#fff!important;border-color:#eae6df!important}
+.nex-claude-quiz .nex-quiz-screen :is(h1,h2,h3,h4,strong,b){color:#17181a!important}
+.nex-claude-quiz .nex-quiz-screen :is(p,.text-white\\/30,.text-white\\/35,.text-white\\/40,.text-white\\/45,.text-white\\/50,.text-white\\/60,.text-white\\/65,.text-white\\/70){color:#77736c!important}
+.nex-claude-quiz .nex-quiz-screen :is(section,article,[class*="rounded-2xl"],[class*="rounded-[22px]"],[class*="rounded-[24px]"],[class*="rounded-[26px]"],[class*="rounded-[28px]"]){
+ border-color:#eae6df!important;
+}
+.nex-claude-quiz .nex-quiz-screen :is(.bg-white\\/\\[0\\.025\\],.bg-white\\/\\[0\\.035\\],.bg-white\\/\\[0\\.04\\],.bg-white\\/\\[0\\.045\\],.bg-white\\/\\[0\\.06\\],.bg-white\\/\\[0\\.07\\]){
+ background:#fff!important;
+}
+.nex-claude-quiz .nex-quiz-screen :is(.bg-gradient-to-br,.bg-gradient-to-r){
+ background:#fff!important;
+}
+.nex-claude-quiz .nex-quiz-screen :is(.text-violet-100,.text-violet-200,.text-cyan-100,.text-cyan-200,.text-amber-100,.text-amber-200){color:#55514b!important}
+.nex-claude-quiz .nex-quiz-screen :is(input,textarea,select){
+ background:#fff!important;color:#17181a!important;border:1px solid #eae6df!important;
+}
+.nex-claude-quiz .nex-quiz-screen button:not(.nex-quiz-start-lesson){
+ border-color:#eae6df!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-start-lesson,
+.nex-claude-quiz .nex-quiz-screen button[class*="bg-gradient-to-r"]{
+ background:#242321!important;color:#fff!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-start-lesson :is(strong,span,svg){color:#fff!important}
+.nex-claude-quiz .nex-quiz-screen .nex-premium-hero,
+.nex-claude-quiz .nex-quiz-screen .nex-homework-card{
+ background:#fff!important;border:1px solid #eae6df!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-premium-plans,
+.nex-claude-quiz .nex-quiz-screen .nex-premium-plan,
+.nex-claude-quiz .nex-quiz-screen .nex-premium-feature{
+ background:#fff!important;border:1px solid #eae6df!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-premium-plan button{
+ background:#242321!important;color:#fff!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-lesson>div[class*="rounded-[26px]"]{
+ background:#fff!important;color:#17181a!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-lesson button{
+ background:#fff!important;color:#17181a!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-lesson button[class*="bg-emerald-"],
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-lesson button[class*="bg-rose-"]{color:#fff!important}
+.nex-claude-quiz .nex-quiz-screen .nex-speaking-entry{background:#fff!important;color:#17181a!important}
+.nex-claude-quiz .nex-quiz-screen .nex-speaking-entry :is(strong,span){color:#17181a!important}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-hero,
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-lessons,
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-topic,
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-tool,
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-placement{
+ background:#fff!important;color:#17181a!important;border-color:#eae6df!important;
+}
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-hero :is(p,span),
+.nex-claude-quiz .nex-quiz-screen .nex-quiz-language-lessons :is(p,span){color:#77736c!important}
+@media(max-width:767px){
+ .nex-claude-quiz main{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+}
