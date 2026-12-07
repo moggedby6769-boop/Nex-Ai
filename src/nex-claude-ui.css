@@ -1038,3 +1038,81 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   .nex-claude-chat .nex-message-bubble { max-width: 88% !important; }
   .nex-claude-chat .nex-chat-composer { padding-left: 8px !important; padding-right: 8px !important; }
 }
+
+
+/* Claude prototype pass 15 — Contacts directory hierarchy */
+.nex-claude-contacts { background: #f5f4f2 !important; color: #242321 !important; }
+.nex-claude-contacts .nex-contacts-header {
+  padding: max(14px,env(safe-area-inset-top)) 16px 14px !important;
+  background: rgba(255,255,255,.96) !important;
+  border-bottom: 1px solid #e9e6e0 !important;
+  box-shadow: 0 2px 10px rgba(32,32,31,.025) !important;
+}
+.nex-claude-contacts .nex-contacts-header>div:first-child>div:first-child {
+  padding: 4px !important;
+  gap: 3px !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 15px !important;
+  background: #f5f4f2 !important;
+}
+.nex-claude-contacts .nex-contacts-header>div:first-child>div:first-child button {
+  min-height: 38px !important;
+  border-radius: 11px !important;
+  padding-left: 13px !important;
+  padding-right: 13px !important;
+}
+.nex-claude-contacts .nex-contacts-header>div:first-child>div:first-child button[class*="bg-white"] {
+  background: #242321 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+.nex-claude-contacts .nex-contacts-header>div:first-child>div:first-child button[class*="bg-white"] span,
+.nex-claude-contacts .nex-contacts-header>div:first-child>div:first-child button[class*="bg-white"] svg { color: #fff !important; }
+.nex-claude-contacts .nex-contacts-header>div:first-child>span { color: #858078 !important; font-size: 11px !important; }
+.nex-claude-contacts .nex-contacts-header input {
+  height: 44px !important;
+  background: #f5f4f2 !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  color: #242321 !important;
+}
+.nex-claude-contacts .nex-contacts-header input::placeholder { color: #969087 !important; }
+.nex-claude-contacts .nex-contacts-content {
+  padding-top: 18px !important;
+  padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
+}
+.nex-claude-contacts .nex-contacts-content section>h2 {
+  color: #858078 !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: .12em !important;
+}
+.nex-claude-contacts .nex-contact-request {
+  min-height: 68px;
+  background: #fff !important;
+  border: 1px solid #e9e6e0 !important;
+  border-radius: 17px !important;
+  padding: 11px 12px !important;
+  box-shadow: 0 2px 9px rgba(32,32,31,.025) !important;
+}
+.nex-claude-contacts .nex-contact-request :is(.text-sm,.font-semibold) { color: #242321 !important; }
+.nex-claude-contacts .nex-contact-request .text-xs { color: #858078 !important; }
+.nex-claude-contacts .nex-contact-request button[aria-label="Reject request"] {
+  background: #f5f4f2 !important;
+  color: #777168 !important;
+  border: 1px solid #e9e6e0 !important;
+}
+.nex-claude-contacts .nex-contact-request button:not([aria-label="Reject request"]) {
+  background: #242321 !important;
+  color: #fff !important;
+  border-radius: 12px !important;
+}
+.nex-claude-contacts .nex-contacts-content :is(.bg-white,.dark\:bg-\[\#1C1C1E\]) {
+  border-color: #e9e6e0;
+}
+.nex-claude-contacts .nex-contacts-content :is(input,button) { box-shadow: none; }
+@media(max-width:767px) {
+  .nex-claude-contacts .nex-contacts-header { padding-left: 12px !important; padding-right: 12px !important; }
+  .nex-claude-contacts .nex-contacts-content { padding-left: 10px !important; padding-right: 10px !important; }
+}
