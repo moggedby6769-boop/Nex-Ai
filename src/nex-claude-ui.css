@@ -3790,3 +3790,42 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
  .nex-story-viewer .nex-story-viewer-header{padding-top:calc(12px + env(safe-area-inset-top))!important}
  .nex-story-viewer .nex-story-viewer-footer{padding-bottom:calc(14px + env(safe-area-inset-bottom))!important}
 }
+
+
+/* Create group/channel dialog: unified light surface and readable form controls. */
+.nex-claude-community-overlay{
+ background:rgba(28,27,24,.42)!important;backdrop-filter:blur(12px)!important;
+ padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))!important;
+}
+.nex-claude-community-overlay .nex-community-panel{
+ background:#fbfaf7!important;color:#292824!important;
+ border:1px solid #e8e4dc!important;border-radius:26px!important;
+ box-shadow:0 24px 80px rgba(24,22,18,.2)!important;
+}
+.nex-claude-community-overlay .nex-community-panel :is(h1,h2,h3,.font-display){color:#292824!important}
+.nex-claude-community-overlay .nex-community-panel :is(.text-slate-400,.text-slate-500,.text-slate-300){color:#817c72!important}
+.nex-claude-community-overlay .nex-community-panel :is(input,textarea,select){
+ background:#f1efe9!important;color:#292824!important;border:1px solid #e7e2d9!important;
+ border-radius:13px!important;min-height:44px!important;
+}
+.nex-claude-community-overlay .nex-community-panel textarea{min-height:92px!important;padding:12px!important}
+.nex-claude-community-overlay .nex-community-panel :is(input,textarea,select):focus{
+ outline:none!important;border-color:#aaa08f!important;box-shadow:0 0 0 3px rgba(170,160,143,.15)!important;
+}
+.nex-claude-community-overlay .nex-community-panel :is(button):focus-visible{
+ outline:2px solid #aaa08f!important;outline-offset:2px!important;
+}
+.nex-claude-community-overlay .nex-community-panel :is([class*="bg-slate-100"],[class*="bg-[#0B0D12]"]){
+ background:#f1efe9!important;color:#4a463e!important;
+}
+.nex-claude-community-overlay .nex-community-panel :is([class*="text-cyan-"],[class*="text-violet-"]){color:#81745e!important}
+.nex-claude-community-overlay .nex-community-panel button[class*="bg-violet-"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;
+}
+@media(max-width:639px){
+ .nex-claude-community-overlay{align-items:flex-end!important;padding:0!important}
+ .nex-claude-community-overlay .nex-community-panel{
+  width:100%!important;max-width:none!important;max-height:calc(100dvh - env(safe-area-inset-top))!important;
+  border-radius:25px 25px 0 0!important;padding:20px 17px calc(18px + env(safe-area-inset-bottom))!important;
+ }
+}
