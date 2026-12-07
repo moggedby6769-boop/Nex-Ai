@@ -3118,3 +3118,48 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-admin .nex-admin-content [class*="bg-[#5856D6]"]{
  background:#292824!important;color:#fff!important;border-color:#292824!important;
 }
+
+
+/* Marketplace top-up panel — align legacy purchase form with the new light visual system. */
+.nex-claude-store-light .nex-store-topups-panel{
+ background:#f7f6f3!important;color:#252420!important;
+ border:1px solid #e9e5dc!important;border-radius:26px!important;
+ box-shadow:0 28px 90px rgba(28,25,20,.18)!important;
+}
+.nex-store-topups-panel :is(h2,h3,strong,b){color:#252420!important}
+.nex-store-topups-panel :is(p,label,.text-slate-300,.text-slate-400,.text-slate-500){color:#77736c!important}
+.nex-store-topups-panel :is(input,select,textarea){
+ min-height:43px!important;background:#fff!important;color:#252420!important;
+ border:1px solid #e9e5dc!important;border-radius:13px!important;
+}
+.nex-store-topups-panel input::placeholder{color:#a19b91!important}
+.nex-store-topups-panel>header{padding-bottom:13px!important;border-bottom:1px solid #e9e5dc!important}
+.nex-store-topups-panel>header button{
+ min-height:38px!important;background:#fff!important;color:#5f5a52!important;
+ border:1px solid #e9e5dc!important;border-radius:12px!important;
+}
+.nex-store-topups-panel>div[class*="grid"] button,
+.nex-store-topups-panel button[class*="rounded-lg"]{
+ background:#fff!important;color:#625d54!important;border-color:#e9e5dc!important;
+}
+.nex-store-topups-panel button[class*="bg-gradient"],
+.nex-store-topups-panel button[class*="bg-cyan-"],
+.nex-store-topups-panel button[class*="bg-violet-"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;
+}
+.nex-store-topups-panel :is(.bg-white\/5,.bg-white\/10,.bg-black\/25){
+ background:#fff!important;border:1px solid #e9e5dc!important;color:#625d54!important;
+}
+.nex-store-topups-panel [class*="border-white/"]{border-color:#e9e5dc!important}
+.nex-store-topups-panel .text-cyan-100,
+.nex-store-topups-panel .text-violet-100,
+.nex-store-topups-panel .text-amber-100{color:#81745e!important}
+.nex-store-topups-panel .text-emerald-100{color:#477357!important}
+.nex-store-topups-panel .text-rose-200{color:#a34b43!important}
+.nex-store-topups-panel button:disabled{opacity:.42!important}
+@media(max-width:639px){
+ .nex-claude-store-light .nex-store-topups-panel{
+  width:100%!important;max-width:520px!important;max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px)!important;
+  border-radius:24px!important;padding:16px!important;
+ }
+}
