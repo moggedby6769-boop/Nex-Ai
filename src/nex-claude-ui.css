@@ -2882,3 +2882,84 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
 .nex-claude-loading-screen span{color:#77736c!important}
 .nex-claude-loading-screen img{border-radius:18px!important;box-shadow:0 8px 24px rgba(28,25,20,.08)}
 
+
+
+/* Claude prototype parity — chat tools, dialogs and customization surfaces. */
+.nex-claude-chat-customize-overlay,
+.nex-claude-chat-message-menu-overlay,
+.nex-claude-chat-dialog-overlay{
+ background:rgba(34,32,28,.30)!important;
+ backdrop-filter:blur(14px)!important;
+ -webkit-backdrop-filter:blur(14px)!important;
+}
+.nex-claude-chat-customize-panel,
+.nex-claude-chat-message-menu,
+.nex-claude-chat-dialog{
+ color:#252420!important;
+ background:#f7f6f3!important;
+ border:1px solid #e9e5dc!important;
+ box-shadow:0 24px 70px rgba(28,25,20,.16)!important;
+}
+.nex-claude-chat-customize-panel{
+ padding-top:env(safe-area-inset-top)!important;
+ padding-bottom:env(safe-area-inset-bottom)!important;
+}
+.nex-claude-chat-customize-panel :is(h3,h4,label,.text-white,.text-slate-100,.text-slate-200){color:#252420!important}
+.nex-claude-chat-customize-panel :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-chat-customize-panel .border-b,
+.nex-claude-chat-customize-panel .border-t{border-color:#e9e5dc!important}
+.nex-claude-chat-customize-panel :is(input,select,textarea){
+ background:#fff!important;color:#252420!important;border:1px solid #e9e5dc!important;border-radius:13px!important;
+}
+.nex-claude-chat-customize-panel button:not([class*="bg-gradient"]){
+ color:#514d45!important;border-color:#e9e5dc!important;
+}
+.nex-claude-chat-customize-panel button:hover{background:#efede8!important}
+.nex-claude-chat-customize-panel button[class*="bg-gradient"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;
+}
+.nex-claude-chat-message-menu,
+.nex-claude-chat-dialog{
+ border-radius:24px!important;
+ max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;
+}
+.nex-claude-chat-message-menu :is(h3,h4,.text-white,.text-slate-100,.text-slate-200){color:#252420!important}
+.nex-claude-chat-message-menu :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-chat-message-menu .border-b,
+.nex-claude-chat-dialog .border-b{border-color:#e9e5dc!important}
+.nex-claude-chat-message-menu button,
+.nex-claude-chat-dialog button{border-radius:13px!important}
+.nex-claude-chat-message-menu button:hover,
+.nex-claude-chat-dialog button:hover{background:#efede8!important}
+.nex-claude-chat-message-menu button[class*="bg-violet"],
+.nex-claude-chat-dialog button[class*="bg-violet"],
+.nex-claude-chat-dialog button[class*="bg-gradient"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;
+}
+.nex-claude-chat-dialog :is(h3,h4,label,.text-white,.text-slate-100,.text-slate-200){color:#252420!important}
+.nex-claude-chat-dialog :is(.text-slate-400,.text-slate-500,.text-zinc-400){color:#77736c!important}
+.nex-claude-chat-dialog :is(input,textarea,select){
+ min-width:0!important;background:#fff!important;color:#252420!important;border:1px solid #e9e5dc!important;border-radius:13px!important;
+}
+.nex-claude-chat-dialog .bg-slate-100,
+.nex-claude-chat-dialog [class*="bg-[#0B0D12"]{
+ background:#f1efea!important;color:#514d45!important;
+}
+.nex-claude-chat-dialog .text-cyan-400,
+.nex-claude-chat-dialog .text-violet-400{color:#81745e!important}
+.nex-claude-chat-group-details{padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
+.nex-claude-chat-group-details>div{border-color:#e9e5dc!important}
+.nex-claude-chat .nex-chat-message-input:focus{
+ border-color:#b9b2a5!important;box-shadow:0 0 0 3px rgba(120,110,94,.10)!important;
+}
+.nex-claude-chat .nex-chat-composer{
+ padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;
+}
+@media(max-width:640px){
+ .nex-claude-chat-customize-panel{width:100%!important;max-width:100%!important}
+ .nex-claude-chat-dialog-overlay{align-items:flex-end!important;padding:10px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+ .nex-claude-chat-dialog{width:100%!important;max-width:520px!important;border-radius:24px!important}
+ .nex-claude-chat-message-menu-overlay{padding:10px!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
+ .nex-claude-chat-message-menu{width:100%!important;max-width:440px!important}
+}
