@@ -158,7 +158,7 @@ export function NEXSpeakingView({ language, level, onClose }: { language: Learni
     if (cursor < source.length) nodes.push(source.slice(cursor));
     return nodes.length ? nodes : source;
   };
-  return <section className={'nex-speaking-view tone-' + meta.accent}>
+  return <section className={'nex-speaking-view tone-' + meta.accent + ' nex-claude-speaking'}>
     <div className="nex-speaking-heading"><div className="nex-speaking-eyebrow"><span className="nex-speaking-live-dot"/>{meta.exam}</div><div className="nex-speaking-title-row"><div><h1>Speaking practice</h1><p>Тренировка речи · {meta.name}</p></div><div className="nex-speaking-language-glyph">{meta.glyph}</div></div></div>
     <div className="nex-speaking-session-strip"><span><Gauge size={15}/> {level}</span><span><Languages size={15}/> {meta.name}</span><span><Activity size={15}/> 20–45 сек.</span></div>
     <article className="nex-speaking-question-card">
