@@ -1368,7 +1368,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 };
 
 const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = ({ title, children }) => (
-  <div className="space-y-1.5">
+  <div className="nex-settings-group space-y-1.5">
     {title && <h3 className="px-4 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">{title}</h3>}
     <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] divide-y divide-black/[0.06] dark:divide-white/[0.08] overflow-hidden shadow-xs">
       {children}
@@ -1389,7 +1389,7 @@ const SettingsRow: React.FC<{
     type="button"
     onClick={onClick}
     disabled={!onClick}
-    className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors ${
+    className={`nex-settings-row w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors ${
       onClick ? 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04] cursor-pointer' : 'cursor-default'
     }`}
   >
@@ -1418,7 +1418,7 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
   children,
 }) => createPortal(
   <div
-    className="nex-settings-modal fixed inset-0 z-[1000002] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4"
+    className="nex-settings-modal fixed inset-0 z-[1000002] bg-[#20201f]/35 backdrop-blur-md flex items-center justify-center p-4"
     onClick={onClose}
   >
     <div
@@ -1426,7 +1426,7 @@ const ModalShell: React.FC<{ title: string; onClose: () => void; children: React
       aria-modal="true"
       aria-label={title}
       onClick={(e) => e.stopPropagation()}
-      className="w-full max-w-md max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-32px)] overflow-y-auto overscroll-contain rounded-[24px] bg-[#17181b] text-white border border-white/15 p-5 space-y-4 shadow-2xl nex-pop-animate"
+      className="nex-settings-modal-card w-full max-w-md max-h-[calc(100dvh-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)-32px)] overflow-y-auto overscroll-contain rounded-[24px] bg-white text-[#20201f] border border-[#e9e6e0] p-5 space-y-4 shadow-2xl nex-pop-animate"
       style={{ WebkitOverflowScrolling: 'touch' }}
     >
       <div className="flex items-center justify-between gap-3">
