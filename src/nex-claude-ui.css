@@ -283,3 +283,26 @@ body {
   background: #fff !important;
   color: #17181a !important;
 }
+
+
+/* Claude prototype pass 4 — finish shared chat/auth controls and iPhone viewport */
+html,body,#root{height:100%;min-height:100%;overflow:hidden}
+.nex-app-shell{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;overflow:hidden!important}
+.nex-app-shell>.relative.z-10.flex-1{min-height:0!important}
+.nex-chat-screen{background:#f5f4f2!important;color:#17181a!important}
+.nex-chat-screen .nex-chat-header{background:rgba(255,255,255,.96)!important;border-bottom:1px solid #ece9e3!important}
+.nex-chat-screen [class*="bg-violet-"],.nex-chat-screen [class*="bg-indigo-"],.nex-chat-screen [class*="bg-cyan-"]{background:#17181a!important;color:#fff!important}
+.nex-chat-screen [class*="text-violet-"],.nex-chat-screen [class*="text-indigo-"],.nex-chat-screen [class*="text-cyan-"]{color:#17181a!important}
+.nex-chat-screen [class*="border-violet-"],.nex-chat-screen [class*="border-indigo-"],.nex-chat-screen [class*="border-cyan-"]{border-color:#ece9e3!important}
+.nex-chat-screen .nex-chat-composer{background:rgba(255,255,255,.97)!important;border-top:1px solid #ece9e3!important}
+.nex-chat-screen .nex-chat-message-input{background:#fff!important;color:#17181a!important;border:1px solid #ece9e3!important;box-shadow:none!important}
+.nex-chat-screen [class*="bg-[#000000]"],.nex-chat-screen [class*="bg-black"]{background:#fff!important}
+.nex-chat-screen [class*="text-white"]{color:#17181a!important}
+.nex-chat-screen button[class*="bg-violet-"],.nex-chat-screen button[class*="bg-indigo-"],.nex-chat-screen button[class*="bg-cyan-"]{color:#fff!important}
+.nex-auth-screen{min-height:100dvh!important}
+.nex-auth-screen>.fixed.inset-0{background:#f5f4f2!important}
+.nex-auth-screen button[class*="bg-violet-"],.nex-auth-screen button[class*="bg-indigo-"]{background:#17181a!important;color:#fff!important;border:1px solid #17181a!important}
+.nex-auth-screen button[class*="text-violet-"],.nex-auth-screen button[class*="text-indigo-"]{color:#17181a!important}
+.nex-settings-screen,.nex-admin-screen,.nex-contacts-screen{color:#17181a!important}
+.nex-settings-screen [class*="bg-violet-"],.nex-settings-screen [class*="bg-indigo-"],.nex-admin-screen [class*="bg-violet-"],.nex-admin-screen [class*="bg-indigo-"],.nex-contacts-screen [class*="bg-violet-"],.nex-contacts-screen [class*="bg-indigo-"]{background:#17181a!important;color:#fff!important}
+.nex-settings-screen [class*="text-violet-"],.nex-settings-screen [class*="text-indigo-"],.nex-admin-screen [class*="text-violet-"],.nex-admin-screen [class*="text-indigo-"],.nex-contacts-screen [class*="text-violet-"],.nex-contacts-screen [class*="text-indigo-"]{color:#17181a!important}
