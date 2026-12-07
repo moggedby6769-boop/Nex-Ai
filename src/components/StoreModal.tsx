@@ -425,7 +425,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   }, null as { id: number; value: number } | null)?.id;
 
   if (section === 'topups') return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md" onClick={onClose}>
+    <div className="nex-claude-store-overlay fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-3 backdrop-blur-md" onClick={onClose}>
       <section onClick={(e) => e.stopPropagation()} className="nex-store-shell nex-modal-enter w-full max-w-[460px] max-h-[92dvh] overflow-y-auto rounded-[28px] border border-white/12 bg-[#101321]/95 p-4 text-white shadow-2xl">
         <header className="flex items-center justify-between gap-3">
           <div><h2 className="text-lg font-black">Marketplace Beta</h2><p className="text-[11px] text-slate-400">Telegram Stars · Premium · Steam</p></div>
@@ -473,7 +473,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
   // NEX Stars is intentionally a focused, compact purchase sheet. Collectibles are paused for a later release.
   if ((section as string) === 'stars') return (
     <div
-      className="nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="nex-claude-store-overlay nex-store-fullscreen nex-store-overlay fixed inset-0 z-[999] flex items-start justify-center overflow-y-auto bg-black/75 p-0 backdrop-blur-md sm:items-center sm:p-4"
       onClick={onClose}
       role="presentation"
     >
@@ -564,7 +564,7 @@ export const StoreModal: React.FC<StoreModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
+      className="nex-claude-store-overlay fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
