@@ -3567,3 +3567,55 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   border-radius:24px 24px 0 0!important;padding:calc(16px + env(safe-area-inset-top)) 15px calc(18px + env(safe-area-inset-bottom))!important;
  }
 }
+
+
+/* DEP landing page: warm neutral cards and consistent account controls. */
+.nex-claude-dep-light.nex-dep-screen{
+ background:#f7f6f2!important;color:#242321!important;
+}
+.nex-claude-dep-light .nex-dep-stars{display:none!important}
+.nex-claude-dep-light .relative.z-10.mx-auto{
+ max-width:1040px!important;
+}
+.nex-claude-dep-light .relative.z-10 :is(h1,h2,h3){color:#242321!important;letter-spacing:-.035em}
+.nex-claude-dep-light .relative.z-10 :is(p,.text-slate-300,.text-slate-400,.text-slate-500){color:#77736c!important}
+.nex-claude-dep-light .relative.z-10 header .text-violet-300\/70{color:#81745e!important}
+.nex-claude-dep-light .relative.z-10 header button[aria-label="Открыть NEX Stars"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;box-shadow:none!important;
+}
+.nex-claude-dep-light .relative.z-10 header button[aria-label="Открыть NEX Stars"] svg{color:#fff!important}
+.nex-claude-dep-light .relative.z-10 header select{
+ background:#fff!important;color:#292824!important;border:1px solid #e8e4dc!important;
+}
+.nex-claude-dep-light .nex-dep-feature{
+ background:#fff!important;border:1px solid #e8e4dc!important;
+ box-shadow:0 5px 22px rgba(35,31,24,.045)!important;
+}
+.nex-claude-dep-light .nex-dep-feature :is(.bg-violet-500\/30,.bg-violet-400\/40,.bg-cyan-500\/25,.bg-cyan-400\/35){display:none!important}
+.nex-claude-dep-light .nex-dep-feature :is([class*="border-violet-"],[class*="border-cyan-"]){
+ border-color:#e9e5dc!important;
+}
+.nex-claude-dep-light .nex-dep-feature :is([class*="bg-violet-"],[class*="bg-cyan-"]){
+ background:#f1efea!important;color:#625d54!important;
+}
+.nex-claude-dep-light .nex-dep-feature :is([class*="text-violet-"],[class*="text-cyan-"]){color:#81745e!important}
+.nex-claude-dep-light .relative.z-10>div:last-child{
+ background:#fff!important;border-color:#e8e4dc!important;color:#77736c!important;
+}
+.nex-claude-dep-light .relative.z-10>div:last-child svg{color:#71836f!important}
+.nex-claude-dep-light .nex-dep-module-overlay{
+ background:rgba(35,33,29,.36)!important;backdrop-filter:blur(14px)!important;
+}
+.nex-claude-dep-light .nex-dep-module-panel{
+ background:#fff!important;color:#242321!important;border:1px solid #e8e4dc!important;
+}
+.nex-claude-dep-light .nex-dep-module-panel :is(h1,h2,h3,strong){color:#242321!important}
+.nex-claude-dep-light .nex-dep-module-panel :is(p,.text-slate-300,.text-slate-400){color:#77736c!important}
+.nex-claude-dep-light .nex-dep-module-panel button:last-child{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;
+}
+@media(max-width:639px){
+ .nex-claude-dep-light .relative.z-10.mx-auto{padding:16px 14px calc(22px + env(safe-area-inset-bottom))!important}
+ .nex-claude-dep-light .nex-dep-feature{min-height:205px!important;border-radius:23px!important;padding:17px!important}
+ .nex-claude-dep-light .relative.z-10>div:last-child{border-radius:16px!important}
+}
