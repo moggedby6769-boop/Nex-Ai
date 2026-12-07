@@ -154,7 +154,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
 
   return (
     <div className="nex-contacts-screen nex-claude-contacts flex-1 flex flex-col h-full overflow-hidden bg-[#f5f4f2] text-[#17181a]">
-      <header className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-3 shrink-0 z-10">
+      <header className="nex-contacts-header px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 bg-white/90 dark:bg-[#000000]/90 backdrop-blur-xl border-b border-black/[0.08] dark:border-white/[0.1] space-y-3 shrink-0 z-10">
         <div className="flex items-center justify-between gap-3 max-w-4xl mx-auto">
           <div className="flex items-center gap-1 p-1 rounded-full bg-[#E5E5EA] dark:bg-[#1C1C1E]">
             <button
@@ -218,7 +218,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-6 pb-28 max-w-4xl w-full mx-auto">
+      <div className="nex-contacts-content flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-6 pb-28 max-w-4xl w-full mx-auto">
         {/* Global Directory Search Results */}
         {query.trim() && (
           <section className="space-y-3">
@@ -260,7 +260,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
                   {incoming.map((req) => (
                     <div
                       key={req.id}
-                      className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white dark:bg-[#1C1C1E]"
+                      className="nex-contact-request flex items-center justify-between gap-3 p-3 rounded-2xl bg-white dark:bg-[#1C1C1E]"
                     >
                       <button
                         onClick={() => onOpenProfile(req.from_user_id || req.id)}
