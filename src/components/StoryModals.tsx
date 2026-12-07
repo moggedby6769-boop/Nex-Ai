@@ -1325,6 +1325,17 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
   const [viewers, setViewers] = useState<any[] | null>(null);
   const [mediaFailed, setMediaFailed] = useState(false);
 
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        nexAudio.stop();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
   const feed = feeds[feedIdx];
   const story = feed?.stories[storyIdx];
   const isOwner = story?.user_id === currentUser.id;
@@ -1550,12 +1561,14 @@ export const StoryViewerModal: React.FC<StoryViewerModalProps> = ({
                 </>
               )}
               <button
+                type="button"
                 onClick={() => {
                   nexAudio.stop();
-                  onMutated();
                   onClose();
                 }}
-                className="w-9 h-9 rounded-xl bg-black/45 text-white flex items-center justify-center"
+                className="nex-story-viewer-close w-10 h-10 rounded-full bg-black/75 text-white flex items-center justify-center border border-white/30 shadow-lg"
+                aria-label="Закрыть историю"
+                title="Закрыть историю"
               >
                 <X className="w-5 h-5" />
               </button>
