@@ -1234,8 +1234,8 @@ export default function App() {
               wsSend={wsSend}
             />
           ) : activeTab === 'chats' ? (
-            <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#F2F2F7] dark:bg-[#000000]">
-              <div className="tg-surface rounded-3xl p-8 max-w-sm flex flex-col items-center shadow-sm">
+            <div className="nex-claude-inbox-empty flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#F2F2F7] dark:bg-[#000000]">
+              <div className="nex-claude-inbox-empty-card tg-surface rounded-3xl p-8 max-w-sm flex flex-col items-center shadow-sm">
                 <img
                   src="/src/assets/images/nex_brand_icon_1796191767035.jpg"
                   alt="NEX"
