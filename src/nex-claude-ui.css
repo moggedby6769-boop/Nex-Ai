@@ -3264,3 +3264,50 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
   border:0!important;border-radius:0!important;padding-bottom:env(safe-area-inset-bottom)!important;
  }
 }
+
+
+/* Store purchase sheets — consistent warm monochrome surfaces across Stars and Premium. */
+.nex-claude-store-light .nex-store-stars-panel,
+.nex-claude-store-light .nex-store-premium-panel{
+ background:#f7f6f3!important;color:#292824!important;border:1px solid #e9e5dc!important;
+ box-shadow:0 28px 90px rgba(28,25,20,.18)!important;
+}
+.nex-claude-store-light .nex-store-stars-panel :is(h1,h2,h3,p,label,.text-white,.text-slate-100,.text-slate-200,.text-slate-300),
+.nex-claude-store-light .nex-store-premium-panel :is(h1,h2,h3,p,label,.text-white,.text-slate-100,.text-slate-200,.text-slate-300){
+ color:#292824!important;
+}
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) .nex-stars-balance,
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) article,
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) [class*="rounded-2xl"][class*="bg-gradient"]{
+ background:#fff!important;border:1px solid #e9e5dc!important;box-shadow:none!important;
+}
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) :is(.text-slate-400,.text-slate-500,.text-white\/50,.text-white\/70){
+ color:#77736c!important;
+}
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) .nex-pay-button,
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) button[class*="bg-gradient"],
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) button[class*="bg-violet-"],
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) button[class*="bg-cyan-"]{
+ background:#292824!important;color:#fff!important;border:1px solid #292824!important;box-shadow:none!important;
+}
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) .nex-stars-best-badge{
+ background:#efede8!important;color:#625d54!important;border-color:#e9e5dc!important;
+}
+.nex-claude-store-light .nex-store-stars-panel .nex-stars-offer-card-best{
+ border-color:#cfc8bb!important;background:#fff!important;
+}
+.nex-claude-store-light .nex-store-premium-panel :is(.border-violet-200\/15,.ring-violet-200\/20){
+ border-color:#e9e5dc!important;--tw-ring-color:#e9e5dc!important;
+}
+.nex-claude-store-light .nex-store-premium-panel :is(.from-violet-400\/10,.to-cyan-400\/10){
+ background-image:none!important;background-color:#efede8!important;
+}
+.nex-claude-store-light .nex-store-premium-panel :is(.text-violet-100,.text-cyan-100){color:#625d54!important}
+.nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel) a{
+ color:#625d54!important;text-decoration-color:#a49b8c!important;
+}
+@media(max-width:639px){
+ .nex-claude-store-light :is(.nex-store-stars-panel,.nex-store-premium-panel){
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom))!important;
+ }
+}
