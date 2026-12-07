@@ -1776,3 +1776,67 @@ html,body,#root{height:100%;min-height:100%;overflow:hidden}
     background:#f5f4f2!important;
   }
 }
+
+
+/* Claude prototype pass 22 — voice and video call interface */
+.nex-claude-call-overlay {
+  padding: max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom))!important;
+  background:#f5f4f2!important;
+  color:#242321!important;
+  backdrop-filter:none!important;
+}
+.nex-claude-call-overlay>div:first-of-type { padding-top:18px!important; }
+.nex-claude-call-overlay>div:first-of-type>span {
+  color:#8a806f!important;
+  font-size:10px!important;
+  font-weight:800!important;
+  letter-spacing:.14em!important;
+  text-transform:uppercase;
+}
+.nex-claude-call-overlay>div:first-of-type h2 {
+  color:#242321!important;
+  font-size:25px!important;
+  letter-spacing:-.04em!important;
+}
+.nex-claude-call-overlay>div:first-of-type p { color:#858078!important; }
+.nex-claude-call-overlay>div:nth-of-type(2) {
+  background:#e9e6e0!important;
+  border:1px solid #e1ddd5!important;
+  border-radius:26px!important;
+  box-shadow:0 4px 20px rgba(32,32,31,.04)!important;
+}
+.nex-claude-call-overlay>div:nth-of-type(2) span { color:#777168!important; }
+.nex-claude-call-overlay>div:last-of-type {
+  padding-bottom:12px!important;
+  gap:14px!important;
+}
+.nex-claude-call-overlay>div:last-of-type button {
+  border:1px solid #e9e6e0!important;
+  box-shadow:0 3px 12px rgba(32,32,31,.06)!important;
+}
+.nex-claude-call-overlay>div:last-of-type button[aria-label="Toggle microphone"],
+.nex-claude-call-overlay>div:last-of-type button[aria-label="Toggle camera"],
+.nex-claude-call-overlay>div:last-of-type button[aria-label="Switch camera"] {
+  background:#fff!important;
+  color:#5f5a52!important;
+}
+.nex-claude-call-overlay>div:last-of-type button[aria-label="End call"],
+.nex-claude-call-overlay>div:last-of-type button[aria-label="Decline call"] {
+  background:#b94b45!important;
+  color:#fff!important;
+  border-color:#b94b45!important;
+}
+.nex-claude-call-overlay>div:last-of-type button[aria-label="Accept call"] {
+  background:#2f8a60!important;
+  color:#fff!important;
+  border-color:#2f8a60!important;
+}
+.nex-claude-call-overlay>div:first-of-type [class*="bg-rose-"] {
+  background:#fae9e7!important;
+  border-color:#efd0cb!important;
+  color:#9b4540!important;
+}
+@media(max-width:767px) {
+  .nex-claude-call-overlay>div:nth-of-type(2) { margin-top:20px!important;margin-bottom:20px!important; }
+  .nex-claude-call-overlay>div:last-of-type button { min-width:52px;min-height:52px; }
+}
