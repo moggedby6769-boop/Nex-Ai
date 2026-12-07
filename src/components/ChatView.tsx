@@ -939,7 +939,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   return (
     <div
       ref={chatScreenRef}
-      className="nex-chat-screen flex-1 flex flex-col h-full min-h-0 bg-[#E5E5EA] dark:bg-[#000000] relative overflow-hidden"
+      className="nex-chat-screen nex-claude-chat flex-1 flex flex-col h-full min-h-0 bg-[#E5E5EA] dark:bg-[#000000] relative overflow-hidden"
       onPointerMove={(e) => {
         if (!activeTheme.wallpaperParallax) return;
         const rect = e.currentTarget.getBoundingClientRect();
@@ -960,7 +960,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       />
 
       {/* Telegram iOS Frosted Header */}
-      <header className="nex-chat-header relative min-h-[58px] px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
+      <header className="nex-chat-header nex-claude-chat-header relative min-h-[58px] px-3 sm:px-4 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 z-20">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={onBack}
@@ -1531,7 +1531,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* Composer */}
       {chat.can_post || chat.my_role === 'owner' || chat.my_role === 'admin' ? (
-        <footer className="nex-chat-composer relative z-20 p-2.5 sm:p-3 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-safe shrink-0">
+        <footer className="nex-chat-composer nex-claude-chat-composer relative z-20 p-2.5 sm:p-3 bg-white/85 dark:bg-[#1C1C1E]/88 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-safe shrink-0">
           {recordingMode === 'voice' ? (
             <div className="flex items-center justify-between gap-3 h-11 px-3 rounded-full bg-rose-500/10 border border-rose-500/30">
               <span className="text-xs font-medium text-rose-400 font-mono-nums">Recording Voice · {recordSec}s</span>
